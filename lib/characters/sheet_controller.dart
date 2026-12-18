@@ -92,11 +92,102 @@ class SheetController extends ChangeNotifier {
   // ---------------------------------------------------------------- edits
 
   /// Sets top-level field [name] (or `_overrides`) to [value].
-  void set(String name, Object? value) {
+  ///
+  /// A change the player makes is followed by the field's `on_change`; one
+  /// the sheet makes itself ([written]: an action's, a rule's) is not, so one
+  /// change can't set off another.
+  void set(String name, Object? value, {bool written = false}) {
     data = {...data, name: value};
     _patch[name] = value;
     _unset.remove(name);
     _changed();
+    if (!written) _afterEdit(name);
+  }
+
+  // ------------------------------------------------- on_change and actions
+
+  /// A typed field's `on_change` waits for a pause in the typing, so "12"
+  /// runs it once, not once for "1" and again for "12". It is shorter than
+  /// the save's wait, so its writes go out with the edit that set it off.
+  static const onChangeDelay = Duration(milliseconds: 400);
+  static const _typedFields = {'text', 'number', 'textarea'};
+  final _followUps = <String, Timer>{};
+
+  void _afterEdit(String name) {
+    if (onChangeAction(document, name) == null) return;
+    if (_typedFields.contains(fieldDef(name)?['type'] ?? 'text')) {
+      _followUps.remove(name)?.cancel();
+      _followUps[name] = Timer(onChangeDelay, () {
+        _followUps.remove(name);
+        _followUp(name);
+      });
+    } else {
+      _followUp(name);
+    }
+  }
+
+  /// Field [name]'s `on_change`, read against the sheet with its new value.
+  /// Its writes are saved as they are, without an `on_change` of their own.
+  void _followUp(String name) {
+    final action = onChangeAction(document, name);
+    if (action == null) return;
+    final patch = planAction(
+      action,
+      document: document,
+      data: data,
+      context: sheet.scope,
+      entries: entries,
+    );
+    if (patch.isNotEmpty) _setAll(patch);
+    _opened(actionPrompts(action));
+  }
+
+  /// Runs every `on_change` still waiting for the typing to stop.
+  void _runWaitingFollowUps() {
+    for (final name in [..._followUps.keys]) {
+      _followUps.remove(name)!.cancel();
+      _followUp(name);
+    }
+  }
+
+  /// Whether the sheet's action [name] can run in the app: it exists, and it
+  /// opens none of the sheet's prompts, which the app can't show yet.
+  bool canRunAction(String name) {
+    final action = findAction(document, name);
+    return action != null && actionPrompts(action).isEmpty;
+  }
+
+  /// Presses the sheet's action [name]: every step is worked out against the
+  /// sheet as it stands, and the writes are saved like any edit. A content
+  /// pick it writes is followed up by that field's `on_pick`; no write sets
+  /// off an `on_change`.
+  void runAction(String name) {
+    final action = findAction(document, name);
+    if (action == null || !editable) return;
+    _runWaitingFollowUps();
+    final patch = planAction(
+      action,
+      document: document,
+      data: data,
+      context: sheet.scope,
+      entries: entries,
+    );
+    final picks = <String, Object?>{};
+    final writes = <String, Object?>{};
+    for (final MapEntry(:key, :value) in patch.entries) {
+      (fieldDef(key)?['type'] == 'content_ref' ? picks : writes)[key] = value;
+    }
+    if (writes.isNotEmpty) _setAll(writes);
+    for (final MapEntry(:key, :value) in picks.entries) {
+      unawaited(pick(key, value is Json ? value : null, written: true));
+    }
+    _opened(actionPrompts(action));
+  }
+
+  void _opened(List<String> prompts) {
+    if (prompts.isEmpty) return;
+    openedPrompts = [...openedPrompts, ...prompts];
+    _notify();
   }
 
   /// Hands [name] back to its `default_from` (or default).
@@ -173,8 +264,8 @@ class SheetController extends ChangeNotifier {
   /// Choices picks still ask the player to make ("choose 2 skills"), first first.
   List<PickChoice> choices = const [];
 
-  /// Sheet prompts picks opened. The app doesn't run sheet prompts yet; no
-  /// community sheet's `on_pick` opens one.
+  /// Sheet prompts picks, actions and `on_change` steps opened. The app
+  /// doesn't show sheet prompts yet; no community sheet uses one.
   List<String> openedPrompts = const [];
 
   /// Why the last pick's rules couldn't run, until the next pick.
@@ -189,12 +280,12 @@ class SheetController extends ChangeNotifier {
   ///
   /// [entry] is the picked catalog entry's own properties, when the picker has
   /// them; otherwise a freeform entry is its own, and a reference is resolved.
-  Future<void> pick(String field, Json? value, {Json? entry}) async {
+  Future<void> pick(String field, Json? value, {Json? entry, bool written = false}) async {
     final def = fieldDef(field);
     if (def == null) return;
     final ref = value?['_ref'];
     if (ref is String && entry != null) _picked[ref] = entry;
-    set(field, coerceValue(def, value, document?['content_types'] as Json?));
+    set(field, coerceValue(def, value, document?['content_types'] as Json?), written: written);
     final generation = ++_pickGeneration;
     pickError = null;
     final rules = def['on_pick'];
@@ -332,6 +423,7 @@ class SheetController extends ChangeNotifier {
 
   /// Saves now and waits, for actions that must see the stored state.
   Future<void> _flushNow() async {
+    _runWaitingFollowUps();
     _timer?.cancel();
     while (_saving != null || _patch.isNotEmpty || _unset.isNotEmpty) {
       if (_saving != null) {
@@ -417,6 +509,7 @@ class SheetController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _runWaitingFollowUps(); // their writes join the last save
     _timer?.cancel();
     if (_patch.isNotEmpty || _unset.isNotEmpty) unawaited(_save().catchError((_) {}));
     super.dispose();

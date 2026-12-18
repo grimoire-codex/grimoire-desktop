@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:grimoire_client/grimoire_client.dart';
 
 import '../../app/theme.dart';
+import '../sheet_controller.dart';
 import 'binding.dart';
 import 'directives.dart';
 import 'field_controls.dart';
@@ -278,14 +279,10 @@ List<FlowItem> _render(BuildContext context, SheetScope scope, Object? node) {
     case 'g-portrait':
       return [FlowItem(const SheetPortrait(), width: 240)];
     case 'g-action':
-      return [
-        FlowItem(
-          Tooltip(
-            message: "Sheet actions aren't in the app yet",
-            child: OutlinedButton(onPressed: null, child: Text(_attr(node, 'label') ?? 'Action')),
-          ),
-        ),
-      ];
+      final action = findAction(scope.controller.document, _attr(node, 'name'));
+      final prompt = _attr(node, 'prompt');
+      if (action == null && prompt == null) return const [];
+      return [FlowItem(ActionButton(node: node! as Json, action: action))];
     case 'hr':
       return const [FlowItem.full(Divider())];
     case 'img' || 'g-style':
@@ -584,5 +581,58 @@ class AstTable extends StatelessWidget {
           ),
       ],
     );
+  }
+}
+
+/// A `<g-action>`: a button for one of the sheet's `actions` (a rest, a level
+/// gained). Pressing it works out every step against the sheet as it stands
+/// and saves the result like an edit by hand, after the action's `confirm`
+/// question when it has one. A button that would open one of the sheet's
+/// prompts stays disabled: the app can't ask those yet.
+class ActionButton extends StatelessWidget {
+  const ActionButton({super.key, required this.node, required this.action});
+
+  final Json node;
+  final Json? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = SheetScope.of(context);
+    final c = scope.controller;
+    final name = action?['name'] as String?;
+    final label = _attr(node, 'label') ?? (action?['label'] as String?) ?? name ?? 'Action';
+    final runnable = name != null && c.canRunAction(name);
+    final editable = runnable && c.editable && !scope.readOnly;
+    final button = OutlinedButton(
+      key: Key('action-${name ?? _attr(node, 'prompt')}'),
+      onPressed: editable ? () => _press(context, c, name) : null,
+      child: Text(label),
+    );
+    if (runnable) return button;
+    return Tooltip(
+      message: "This asks one of the sheet's questions, which the app can't show yet",
+      child: button,
+    );
+  }
+
+  Future<void> _press(BuildContext context, SheetController c, String name) async {
+    final question = action?['confirm'];
+    if (question is String && question.trim().isNotEmpty) {
+      final go = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          content: Text(question),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text((action?['label'] as String?) ?? 'Go ahead'),
+            ),
+          ],
+        ),
+      );
+      if (go != true) return;
+    }
+    c.runAction(name);
   }
 }

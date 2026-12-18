@@ -11,6 +11,7 @@ export 'src/expressions/entry_rows.dart';
 export 'src/expressions/on_pick.dart';
 export 'src/expressions/evaluator.dart' show EachBudget, evaluate, parseCached;
 export 'src/expressions/parser.dart' show parse;
+export 'src/expressions/sheet_actions.dart';
 export 'src/expressions/sheet.dart';
 export 'src/expressions/values.dart' show ExpressionError, toNumber, toText, truthy, valuesEqual;
 export 'src/generated/models.g.dart';

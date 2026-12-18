@@ -213,4 +213,24 @@ void main() {
       expect(server.data['strength'], 15);
     });
   });
+
+  test("closing the sheet mid-typing still runs and sends the field's on_change", () {
+    fakeAsync((async) {
+      final fields = server.document['fields']! as Json;
+      fields['strength'] = {
+        ...fields['strength']! as Json,
+        'on_change': [
+          {'set': 'gold', 'to': 'strength * 2'},
+        ],
+      };
+      c.load();
+      async.flushMicrotasks();
+      c.set('strength', 15);
+      async.elapse(const Duration(milliseconds: 100)); // still inside the pause
+      c.dispose();
+      async.flushMicrotasks();
+      expect(server.data['strength'], 15);
+      expect(server.data['gold'], 30);
+    });
+  });
 }
