@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../characters/character_view.dart';
+import '../characters/characters_view.dart';
 import '../connect/connect_view.dart';
 import '../connect/welcome_view.dart';
 import '../library/library_view.dart';
@@ -60,6 +62,14 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (_, state) => SearchView(initialQuery: state.uri.queryParameters['q'] ?? ''),
           ),
           GoRoute(path: '/sources', builder: (_, _) => const SourcesView()),
+          GoRoute(path: '/characters', builder: (_, _) => const CharactersView()),
+          GoRoute(
+            path: '/characters/:characterId',
+            builder: (_, state) => CharacterView(
+              key: ValueKey(state.pathParameters['characterId']),
+              characterId: state.pathParameters['characterId']!,
+            ),
+          ),
         ],
       ),
     ],

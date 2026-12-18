@@ -1,0 +1,304 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:grimoire_client/grimoire_client.dart';
+
+/// Where saving a character's edits stands.
+enum SaveState { saved, pending, saving, retrying, failed }
+
+/// One open character: its sheet, its values, and its edits on their way to the server.
+///
+/// Saving follows the web app: edits collect as a patch of top-level keys
+/// (plus keys to unset), go out 600 ms after the last one, one save at a time,
+/// and the server's stored values come back with any newer edits laid on top.
+/// A save that can be retried (offline, a 5xx, an expired token being
+/// refreshed, rate limiting) puts its edits back and tries again.
+class SheetController extends ChangeNotifier {
+  SheetController({required this.client, required this.characterId});
+
+  final GrimoireClient client;
+  final String characterId;
+
+  static const debounce = Duration(milliseconds: 600);
+
+  CharacterDetail? detail;
+
+  /// The sheet's document; null while loading, or when the sheet is gone.
+  Json? document;
+
+  /// The character's stored values, with unsaved edits applied.
+  Json data = {};
+  Object? loadError;
+  bool loading = true;
+
+  SaveState saveState = SaveState.saved;
+  String? saveError;
+
+  final _patch = <String, Object?>{};
+  final _unset = <String>{};
+  Timer? _timer;
+  Future<void>? _saving;
+  var _retryDelay = const Duration(seconds: 2);
+  bool _disposed = false;
+
+  SheetEvaluator? _evaluator;
+
+  /// The sheet worked out against the current values (recomputed after each edit).
+  SheetEvaluator get sheet =>
+      _evaluator ??= SheetEvaluator(document ?? const {}, data, entries: detail?.entries);
+
+  bool get editable => detail?.editable ?? false;
+
+  Json get fields => (document?['fields'] as Json?) ?? const {};
+
+  Json? fieldDef(String name) => fields[name] as Json?;
+
+  Future<void> load() async {
+    loading = true;
+    loadError = null;
+    _notify();
+    try {
+      final d = await client.character(characterId);
+      Json? doc;
+      if (!d.schemaMissing) doc = (await client.characterSchema(d.schemaRef)).document;
+      detail = d;
+      document = doc;
+      data = Map.of(d.data ?? const {});
+      _evaluator = null;
+    } catch (e) {
+      loadError = e;
+    } finally {
+      loading = false;
+      _notify();
+    }
+  }
+
+  // ---------------------------------------------------------------- edits
+
+  /// Sets top-level field [name] (or `_overrides`) to [value].
+  void set(String name, Object? value) {
+    data = {...data, name: value};
+    _patch[name] = value;
+    _unset.remove(name);
+    _changed();
+  }
+
+  /// Hands [name] back to its `default_from` (or default).
+  void reset(String name) {
+    data = Map.of(data)..remove(name);
+    _patch.remove(name);
+    _unset.add(name);
+    _changed();
+  }
+
+  /// Whether the player has set [name] themselves (a `default_from` field
+  /// shows a reset button then).
+  bool isSet(String name) => data.containsKey(name);
+
+  /// A list field's stored rows, for editing. Not the evaluated rows: those
+  /// have `default_from` cells worked out, and storing them would freeze the
+  /// derived values. Draw from `sheet.context` instead.
+  List<Json> rows(String listField) {
+    final v = data.containsKey(listField) ? data[listField] : fieldDef(listField)?['default'];
+    return [
+      if (v is List)
+        for (final r in v)
+          if (r is Json) r,
+    ];
+  }
+
+  void setCell(String listField, int index, String key, Object? value) {
+    final list = rows(listField);
+    if (index < 0 || index >= list.length) return;
+    list[index] = {...list[index], key: value};
+    set(listField, list);
+  }
+
+  void addRow(String listField) {
+    final def = fieldDef(listField);
+    final columns = (def?['columns'] as List?)?.whereType<Json>() ?? const <Json>[];
+    final row = <String, Object?>{
+      for (final c in columns)
+        c['key']! as String: c.containsKey('default') && c['default_from'] == null
+            ? c['default']
+            : emptyValueFor(c['type'] as String?),
+    };
+    set(listField, [...rows(listField), row]);
+  }
+
+  void removeRow(String listField, int index) {
+    final list = rows(listField);
+    if (index < 0 || index >= list.length) return;
+    set(listField, list..removeAt(index));
+  }
+
+  void moveRow(String listField, int index, int delta) {
+    final list = rows(listField);
+    final to = index + delta;
+    if (index < 0 || index >= list.length || to < 0 || to >= list.length) return;
+    final row = list.removeAt(index);
+    list.insert(to, row);
+    set(listField, list);
+  }
+
+  /// A per-entry note (`_per`) on the [index]th entry of a content list.
+  void setPerEntry(String field, int index, String key, Object? value) {
+    final v = data[field];
+    final list = v is List ? [...v] : <Object?>[];
+    if (index < 0 || index >= list.length || list[index] is! Json) return;
+    final entry = Map<String, Object?>.of(list[index]! as Json);
+    final per = Map<String, Object?>.of((entry['_per'] as Json?) ?? const {});
+    per[key] = value;
+    entry['_per'] = per;
+    list[index] = entry;
+    set(field, list);
+  }
+
+  void removeEntry(String field, int index) {
+    final v = data[field];
+    if (v is! List || index < 0 || index >= v.length) return;
+    set(field, [...v]..removeAt(index));
+  }
+
+  /// The player's own value for computed [name], replacing its formula.
+  void setOverride(String name, Object? value) {
+    final overrides = Map<String, Object?>.of((data[overridesKey] as Json?) ?? const {});
+    overrides[name] = value;
+    set(overridesKey, overrides); // `_overrides` is always sent whole
+  }
+
+  void clearOverride(String name) {
+    final overrides = Map<String, Object?>.of((data[overridesKey] as Json?) ?? const {});
+    if (overrides.remove(name) == null) return;
+    set(overridesKey, overrides);
+  }
+
+  bool isOverridden(String name) {
+    final o = data[overridesKey];
+    return o is Json && o.containsKey(name);
+  }
+
+  Future<void> rename(String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty || trimmed == detail?.name) return;
+    await _flushNow();
+    detail = await client.updateCharacter(characterId, name: trimmed);
+    data = {...(detail!.data ?? const {}), ..._patch}..removeWhere((k, _) => _unset.contains(k));
+    _evaluator = null;
+    _notify();
+  }
+
+  /// Replaces the character after something saved outside the edit queue
+  /// (a portrait, an image field).
+  Future<void> refresh() async {
+    await _flushNow();
+    final d = await client.character(characterId);
+    detail = d;
+    data = {...(d.data ?? const {}), ..._patch}..removeWhere((k, _) => _unset.contains(k));
+    _evaluator = null;
+    _notify();
+  }
+
+  // --------------------------------------------------------------- saving
+
+  void _changed() {
+    _evaluator = null;
+    saveState = SaveState.pending;
+    saveError = null;
+    _timer?.cancel();
+    _timer = Timer(debounce, _flush);
+    _notify();
+  }
+
+  /// Saves now and waits, for actions that must see the stored state.
+  Future<void> _flushNow() async {
+    _timer?.cancel();
+    while (_saving != null || _patch.isNotEmpty || _unset.isNotEmpty) {
+      if (_saving != null) {
+        await _saving;
+      } else {
+        await _flush();
+      }
+      if (saveState == SaveState.failed || saveState == SaveState.retrying) break;
+    }
+  }
+
+  Future<void> _flush() {
+    if (_saving != null) return _saving!; // the next one goes out when this ends
+    if (_patch.isEmpty && _unset.isEmpty) return Future.value();
+    return _saving = _save().whenComplete(() {
+      _saving = null;
+      if ((_patch.isNotEmpty || _unset.isNotEmpty) && saveState != SaveState.retrying) {
+        _timer?.cancel();
+        _timer = Timer(Duration.zero, _flush);
+      }
+    });
+  }
+
+  Future<void> _save() async {
+    final patch = Map<String, Object?>.of(_patch);
+    final unset = Set<String>.of(_unset);
+    _patch.clear();
+    _unset.clear();
+    saveState = SaveState.saving;
+    _notify();
+    try {
+      final saved = await client.updateCharacter(
+        characterId,
+        data: patch.isEmpty ? null : patch,
+        unset: unset.toList(),
+      );
+      detail = saved;
+      // The server's values, with anything edited since this save went out on top.
+      data = {...(saved.data ?? const {}), ..._patch}..removeWhere((k, _) => _unset.contains(k));
+      _evaluator = null;
+      _retryDelay = const Duration(seconds: 2);
+      saveState = _patch.isEmpty && _unset.isEmpty ? SaveState.saved : SaveState.pending;
+      saveError = null;
+    } on GrimoireException catch (e) {
+      if (_retryable(e)) {
+        // Put the edits back under anything newer, and try again later.
+        for (final entry in patch.entries) {
+          if (!_patch.containsKey(entry.key) && !_unset.contains(entry.key)) {
+            _patch[entry.key] = entry.value;
+          }
+        }
+        for (final key in unset) {
+          if (!_patch.containsKey(key)) _unset.add(key);
+        }
+        saveState = SaveState.retrying;
+        saveError = e.isNetwork ? "Can't reach the server - your changes are kept" : e.message;
+        _timer?.cancel();
+        _timer = Timer(_retryDelay, () {
+          saveState = SaveState.pending;
+          _flush();
+        });
+        final next = _retryDelay * 2;
+        _retryDelay = next > const Duration(seconds: 30) ? const Duration(seconds: 30) : next;
+      } else {
+        saveState = SaveState.failed;
+        saveError = e.message;
+      }
+    } finally {
+      _notify();
+    }
+  }
+
+  static bool _retryable(GrimoireException e) {
+    final s = e.statusCode;
+    return s == null || s >= 500 || s == 401 || s == 408 || s == 429;
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  /// Sends anything unsaved before the screen goes away.
+  @override
+  void dispose() {
+    _disposed = true;
+    _timer?.cancel();
+    if (_patch.isNotEmpty || _unset.isNotEmpty) unawaited(_save().catchError((_) {}));
+    super.dispose();
+  }
+}

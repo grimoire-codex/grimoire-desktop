@@ -10,6 +10,6 @@ export 'src/errors.dart';
 export 'src/expressions/evaluator.dart' show EachBudget, evaluate, parseCached;
 export 'src/expressions/parser.dart' show parse;
 export 'src/expressions/sheet.dart';
-export 'src/expressions/values.dart' show ExpressionError, toNumber, toText, truthy;
+export 'src/expressions/values.dart' show ExpressionError, toNumber, toText, truthy, valuesEqual;
 export 'src/generated/models.g.dart';
 export 'src/server_url.dart';

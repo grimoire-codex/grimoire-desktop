@@ -54,6 +54,11 @@ class FakeGrimoire {
 
   bool initialized;
   bool passwordAuth;
+
+  /// Character details by id, and installed sheets (SchemaDetail JSON) by id.
+  final characters = <String, Map<String, Object?>>{};
+  final sheets = <String, Map<String, Object?>>{};
+  final characterPuts = <Map<String, Object?>>[];
   List<Map<String, Object?>> systems;
   List<Map<String, Object?>> books;
   int pageCount;
@@ -64,6 +69,71 @@ class FakeGrimoire {
 
   static http.Response json(Object body, [int status = 200]) =>
       http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json'});
+
+  http.Response? _characters(http.Request r) {
+    final path = r.url.path;
+    if (path == '/api/characters/schemas') {
+      return json({
+        'schemas': [
+          for (final s in sheets.values)
+            {
+              'id': s['schema_id'],
+              'schema_id': s['schema_id'],
+              'name': s['name'],
+              'system': s['system'],
+            },
+        ],
+      });
+    }
+    final sheet = RegExp(r'^/api/characters/schemas/([^/]+)$').firstMatch(path);
+    if (sheet != null) {
+      final found = sheets[sheet.group(1)];
+      return found == null ? json({'detail': 'Not found'}, 404) : json(found);
+    }
+    if (path == '/api/characters' && r.method == 'GET') {
+      return json({'characters': characters.values.toList()});
+    }
+    if (path == '/api/characters' && r.method == 'POST') {
+      final body = jsonDecode(r.body) as Map<String, Object?>;
+      final id = 'new${characters.length + 1}';
+      final schema = sheets[body['schema_ref']];
+      characters[id] = {
+        'id': id,
+        'name': body['name'] ?? 'New character',
+        'schema_ref': body['schema_ref'],
+        'schema_name': schema?['name'] ?? '',
+        'data': <String, Object?>{},
+        'editable': true,
+        'owned': true,
+        'status': 'active',
+      };
+      return json(characters[id]!);
+    }
+    final one = RegExp(r'^/api/characters/([^/]+)$').firstMatch(path);
+    if (one != null) {
+      final c = characters[one.group(1)];
+      if (c == null) return json({'detail': 'Not found'}, 404);
+      if (r.method == 'PUT') {
+        final body = jsonDecode(r.body) as Map<String, Object?>;
+        characterPuts.add(body);
+        final data = {
+          ...(c['data'] as Map<String, Object?>? ?? {}),
+          ...?(body['data'] as Map<String, Object?>?),
+        };
+        for (final k in (body['unset'] as List?) ?? const []) {
+          data.remove(k);
+        }
+        c['data'] = data;
+        if (body['name'] is String) c['name'] = body['name'];
+      }
+      if (r.method == 'DELETE') {
+        characters.remove(one.group(1));
+        return json({'ok': true});
+      }
+      return json(c);
+    }
+    return null;
+  }
 
   bool _authorized(http.Request r) {
     final auth = r.headers['Authorization'];
@@ -118,6 +188,8 @@ class FakeGrimoire {
     }
     if (!_authorized(r)) return json({'detail': 'Not authenticated'}, 401);
     if (path == '/api/auth/me') return json(user);
+    final characterReply = _characters(r);
+    if (characterReply != null) return characterReply;
     if (path == '/api/systems') return json(systems);
     if (path == '/api/search') {
       return json({

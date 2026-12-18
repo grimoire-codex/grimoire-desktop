@@ -77,6 +77,13 @@ class _Sidebar extends ConsumerWidget {
               selected: path == '/armory',
               onTap: () => context.go('/armory'),
             ),
+            if (source?.kind == SourceKind.remote)
+              _NavItem(
+                icon: Icons.person_outline,
+                label: 'Characters',
+                selected: path.startsWith('/characters'),
+                onTap: () => context.go('/characters'),
+              ),
             _NavItem(
               icon: Icons.search,
               label: 'Search',
