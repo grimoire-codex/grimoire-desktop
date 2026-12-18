@@ -170,6 +170,103 @@ class SheetController extends ChangeNotifier {
     set(field, list);
   }
 
+  /// Choices picks still ask the player to make ("choose 2 skills"), first first.
+  List<PickChoice> choices = const [];
+
+  /// Sheet prompts picks opened. The app doesn't run sheet prompts yet; no
+  /// community sheet's `on_pick` opens one.
+  List<String> openedPrompts = const [];
+
+  /// Why the last pick's rules couldn't run, until the next pick.
+  String? pickError;
+
+  /// Bumped by every pick, so a slow lookup for an older one is dropped.
+  var _pickGeneration = 0;
+
+  /// Picks [value] for content_ref [field] (a reference, a freeform entry, or
+  /// null to clear) and follows its `on_pick` rules: what the old pick granted
+  /// is taken back, the new one's grants are added, and its choices queue up.
+  ///
+  /// [entry] is the picked catalog entry's own properties, when the picker has
+  /// them; otherwise a freeform entry is its own, and a reference is resolved.
+  Future<void> pick(String field, Json? value, {Json? entry}) async {
+    final def = fieldDef(field);
+    if (def == null) return;
+    final ref = value?['_ref'];
+    if (ref is String && entry != null) _picked[ref] = entry;
+    set(field, coerceValue(def, value, document?['content_types'] as Json?));
+    final generation = ++_pickGeneration;
+    pickError = null;
+    final rules = def['on_pick'];
+    try {
+      var picked = entry;
+      if (picked == null && value != null) {
+        if (value['_inline'] == true) {
+          picked = value;
+        } else if (ref is String && ref.isNotEmpty) {
+          await _lookup([ref]);
+          if (_disposed || generation != _pickGeneration) return;
+          picked = _picked[ref];
+        }
+      }
+      if (rules is! List || rules.isEmpty) return;
+      final plan = await planPick(
+        document: document ?? const {},
+        data: data,
+        field: field,
+        entry: picked,
+        lookup: _lookup,
+        sheet: () => sheet.scope,
+      );
+      if (_disposed || generation != _pickGeneration) return;
+      if (plan.patch.isNotEmpty) _setAll(plan.patch);
+      // A new pick replaces whatever the last one from this field still asked.
+      choices = [...choices.where((c) => c.source != field), ...plan.choices];
+      openedPrompts = [...openedPrompts, ...plan.prompts];
+      _notify();
+    } on GrimoireException catch (e) {
+      // A pick that couldn't be followed up is still a pick: it is saved, and
+      // the player can add what it would have granted by hand.
+      pickError = "Couldn't follow up the pick: ${e.message}";
+      _notify();
+    }
+  }
+
+  Future<Map<String, ResolvedEntry>> _lookup(List<String> ids) async {
+    final schema = detail?.schemaRef;
+    if (schema == null || ids.isEmpty) return const {};
+    final found = (await client.resolveContent(schema, ids)).entries;
+    // What a pick grants shows by name straight away, not after the save.
+    for (final MapEntry(:key, value: e) in found.entries) {
+      if (!e.missing) _picked[key] = {...?e.data, 'name': e.name.isEmpty ? null : e.name};
+    }
+    _evaluator = null;
+    return found;
+  }
+
+  /// Applies the values chosen for the first queued choice.
+  void confirmChoice(List<String> picked) {
+    if (choices.isEmpty) return;
+    final choice = choices.first;
+    choices = choices.sublist(1);
+    _setAll(applyChoice(data, choice, picked));
+  }
+
+  /// Puts the first queued choice off; the player can still make it by hand.
+  void skipChoice() {
+    if (choices.isEmpty) return;
+    choices = choices.sublist(1);
+    _notify();
+  }
+
+  /// Sets several top-level keys as one edit.
+  void _setAll(Json patch) {
+    data = {...data, ...patch};
+    _patch.addAll(patch);
+    _unset.removeAll(patch.keys);
+    _changed();
+  }
+
   /// Lays a freshly picked catalog entry over the resolved ones, so the sheet
   /// reads it straight away rather than after the save comes back.
   void rememberEntry(String ref, Json entry) {

@@ -11,6 +11,7 @@ import '../app/theme.dart';
 import '../sources/client_providers.dart';
 import '../widgets/async_body.dart';
 import 'character_providers.dart';
+import 'choice_dialog.dart';
 import 'portrait.dart';
 import 'sheet/ast_sheet.dart';
 import 'sheet/binding.dart';
@@ -57,43 +58,74 @@ class _CharacterViewState extends ConsumerState<CharacterView> {
     final d = c.detail!;
     final doc = c.document;
     final ast = doc?['layout_ast'];
+    final choice = c.choices.firstOrNull;
     return SheetScope(
       controller: c,
       readOnly: !c.editable,
       revision: _revision,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Stack(
         children: [
-          _Header(controller: c),
-          const Divider(),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(28, 16, 28, 40),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1240),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (!c.editable)
-                        const _Notice('You can view this character; only its owner can edit it.'),
-                      _Validators(controller: c),
-                      if (d.schemaMissing || doc == null)
-                        _RawValues(controller: c)
-                      else if (ast is List && ast.isNotEmpty)
-                        AstSheet(nodes: ast)
-                      else
-                        const SimpleSheet(),
-                    ],
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _Header(controller: c),
+              const Divider(),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(28, 16, 28, 40),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1240),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (!c.editable)
+                            const _Notice(
+                              'You can view this character; only its owner can edit it.',
+                            ),
+                          if (c.pickError != null) _Notice(c.pickError!),
+                          _Validators(controller: c),
+                          if (d.schemaMissing || doc == null)
+                            _RawValues(controller: c)
+                          else if (ast is List && ast.isNotEmpty)
+                            AstSheet(nodes: ast)
+                          else
+                            const SimpleSheet(),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
           ),
+          if (choice != null) ...[
+            const ModalBarrier(dismissible: false, color: Colors.black54),
+            Center(
+              child: ChoiceDialog(
+                // A fresh dialog for each choice, so the next starts with nothing ticked.
+                key: ValueKey('${choice.source}:${choice.target}:${c.choices.length}'),
+                choice: choice,
+                have: switch (c.data[choice.target]) {
+                  final List<Object?> list => list,
+                  _ => const [],
+                },
+                optionLabels: _optionLabels(c.fieldDef(choice.target)),
+                sourceLabel: labelOf(c.fieldDef(choice.source), choice.source),
+                onConfirm: c.confirmChoice,
+                onSkip: c.skipChoice,
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
+
+  static Map<String, String> _optionLabels(Json? def) => {
+    for (final o in (def?['options'] as List?) ?? const [])
+      if (o is Map) jsString(o['value']): '${o['label'] ?? o['value']}',
+  };
 }
 
 class _Header extends ConsumerWidget {

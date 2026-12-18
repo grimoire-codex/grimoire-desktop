@@ -17,7 +17,22 @@ Map<String, Object?> kitSheet() => {
         'label': 'Class',
         'content_type': 'class',
         'allow_freeform': true,
+        'on_pick': [
+          {'grant': 'features', 'from': 'features'},
+          {'choose': 'skills', 'count': 'skill_choices', 'from': 'skill_options'},
+        ],
       },
+      'skills': {
+        'type': 'multiselect',
+        'label': 'Skills',
+        'options': [
+          {'value': 'arcana', 'label': 'Arcana'},
+          {'value': 'history', 'label': 'History'},
+          {'value': 'insight', 'label': 'Insight'},
+          {'value': 'athletics', 'label': 'Athletics'},
+        ],
+      },
+      'features': {'type': 'content_list', 'label': 'Features', 'content_type': 'feature'},
       'spells': {
         'type': 'content_list',
         'label': 'Spells',
@@ -89,8 +104,40 @@ FakeGrimoire server() {
       'source': 'srd',
       'name': 'Wizard',
       'content_type': 'class',
-      'data': {'name': 'Wizard', 'hit_die': 6},
+      'data': {
+        'name': 'Wizard',
+        'hit_die': 6,
+        'features': ['arcane-recovery'],
+        'skill_choices': 2,
+        'skill_options': ['arcana', 'history', 'insight'],
+      },
     },
+    {
+      'entry_id': 'fighter',
+      'source': 'srd',
+      'name': 'Fighter',
+      'content_type': 'class',
+      'data': {
+        'name': 'Fighter',
+        'hit_die': 10,
+        'features': ['second-wind'],
+        'skill_choices': 1,
+        'skill_options': ['athletics', 'insight'],
+      },
+    },
+  ];
+  s.catalog['feature'] = [
+    for (final (id, name) in [
+      ('arcane-recovery', 'Arcane Recovery'),
+      ('second-wind', 'Second Wind'),
+    ])
+      {
+        'entry_id': id,
+        'source': 'srd',
+        'name': name,
+        'content_type': 'feature',
+        'data': {'name': name},
+      },
   ];
   return s;
 }
@@ -197,6 +244,8 @@ void main() {
     await tester.tap(find.byKey(const Key('add-wizard')));
     await tester.pumpAndSettle();
     expect(find.text('Classes'), findsNothing, reason: 'closed on the pick');
+    await tester.tap(find.text('Choose later')); // the wizard's skills
+    await tester.pumpAndSettle();
     expect(find.text('Wizard', findRichText: true), findsOneWidget);
     await save(tester);
     expect((s.characterPuts.last['data']! as Map)['klass'], {'_ref': 'wizard', '_source': 'srd'});
@@ -233,5 +282,80 @@ void main() {
     await openWren(tester, s);
     expect(find.textContaining('gone-spell', findRichText: true), findsOneWidget);
     expect(find.textContaining('not installed', findRichText: true), findsOneWidget);
+  });
+
+  testWidgets('picking a class grants its features and asks for its skills', (tester) async {
+    final s = server();
+    await openWren(tester, s);
+    await tester.tap(find.byKey(const Key('browse-klass')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('add-wizard')));
+    await tester.pumpAndSettle();
+
+    // The grant: a reference, since the catalog has the feature as a feature.
+    expect(find.text('Arcane Recovery', findRichText: true), findsOneWidget);
+    // The choice: two of the class's three skills, by the sheet's labels.
+    expect(find.byKey(const Key('choice-dialog')), findsOneWidget);
+    expect(find.text('Choose 2 options'), findsOneWidget);
+    expect(find.text('From your Class'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('choice-arcana')));
+    await tester.tap(find.byKey(const Key('choice-insight')));
+    await tester.pump();
+    final third = tester.widget<CheckboxListTile>(find.byKey(const Key('choice-history')));
+    expect(third.onChanged, isNull, reason: 'two is the most it allows');
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('choice-dialog')), findsNothing);
+    await save(tester);
+
+    var data = s.characters['c1']!['data']! as Map;
+    expect(data['klass'], {'_ref': 'wizard', '_source': 'srd'});
+    expect(data['features'], [
+      {'_ref': 'arcane-recovery', '_source': 'srd'},
+    ]);
+    expect(data['skills'], ['arcana', 'insight']);
+    expect(data['_granted'], {
+      'klass': {
+        'features': ['arcane-recovery'],
+        'skills': ['arcana', 'insight'],
+      },
+    });
+
+    // Changing class takes the wizard's grants and chosen skills back off.
+    await tester.tap(find.byKey(const Key('browse-klass')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('add-fighter')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('choice-insight')), findsOneWidget, reason: "the fighter's choice");
+    await tester.tap(find.text('Choose later'));
+    await tester.pumpAndSettle();
+    await save(tester);
+    data = s.characters['c1']!['data']! as Map;
+    expect(data['features'], [
+      {'_ref': 'second-wind', '_source': 'srd'},
+    ]);
+    expect(data['skills'], isEmpty);
+    expect(find.text('Arcane Recovery', findRichText: true), findsNothing);
+
+    // Clearing the pick takes everything back.
+    await tester.tap(find.byTooltip('Clear'));
+    await tester.pumpAndSettle();
+    await save(tester);
+    data = s.characters['c1']!['data']! as Map;
+    expect(data['features'], isEmpty);
+    expect(data['_granted'], isEmpty);
+  });
+
+  testWidgets('a skill the character already has is shown as had, and left alone', (tester) async {
+    final s = server();
+    (s.characters['c1']!['data']! as Map)['skills'] = ['arcana'];
+    await openWren(tester, s);
+    await tester.tap(find.byKey(const Key('browse-klass')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('add-wizard')));
+    await tester.pumpAndSettle();
+    final had = tester.widget<CheckboxListTile>(find.byKey(const Key('choice-arcana')));
+    expect((had.value, had.onChanged), (true, null));
+    expect(find.textContaining('already have', findRichText: true), findsOneWidget);
   });
 }

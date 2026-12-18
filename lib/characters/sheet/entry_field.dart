@@ -84,7 +84,7 @@ class _EntryFieldState extends State<EntryField> {
           // Read the field afresh: several picks land before the sheet redraws.
           _addRow(scope, ref, entry);
         } else {
-          b.onChanged!(ref);
+          _setSingle(scope, ref, entry: entry);
         }
       },
     );
@@ -103,12 +103,23 @@ class _EntryFieldState extends State<EntryField> {
     return rows.length;
   }
 
+  /// Sets the single pick. A sheet field's pick goes through the controller,
+  /// which follows its `on_pick` rules; a pick inside a list row has none.
+  void _setSingle(SheetScope scope, Json? value, {Json? entry}) {
+    final c = scope.controller;
+    if (identical(c.fieldDef(b.name), b.def)) {
+      c.pick(b.name, value, entry: entry);
+    } else {
+      b.onChanged!(value);
+    }
+  }
+
   void _addFreeform(SheetScope scope) {
     if (_isList) {
       final index = _addRow(scope, {'_inline': true, 'name': ''}, null);
       if (index != null) setState(() => _open.add(index));
     } else {
-      b.onChanged!({'_inline': true, 'name': ''});
+      _setSingle(scope, {'_inline': true, 'name': ''});
       setState(() => _editingInline = true);
     }
   }
@@ -117,7 +128,11 @@ class _EntryFieldState extends State<EntryField> {
     final items = [..._items];
     if (index < 0 || index >= items.length) return;
     items[index] = item;
-    b.onChanged!(_isList ? items : item);
+    if (_isList) {
+      b.onChanged!(items);
+    } else {
+      _setSingle(SheetScope.of(context), item);
+    }
   }
 
   void _remove(int index) {
@@ -201,7 +216,7 @@ class _EntryFieldState extends State<EntryField> {
                 if (item != null)
                   _iconButton('Clear', Icons.close, () {
                     setState(() => _editingInline = false);
-                    b.onChanged!(null);
+                    _setSingle(scope, null);
                   }),
               ],
             ],
