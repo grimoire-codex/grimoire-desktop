@@ -49,9 +49,17 @@ server that offers only SSO is signed in to with an API key.
 
 1. ~~Remote libraries on macOS~~
 2. ~~Local libraries, catalogued natively (no server)~~
-3. **The rest of Grimoire, for servers.** Screens the app doesn't have natively yet
-   (campaigns, characters, maps, admin) open the server's own web UI in the system web
-   view.
+3. **The rest of Grimoire, natively, for servers.** No web views: each server feature
+   gets its own screens. In order:
+   - **Characters** (in progress). Sheets are drawn natively from each sheet's structure
+     (the server's parsed `layout_ast`: tabs, sections, field order, repeats, conditions,
+     pips, tiers) in the app's own look; the sheet's CSS is not used. Formulas run live
+     through a Dart port of Grimoire's formula engine (`grimoire_client`), checked against
+     Grimoire's shared parity table and, with `tool/sheet_parity_check.dart`, against a
+     real server on every community sheet.
+   - Campaigns, maps/tokens/audio, admin and settings, the GM screen, wargames (armies
+     and leagues), library extras (compendium, metadata, bulk edits, favorites, tags,
+     share links, duplicates), and the editors (VTT map editor, token creator).
 4. **Shipping.** Developer ID signing and notarization, a DMG, and Sparkle updates.
 5. **Windows and Linux.** Same code. Check the folder picker, the Keychain equivalents and
    PDFium packaging on each.

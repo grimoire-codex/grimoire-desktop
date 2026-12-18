@@ -21,3 +21,15 @@ TocResponse
 
 # Search
 SearchResponse
+
+# Characters
+CharacterListResponse
+CharacterCreate
+CharacterDetail
+CharacterUpdate
+CharacterDeletedResponse
+CharacterTransfer
+SchemaListResponse
+SchemaDetail
+PortraitResponse
+ImageFieldResponse

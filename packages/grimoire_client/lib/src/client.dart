@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart' show MediaType;
 
 import 'credentials.dart';
 import 'errors.dart';
@@ -193,6 +194,125 @@ class GrimoireClient {
   Future<Uint8List> systemCover(String systemId, {String? version}) =>
       _bytes('/api/systems/${_seg(systemId)}/cover', query: {'v': version});
 
+  // ---------------------------------------------------------- characters
+
+  /// Characters the user can read: their own, and their parties' in campaigns.
+  Future<CharacterListResponse> characters({String? schemaRef, String? campaignId}) async =>
+      CharacterListResponse.fromJson(
+        await _json(
+          'GET',
+          '/api/characters',
+          query: {'schema_ref': schemaRef, 'campaign_id': campaignId},
+        ),
+      );
+
+  Future<CharacterDetail> character(String characterId) async =>
+      CharacterDetail.fromJson(await _json('GET', '/api/characters/${_seg(characterId)}'));
+
+  Future<CharacterDetail> createCharacter(
+    String schemaRef, {
+    String? name,
+    String? campaignId,
+  }) async => CharacterDetail.fromJson(
+    await _json(
+      'POST',
+      '/api/characters',
+      body: {'schema_ref': schemaRef, 'name': ?name, 'campaign_id': ?campaignId},
+    ),
+  );
+
+  /// Changes a character. Only what is passed is sent: [data] is merged into
+  /// the stored values one top-level key at a time, [unset] hands fields back
+  /// to their `default_from`, and an empty [campaignId] leaves the campaign.
+  Future<CharacterDetail> updateCharacter(
+    String characterId, {
+    Map<String, Object?>? data,
+    List<String>? unset,
+    String? name,
+    String? status,
+    String? campaignId,
+    bool? gmCanEdit,
+    Map<String, Object?>? portraitCrop,
+  }) async => CharacterDetail.fromJson(
+    await _json(
+      'PUT',
+      '/api/characters/${_seg(characterId)}',
+      body: {
+        'data': ?data,
+        if (unset != null && unset.isNotEmpty) 'unset': unset,
+        'name': ?name,
+        'status': ?status,
+        'campaign_id': ?campaignId,
+        'gm_can_edit': ?gmCanEdit,
+        'portrait_crop': ?portraitCrop,
+      },
+    ),
+  );
+
+  Future<void> deleteCharacter(String characterId) =>
+      _send('DELETE', '/api/characters/${_seg(characterId)}');
+
+  /// A self-contained export: the sheet, the values, the entries and the art.
+  Future<Map<String, Object?>> exportCharacter(String characterId) =>
+      _json('GET', '/api/characters/${_seg(characterId)}/export');
+
+  /// The sheets the user can make characters with.
+  Future<SchemaListResponse> characterSchemas() async =>
+      SchemaListResponse.fromJson(await _json('GET', '/api/characters/schemas'));
+
+  /// Installs a sheet for this user from its JSON [document], with its HTML
+  /// [layout] and CSS [styles] when it has them (the community repo keeps
+  /// those in sibling files).
+  Future<SchemaDetail> installCharacterSchema(
+    Map<String, Object?> document, {
+    String? layout,
+    String? styles,
+    String? mobileLayout,
+    String? mobileStyles,
+  }) async => SchemaDetail.fromJson(
+    await _json(
+      'POST',
+      '/api/characters/schemas',
+      body: {
+        'document': document,
+        'layout': ?layout,
+        'styles': ?styles,
+        'mobile_layout': ?mobileLayout,
+        'mobile_styles': ?mobileStyles,
+      },
+    ),
+  );
+
+  /// One sheet, with its document: fields, formulas, layout and the parsed `layout_ast`.
+  Future<SchemaDetail> characterSchema(String schemaId) async =>
+      SchemaDetail.fromJson(await _json('GET', '/api/characters/schemas/${_seg(schemaId)}'));
+
+  Future<Uint8List> characterPortrait(String characterId, {int? version}) =>
+      _bytes('/api/characters/${_seg(characterId)}/portrait', query: {'v': version?.toString()});
+
+  Future<PortraitResponse> uploadCharacterPortrait(String characterId, Upload image) async =>
+      PortraitResponse.fromJson(
+        await _json('POST', '/api/characters/${_seg(characterId)}/portrait', body: image),
+      );
+
+  Future<void> deleteCharacterPortrait(String characterId) =>
+      _send('DELETE', '/api/characters/${_seg(characterId)}/portrait');
+
+  /// The picture an `image` field holds; [value] is the field's stored value.
+  Future<Uint8List> characterImage(String characterId, String field, {String? value}) =>
+      _bytes('/api/characters/${_seg(characterId)}/images/${_seg(field)}', query: {'v': value});
+
+  Future<ImageFieldResponse> uploadCharacterImage(
+    String characterId,
+    String field,
+    Upload image,
+  ) async => ImageFieldResponse.fromJson(
+    await _json('POST', '/api/characters/${_seg(characterId)}/images/${_seg(field)}', body: image),
+  );
+
+  Future<void> deleteCharacterImage(String characterId, String field) =>
+      _send('DELETE', '/api/characters/${_seg(characterId)}/images/${_seg(field)}');
+
   // ----------------------------------------------------------- transport
 
   /// [path] resolved against [baseUrl], keeping any sub-path the server sits under.
@@ -266,7 +386,26 @@ class GrimoireClient {
     String accept,
     Map<String, String>? extraHeaders,
   ) async {
-    final request = http.Request(method, url)
+    final http.BaseRequest request;
+    if (body is Upload) {
+      // Rebuilt on every attempt: a multipart request can only be sent once.
+      request = http.MultipartRequest(method, url)
+        ..files.add(
+          http.MultipartFile.fromBytes(
+            'file',
+            body.bytes,
+            filename: body.filename,
+            contentType: MediaType.parse(body.contentType),
+          ),
+        );
+    } else {
+      request = http.Request(method, url);
+      if (body != null) {
+        request.headers['Content-Type'] = 'application/json';
+        (request as http.Request).body = jsonEncode(body);
+      }
+    }
+    request
       ..followRedirects = true
       ..headers['Accept'] = accept;
     if (userAgent != null) request.headers['User-Agent'] = userAgent!;
@@ -279,10 +418,6 @@ class GrimoireClient {
       }
     }
     if (extraHeaders != null) request.headers.addAll(extraHeaders);
-    if (body != null) {
-      request.headers['Content-Type'] = 'application/json';
-      request.body = jsonEncode(body);
-    }
     try {
       final streamed = await _http.send(request).timeout(timeout);
       return await http.Response.fromStream(streamed).timeout(timeout);
@@ -387,4 +522,15 @@ class GrimoireClient {
     }
     return response.reasonPhrase ?? 'HTTP ${response.statusCode}';
   }
+}
+
+/// A file to upload, sent as the multipart part `file`.
+class Upload {
+  const Upload(this.bytes, {required this.filename, required this.contentType});
+
+  final List<int> bytes;
+  final String filename;
+
+  /// `image/png`, `image/jpeg`, `image/webp` or `image/gif` for pictures.
+  final String contentType;
 }

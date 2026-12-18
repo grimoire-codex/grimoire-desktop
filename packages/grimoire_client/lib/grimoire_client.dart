@@ -4,8 +4,12 @@
 /// Models are generated from Grimoire's OpenAPI schema (`tool/generate_models.py`).
 library;
 
-export 'src/client.dart' show GrimoireClient, refreshCookieName;
+export 'src/client.dart' show GrimoireClient, Upload, refreshCookieName;
 export 'src/credentials.dart';
 export 'src/errors.dart';
+export 'src/expressions/evaluator.dart' show EachBudget, evaluate, parseCached;
+export 'src/expressions/parser.dart' show parse;
+export 'src/expressions/sheet.dart';
+export 'src/expressions/values.dart' show ExpressionError, toNumber, toText, truthy;
 export 'src/generated/models.g.dart';
 export 'src/server_url.dart';

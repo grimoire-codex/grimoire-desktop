@@ -783,6 +783,325 @@ class BookSystemRef {
   };
 }
 
+class CharacterCreate {
+  const CharacterCreate({this.campaignId, this.data, this.name = '', this.schemaRef = ''});
+
+  factory CharacterCreate.fromJson(Map<String, Object?> json) => CharacterCreate(
+    campaignId: readString(json['campaign_id']),
+    data: readMap(json['data'], (e) => e),
+    name: readString(json['name']) ?? '',
+    schemaRef: readString(json['schema_ref']) ?? '',
+  );
+
+  final String? campaignId;
+  final Map<String, Object?>? data;
+  final String name;
+  final String schemaRef;
+
+  Map<String, Object?> toJson() => {
+    'campaign_id': campaignId,
+    'data': data,
+    'name': name,
+    'schema_ref': schemaRef,
+  };
+}
+
+class CharacterDeletedResponse {
+  const CharacterDeletedResponse({this.deleted = true, this.id = ''});
+
+  factory CharacterDeletedResponse.fromJson(Map<String, Object?> json) => CharacterDeletedResponse(
+    deleted: readBool(json['deleted']) ?? true,
+    id: readString(json['id']) ?? '',
+  );
+
+  final bool deleted;
+  final String id;
+
+  Map<String, Object?> toJson() => {'deleted': deleted, 'id': id};
+}
+
+/// A character with its values, derived values, and any validator results.
+class CharacterDetail {
+  const CharacterDetail({
+    this.campaignHasGm = false,
+    this.campaignId,
+    this.campaignName,
+    this.computed,
+    this.createdAt,
+    this.data,
+    this.editable = true,
+    this.entries,
+    this.gmCanEdit = false,
+    this.id = '',
+    this.name = '',
+    this.owned = true,
+    this.ownerName = '',
+    this.portraitCrop,
+    this.portraitPath,
+    this.portraitVersion,
+    this.schemaMissing = false,
+    this.schemaName = '',
+    this.schemaRef = '',
+    this.schemaVersion = '',
+    this.status = 'active',
+    this.system = '',
+    this.transferCandidates,
+    this.updatedAt,
+    this.userId = '',
+    this.validators,
+  });
+
+  factory CharacterDetail.fromJson(Map<String, Object?> json) => CharacterDetail(
+    campaignHasGm: readBool(json['campaign_has_gm']) ?? false,
+    campaignId: readString(json['campaign_id']),
+    campaignName: readString(json['campaign_name']),
+    computed: readMap(json['computed'], (e) => e),
+    createdAt: readString(json['created_at']),
+    data: readMap(json['data'], (e) => e),
+    editable: readBool(json['editable']) ?? true,
+    entries: readMap(json['entries'], (e) => e),
+    gmCanEdit: readBool(json['gm_can_edit']) ?? false,
+    id: readString(json['id']) ?? '',
+    name: readString(json['name']) ?? '',
+    owned: readBool(json['owned']) ?? true,
+    ownerName: readString(json['owner_name']) ?? '',
+    portraitCrop: readObject(json['portrait_crop'], PortraitCrop.fromJson),
+    portraitPath: readString(json['portrait_path']),
+    portraitVersion: readInt(json['portrait_version']),
+    schemaMissing: readBool(json['schema_missing']) ?? false,
+    schemaName: readString(json['schema_name']) ?? '',
+    schemaRef: readString(json['schema_ref']) ?? '',
+    schemaVersion: readString(json['schema_version']) ?? '',
+    status: readString(json['status']) ?? 'active',
+    system: readString(json['system']) ?? '',
+    transferCandidates: readList(
+      json['transfer_candidates'],
+      (e) => readObject(e, TransferCandidate.fromJson),
+    ),
+    updatedAt: readString(json['updated_at']),
+    userId: readString(json['user_id']) ?? '',
+    validators: readList(json['validators'], (e) => readObject(e, ValidatorResult.fromJson)),
+  );
+
+  final bool campaignHasGm;
+  final String? campaignId;
+  final String? campaignName;
+  final Map<String, Object?>? computed;
+  final String? createdAt;
+  final Map<String, Object?>? data;
+  final bool editable;
+  final Map<String, Object?>? entries;
+  final bool gmCanEdit;
+  final String id;
+  final String name;
+  final bool owned;
+  final String ownerName;
+  final PortraitCrop? portraitCrop;
+  final String? portraitPath;
+  final int? portraitVersion;
+  final bool schemaMissing;
+  final String schemaName;
+  final String schemaRef;
+  final String schemaVersion;
+  final String status;
+  final String system;
+  final List<TransferCandidate>? transferCandidates;
+  final String? updatedAt;
+  final String userId;
+  final List<ValidatorResult>? validators;
+
+  Map<String, Object?> toJson() => {
+    'campaign_has_gm': campaignHasGm,
+    'campaign_id': campaignId,
+    'campaign_name': campaignName,
+    'computed': computed,
+    'created_at': createdAt,
+    'data': data,
+    'editable': editable,
+    'entries': entries,
+    'gm_can_edit': gmCanEdit,
+    'id': id,
+    'name': name,
+    'owned': owned,
+    'owner_name': ownerName,
+    'portrait_crop': portraitCrop?.toJson(),
+    'portrait_path': portraitPath,
+    'portrait_version': portraitVersion,
+    'schema_missing': schemaMissing,
+    'schema_name': schemaName,
+    'schema_ref': schemaRef,
+    'schema_version': schemaVersion,
+    'status': status,
+    'system': system,
+    'transfer_candidates': transferCandidates?.map((e) => e.toJson()).toList(),
+    'updated_at': updatedAt,
+    'user_id': userId,
+    'validators': validators?.map((e) => e.toJson()).toList(),
+  };
+}
+
+class CharacterListResponse {
+  const CharacterListResponse({this.characters = const []});
+
+  factory CharacterListResponse.fromJson(Map<String, Object?> json) => CharacterListResponse(
+    characters:
+        readList(json['characters'], (e) => readObject(e, CharacterSummary.fromJson)) ?? const [],
+  );
+
+  final List<CharacterSummary> characters;
+
+  Map<String, Object?> toJson() => {'characters': characters.map((e) => e.toJson()).toList()};
+}
+
+/// One character, without its data — enough for the list view.
+class CharacterSummary {
+  const CharacterSummary({
+    this.campaignHasGm = false,
+    this.campaignId,
+    this.campaignName,
+    this.createdAt,
+    this.editable = true,
+    this.gmCanEdit = false,
+    this.id = '',
+    this.name = '',
+    this.owned = true,
+    this.ownerName = '',
+    this.portraitCrop,
+    this.portraitPath,
+    this.portraitVersion,
+    this.schemaMissing = false,
+    this.schemaName = '',
+    this.schemaRef = '',
+    this.schemaVersion = '',
+    this.status = 'active',
+    this.system = '',
+    this.updatedAt,
+    this.userId = '',
+  });
+
+  factory CharacterSummary.fromJson(Map<String, Object?> json) => CharacterSummary(
+    campaignHasGm: readBool(json['campaign_has_gm']) ?? false,
+    campaignId: readString(json['campaign_id']),
+    campaignName: readString(json['campaign_name']),
+    createdAt: readString(json['created_at']),
+    editable: readBool(json['editable']) ?? true,
+    gmCanEdit: readBool(json['gm_can_edit']) ?? false,
+    id: readString(json['id']) ?? '',
+    name: readString(json['name']) ?? '',
+    owned: readBool(json['owned']) ?? true,
+    ownerName: readString(json['owner_name']) ?? '',
+    portraitCrop: readObject(json['portrait_crop'], PortraitCrop.fromJson),
+    portraitPath: readString(json['portrait_path']),
+    portraitVersion: readInt(json['portrait_version']),
+    schemaMissing: readBool(json['schema_missing']) ?? false,
+    schemaName: readString(json['schema_name']) ?? '',
+    schemaRef: readString(json['schema_ref']) ?? '',
+    schemaVersion: readString(json['schema_version']) ?? '',
+    status: readString(json['status']) ?? 'active',
+    system: readString(json['system']) ?? '',
+    updatedAt: readString(json['updated_at']),
+    userId: readString(json['user_id']) ?? '',
+  );
+
+  final bool campaignHasGm;
+  final String? campaignId;
+  final String? campaignName;
+  final String? createdAt;
+  final bool editable;
+  final bool gmCanEdit;
+  final String id;
+  final String name;
+  final bool owned;
+  final String ownerName;
+  final PortraitCrop? portraitCrop;
+  final String? portraitPath;
+  final int? portraitVersion;
+  final bool schemaMissing;
+  final String schemaName;
+  final String schemaRef;
+  final String schemaVersion;
+  final String status;
+  final String system;
+  final String? updatedAt;
+  final String userId;
+
+  Map<String, Object?> toJson() => {
+    'campaign_has_gm': campaignHasGm,
+    'campaign_id': campaignId,
+    'campaign_name': campaignName,
+    'created_at': createdAt,
+    'editable': editable,
+    'gm_can_edit': gmCanEdit,
+    'id': id,
+    'name': name,
+    'owned': owned,
+    'owner_name': ownerName,
+    'portrait_crop': portraitCrop?.toJson(),
+    'portrait_path': portraitPath,
+    'portrait_version': portraitVersion,
+    'schema_missing': schemaMissing,
+    'schema_name': schemaName,
+    'schema_ref': schemaRef,
+    'schema_version': schemaVersion,
+    'status': status,
+    'system': system,
+    'updated_at': updatedAt,
+    'user_id': userId,
+  };
+}
+
+/// Who to hand a character to: a player who has joined its campaign.
+class CharacterTransfer {
+  const CharacterTransfer({this.userId = ''});
+
+  factory CharacterTransfer.fromJson(Map<String, Object?> json) =>
+      CharacterTransfer(userId: readString(json['user_id']) ?? '');
+
+  final String userId;
+
+  Map<String, Object?> toJson() => {'user_id': userId};
+}
+
+class CharacterUpdate {
+  const CharacterUpdate({
+    this.campaignId,
+    this.data,
+    this.gmCanEdit,
+    this.name,
+    this.portraitCrop,
+    this.status,
+    this.unset,
+  });
+
+  factory CharacterUpdate.fromJson(Map<String, Object?> json) => CharacterUpdate(
+    campaignId: readString(json['campaign_id']),
+    data: readMap(json['data'], (e) => e),
+    gmCanEdit: readBool(json['gm_can_edit']),
+    name: readString(json['name']),
+    portraitCrop: readObject(json['portrait_crop'], PortraitCrop.fromJson),
+    status: readString(json['status']),
+    unset: readList(json['unset'], (e) => readString(e)),
+  );
+
+  final String? campaignId;
+  final Map<String, Object?>? data;
+  final bool? gmCanEdit;
+  final String? name;
+  final PortraitCrop? portraitCrop;
+  final String? status;
+  final List<String>? unset;
+
+  Map<String, Object?> toJson() => {
+    'campaign_id': campaignId,
+    'data': data,
+    'gm_can_edit': gmCanEdit,
+    'name': name,
+    'portrait_crop': portraitCrop?.toJson(),
+    'status': status,
+    'unset': unset?.map((e) => e).toList(),
+  };
+}
+
 /// A wargame faction a book is filed under (the innermost one).
 class FactionRef {
   const FactionRef({this.id = '', this.name = '', this.parentId});
@@ -828,6 +1147,20 @@ class HealthResponse {
   final String status;
 
   Map<String, Object?> toJson() => {'checks': checks.toJson(), 'status': status};
+}
+
+class ImageFieldResponse {
+  const ImageFieldResponse({this.field = '', this.value = ''});
+
+  factory ImageFieldResponse.fromJson(Map<String, Object?> json) => ImageFieldResponse(
+    field: readString(json['field']) ?? '',
+    value: readString(json['value']) ?? '',
+  );
+
+  final String field;
+  final String value;
+
+  Map<String, Object?> toJson() => {'field': field, 'value': value};
 }
 
 /// A labeled link as returned, with any non-http(s) URL blanked.
@@ -945,6 +1278,45 @@ class LoginUser {
   };
 }
 
+/// Which part of a portrait a frame shows.
+///
+/// ``x`` and ``y`` are the focus point, as percentages across and down the
+/// image; ``zoom`` magnifies about it. A frame of any shape keeps the focus
+/// point in view, so one choice serves the square header, the list's card and
+/// a tall panel on the sheet alike.
+class PortraitCrop {
+  const PortraitCrop({this.x = 50.0, this.y = 50.0, this.zoom = 1.0});
+
+  factory PortraitCrop.fromJson(Map<String, Object?> json) => PortraitCrop(
+    x: readDouble(json['x']) ?? 50.0,
+    y: readDouble(json['y']) ?? 50.0,
+    zoom: readDouble(json['zoom']) ?? 1.0,
+  );
+
+  final double x;
+  final double y;
+  final double zoom;
+
+  Map<String, Object?> toJson() => {'x': x, 'y': y, 'zoom': zoom};
+}
+
+class PortraitResponse {
+  const PortraitResponse({this.portraitPath = '', this.portraitVersion});
+
+  factory PortraitResponse.fromJson(Map<String, Object?> json) => PortraitResponse(
+    portraitPath: readString(json['portrait_path']) ?? '',
+    portraitVersion: readInt(json['portrait_version']),
+  );
+
+  final String portraitPath;
+  final int? portraitVersion;
+
+  Map<String, Object?> toJson() => {
+    'portrait_path': portraitPath,
+    'portrait_version': portraitVersion,
+  };
+}
+
 /// A publisher on a game system: a name with an optional link.
 ///
 /// Mirrors ``systems._schemas.PublisherEntry`` (the request-side model) for use
@@ -960,6 +1332,144 @@ class PublisherRef {
   final String url;
 
   Map<String, Object?> toJson() => {'name': name, 'url': url};
+}
+
+/// A schema with its validated document, for rendering a sheet.
+class SchemaDetail {
+  const SchemaDetail({
+    this.characterCount = 0,
+    this.description = '',
+    this.document,
+    this.id = '',
+    this.isCommunity = false,
+    this.name = '',
+    this.schemaId = '',
+    this.serverWide = false,
+    this.sourceId,
+    this.sourceUrl,
+    this.sourceVersion,
+    this.system = '',
+    this.version = '',
+  });
+
+  factory SchemaDetail.fromJson(Map<String, Object?> json) => SchemaDetail(
+    characterCount: readInt(json['character_count']) ?? 0,
+    description: readString(json['description']) ?? '',
+    document: readMap(json['document'], (e) => e),
+    id: readString(json['id']) ?? '',
+    isCommunity: readBool(json['is_community']) ?? false,
+    name: readString(json['name']) ?? '',
+    schemaId: readString(json['schema_id']) ?? '',
+    serverWide: readBool(json['server_wide']) ?? false,
+    sourceId: readString(json['source_id']),
+    sourceUrl: readString(json['source_url']),
+    sourceVersion: readString(json['source_version']),
+    system: readString(json['system']) ?? '',
+    version: readString(json['version']) ?? '',
+  );
+
+  final int characterCount;
+  final String description;
+  final Map<String, Object?>? document;
+  final String id;
+  final bool isCommunity;
+  final String name;
+  final String schemaId;
+  final bool serverWide;
+  final String? sourceId;
+  final String? sourceUrl;
+  final String? sourceVersion;
+  final String system;
+  final String version;
+
+  Map<String, Object?> toJson() => {
+    'character_count': characterCount,
+    'description': description,
+    'document': document,
+    'id': id,
+    'is_community': isCommunity,
+    'name': name,
+    'schema_id': schemaId,
+    'server_wide': serverWide,
+    'source_id': sourceId,
+    'source_url': sourceUrl,
+    'source_version': sourceVersion,
+    'system': system,
+    'version': version,
+  };
+}
+
+class SchemaListResponse {
+  const SchemaListResponse({this.schemas = const []});
+
+  factory SchemaListResponse.fromJson(Map<String, Object?> json) => SchemaListResponse(
+    schemas: readList(json['schemas'], (e) => readObject(e, SchemaSummary.fromJson)) ?? const [],
+  );
+
+  final List<SchemaSummary> schemas;
+
+  Map<String, Object?> toJson() => {'schemas': schemas.map((e) => e.toJson()).toList()};
+}
+
+/// One installed schema, without its document — enough to list and pick.
+class SchemaSummary {
+  const SchemaSummary({
+    this.characterCount = 0,
+    this.description = '',
+    this.id = '',
+    this.isCommunity = false,
+    this.name = '',
+    this.schemaId = '',
+    this.serverWide = false,
+    this.sourceId,
+    this.sourceUrl,
+    this.sourceVersion,
+    this.system = '',
+    this.version = '',
+  });
+
+  factory SchemaSummary.fromJson(Map<String, Object?> json) => SchemaSummary(
+    characterCount: readInt(json['character_count']) ?? 0,
+    description: readString(json['description']) ?? '',
+    id: readString(json['id']) ?? '',
+    isCommunity: readBool(json['is_community']) ?? false,
+    name: readString(json['name']) ?? '',
+    schemaId: readString(json['schema_id']) ?? '',
+    serverWide: readBool(json['server_wide']) ?? false,
+    sourceId: readString(json['source_id']),
+    sourceUrl: readString(json['source_url']),
+    sourceVersion: readString(json['source_version']),
+    system: readString(json['system']) ?? '',
+    version: readString(json['version']) ?? '',
+  );
+
+  final int characterCount;
+  final String description;
+  final String id;
+  final bool isCommunity;
+  final String name;
+  final String schemaId;
+  final bool serverWide;
+  final String? sourceId;
+  final String? sourceUrl;
+  final String? sourceVersion;
+  final String system;
+  final String version;
+
+  Map<String, Object?> toJson() => {
+    'character_count': characterCount,
+    'description': description,
+    'id': id,
+    'is_community': isCommunity,
+    'name': name,
+    'schema_id': schemaId,
+    'server_wide': serverWide,
+    'source_id': sourceId,
+    'source_url': sourceUrl,
+    'source_version': sourceVersion,
+    'system': system,
+    'version': version,
+  };
 }
 
 class SearchAudioHit {
@@ -1663,6 +2173,45 @@ class TocResponse {
   final List<TocEntry> toc;
 
   Map<String, Object?> toJson() => {'toc': toc.map((e) => e.toJson()).toList()};
+}
+
+/// A player the character could be handed to.
+class TransferCandidate {
+  const TransferCandidate({this.name = '', this.userId = ''});
+
+  factory TransferCandidate.fromJson(Map<String, Object?> json) => TransferCandidate(
+    name: readString(json['name']) ?? '',
+    userId: readString(json['user_id']) ?? '',
+  );
+
+  final String name;
+  final String userId;
+
+  Map<String, Object?> toJson() => {'name': name, 'user_id': userId};
+}
+
+/// One schema validator that fired against a character.
+class ValidatorResult {
+  const ValidatorResult({this.field, this.message = '', this.rule = '', this.severity = 'warning'});
+
+  factory ValidatorResult.fromJson(Map<String, Object?> json) => ValidatorResult(
+    field: readString(json['field']),
+    message: readString(json['message']) ?? '',
+    rule: readString(json['rule']) ?? '',
+    severity: readString(json['severity']) ?? 'warning',
+  );
+
+  final String? field;
+  final String message;
+  final String rule;
+  final String severity;
+
+  Map<String, Object?> toJson() => {
+    'field': field,
+    'message': message,
+    'rule': rule,
+    'severity': severity,
+  };
 }
 
 /// One row of a version picker: another copy of the same thing.
