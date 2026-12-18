@@ -11,20 +11,13 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../app/theme.dart';
 import '../library/library_providers.dart';
-import '../sources/client_providers.dart';
 import '../widgets/async_body.dart';
-import '../widgets/images.dart';
+import '../library/library_repository.dart';
 import 'page_image.dart';
 import 'toc_panel.dart';
 
-/// Widths the server renders pages at. Asking only for these keeps its page
-/// cache (and ours) warm instead of rendering every window size anew.
-const renderWidths = [800, 1000, 1200, 1600, 2000, 2400, 3000];
-
-int renderWidthFor(double pixels) =>
-    renderWidths.firstWhere((w) => w >= pixels, orElse: () => renderWidths.last);
-
-/// Reads a book as server-rendered pages in one continuous scroll.
+/// Reads a book as rendered pages in one continuous scroll: rendered by the
+/// server for a remote library, on this Mac for a local one.
 class ReaderView extends ConsumerWidget {
   const ReaderView({super.key, required this.bookId, this.initialPage = 1});
 
@@ -185,7 +178,7 @@ class _ReaderState extends ConsumerState<_Reader> {
 
   @override
   Widget build(BuildContext context) {
-    final images = ref.watch(sourceImagesProvider);
+    final library = ref.watch(activeLibraryProvider);
     final toc = ref.watch(tocProvider(widget.book.id)).value ?? const <TocEntry>[];
     final book = widget.book;
     return Focus(
@@ -213,11 +206,10 @@ class _ReaderState extends ConsumerState<_Reader> {
               setState(() => _fit = 1.0);
               _keepPage();
             },
-            onOpenInBrowser: () {
-              final client = ref.read(activeClientProvider);
-              if (client != null) {
-                launchUrl(client.resolve('/library/book/${Uri.encodeComponent(book.id)}'));
-              }
+            externalLabel: library?.externalLinkLabel ?? '',
+            onOpenExternally: () {
+              final link = library?.externalLink(book);
+              if (link != null) launchUrl(link);
             },
           ),
           const Divider(),
@@ -239,9 +231,9 @@ class _ReaderState extends ConsumerState<_Reader> {
                   const VerticalDivider(width: 1),
                 ],
                 Expanded(
-                  child: images == null
+                  child: library == null
                       ? const SizedBox.shrink()
-                      : LayoutBuilder(builder: (context, box) => _pages(context, box, images)),
+                      : LayoutBuilder(builder: (context, box) => _pages(context, box, library)),
                 ),
               ],
             ),
@@ -251,7 +243,7 @@ class _ReaderState extends ConsumerState<_Reader> {
     );
   }
 
-  Widget _pages(BuildContext context, BoxConstraints box, SourceImages images) {
+  Widget _pages(BuildContext context, BoxConstraints box, LibraryRepository library) {
     final available = math.max(200.0, box.maxWidth - _padding * 2);
     final width = _fit == null ? math.min(available, _defaultMaxWidth) : available * _fit!;
     final height = width * _aspect;
@@ -263,9 +255,8 @@ class _ReaderState extends ConsumerState<_Reader> {
         if (_page > 1) _keepPage();
       }
     }
-    final renderWidth = renderWidthFor(width * MediaQuery.devicePixelRatioOf(context));
-    final token = widget.book.contentToken;
-    _learnAspect(images.page(widget.book.id, 1, width: renderWidth, contentToken: token));
+    final ratio = MediaQuery.devicePixelRatioOf(context);
+    _learnAspect(library.page(widget.book, 1, width: width, pixelRatio: ratio));
     return Scrollbar(
       controller: _scroll,
       child: ListView.builder(
@@ -280,7 +271,7 @@ class _ReaderState extends ConsumerState<_Reader> {
             width: width,
             height: height,
             child: PageImage(
-              image: images.page(widget.book.id, i + 1, width: renderWidth, contentToken: token),
+              image: library.page(widget.book, i + 1, width: width, pixelRatio: ratio),
               pageNumber: i + 1,
             ),
           ),
@@ -304,7 +295,8 @@ class _ReaderBar extends StatelessWidget {
     required this.onZoomOut,
     required this.onZoomIn,
     required this.onFitWidth,
-    required this.onOpenInBrowser,
+    required this.externalLabel,
+    required this.onOpenExternally,
   });
 
   final String title;
@@ -319,7 +311,8 @@ class _ReaderBar extends StatelessWidget {
   final VoidCallback onZoomOut;
   final VoidCallback onZoomIn;
   final VoidCallback onFitWidth;
-  final VoidCallback onOpenInBrowser;
+  final String externalLabel;
+  final VoidCallback onOpenExternally;
 
   @override
   Widget build(BuildContext context) {
@@ -382,9 +375,9 @@ class _ReaderBar extends StatelessWidget {
             onPressed: onFitWidth,
           ),
           IconButton(
-            tooltip: 'Open in browser',
+            tooltip: externalLabel,
             icon: const Icon(Icons.open_in_new, size: 18),
-            onPressed: onOpenInBrowser,
+            onPressed: onOpenExternally,
           ),
         ],
       ),
@@ -401,6 +394,8 @@ class _NotPaged extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
+    final library = ref.watch(activeLibraryProvider);
+    final link = library?.externalLink(book);
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -420,17 +415,11 @@ class _NotPaged extends ConsumerWidget {
                 child: const Text('Back'),
               ),
               const SizedBox(width: 12),
-              FilledButton(
-                onPressed: () {
-                  final client = ref.read(activeClientProvider);
-                  if (client != null) {
-                    unawaited(
-                      launchUrl(client.resolve('/library/book/${Uri.encodeComponent(book.id)}')),
-                    );
-                  }
-                },
-                child: const Text('Open in browser'),
-              ),
+              if (link != null)
+                FilledButton(
+                  onPressed: () => unawaited(launchUrl(link)),
+                  child: Text(library!.externalLinkLabel),
+                ),
             ],
           ),
         ],

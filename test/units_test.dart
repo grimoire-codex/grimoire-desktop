@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grimoire_client/grimoire_client.dart';
-import 'package:grimoire_desktop/reader/reader_view.dart';
+import 'package:grimoire_desktop/library/library_repository.dart';
 import 'package:grimoire_desktop/reader/toc_panel.dart';
 import 'package:grimoire_desktop/sources/source.dart';
 import 'package:grimoire_desktop/sources/sources_controller.dart';

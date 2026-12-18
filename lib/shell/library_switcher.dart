@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../app/theme.dart';
+import '../connect/add_folder.dart';
 import '../sources/source.dart';
 import '../sources/sources_controller.dart';
 
@@ -39,9 +40,14 @@ class LibrarySwitcher extends ConsumerWidget {
           ),
         const Divider(),
         MenuItemButton(
-          leadingIcon: const Icon(Icons.add, size: 18),
+          leadingIcon: const Icon(Icons.dns_outlined, size: 18),
           onPressed: () => context.go('/connect'),
-          child: const Text('Add a library…'),
+          child: const Text('Connect to a server…'),
+        ),
+        MenuItemButton(
+          leadingIcon: const Icon(Icons.create_new_folder_outlined, size: 18),
+          onPressed: () => addLocalFolder(context, ref),
+          child: const Text('Add a folder…'),
         ),
         MenuItemButton(
           leadingIcon: const Icon(Icons.tune, size: 18),
@@ -78,7 +84,9 @@ class LibrarySwitcher extends ConsumerWidget {
                     ),
                     if (active != null)
                       Text(
-                        active.kind == SourceKind.local ? 'On this Mac' : active.baseUrl.host,
+                        active.kind == SourceKind.local
+                            ? displayFolder(active)
+                            : active.baseUrl.host,
                         overflow: TextOverflow.ellipsis,
                         style: text.bodySmall?.copyWith(color: GrimoireColors.textMuted),
                       ),

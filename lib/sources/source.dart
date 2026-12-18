@@ -27,7 +27,8 @@ class Source {
   final String name;
   final SourceKind kind;
 
-  /// The server's base URL, already normalised (no trailing slash, no `/api`).
+  /// A server's base URL, already normalised (no trailing slash, no `/api`),
+  /// or a local library's folder as a `file:` URI.
   final Uri baseUrl;
 
   /// Kept in the Keychain, never in preferences.
@@ -36,7 +37,8 @@ class Source {
   /// Who we last signed in as, to prefill the sign-in form.
   final String? username;
 
-  bool get isSignedIn => credentials.isSignedIn;
+  /// A local library needs no sign-in.
+  bool get isSignedIn => kind == SourceKind.local || credentials.isSignedIn;
 
   Source copyWith({String? name, Credentials? credentials, String? username}) => Source(
     id: id,

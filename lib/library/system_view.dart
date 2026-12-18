@@ -6,7 +6,6 @@ import 'package:grimoire_client/grimoire_client.dart';
 import '../app/theme.dart';
 import '../widgets/async_body.dart';
 import '../widgets/cover_tile.dart';
-import '../widgets/images.dart';
 import 'library_providers.dart';
 import 'library_view.dart';
 
@@ -141,7 +140,7 @@ class _BookAt extends ConsumerWidget {
       return const DecoratedBox(decoration: BoxDecoration(color: GrimoireColors.card));
     }
     final book = books[at];
-    final images = ref.watch(sourceImagesProvider);
+    final library = ref.watch(activeLibraryProvider);
     return CoverTile(
       key: ValueKey(book.id),
       title: book.title,
@@ -151,7 +150,7 @@ class _BookAt extends ConsumerWidget {
       ].join(' · '),
       image: book.hasThumbnail == false
           ? null
-          : images?.bookThumbnail(book.id, version: book.coverVersion),
+          : library?.bookCover(book.id, version: book.coverVersion),
       onTap: () => context.push('/read/${Uri.encodeComponent(book.id)}'),
     );
   }

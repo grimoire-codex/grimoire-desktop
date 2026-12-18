@@ -41,6 +41,12 @@ dependencies:
   url_launcher: ^6.3.3
   grimoire_client:
     path: packages/grimoire_client
+  pdfrx: ^3.0.0
+  sqlite3: ^3.9.3
+  file_selector: ^1.1.0
+  path_provider: ^2.1.7
+  crypto: ^3.0.8
+  path: ^1.9.1
 
 dev_dependencies:
   flutter_test:

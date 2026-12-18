@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../app/theme.dart';
+import 'add_folder.dart';
 
 /// The first screen, before any library has been added.
-class WelcomeView extends StatelessWidget {
+class WelcomeView extends ConsumerWidget {
   const WelcomeView({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
     return Scaffold(
       body: Center(
@@ -40,13 +42,14 @@ class WelcomeView extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 16),
-                    const Expanded(
+                    Expanded(
                       child: _Choice(
                         icon: Icons.folder_outlined,
                         title: 'Use a folder on this Mac',
                         body:
-                            'Grimoire runs its own library over your PDFs, with no server '
-                            'to set up. Coming soon.',
+                            'Your PDFs, organised the Grimoire way (a folder per system). '
+                            'No server to set up, and nothing in the folder is changed.',
+                        onTap: () => addLocalFolder(context, ref),
                       ),
                     ),
                   ],

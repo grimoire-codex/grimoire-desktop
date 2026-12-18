@@ -1,8 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../app/theme.dart';
+import '../connect/add_folder.dart';
+import '../local/local_providers.dart';
 import '../shell/library_switcher.dart';
 import 'client_providers.dart';
 import 'source.dart';
@@ -82,8 +86,10 @@ class _SourceCard extends ConsumerWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Remove ${source.name}?'),
-        content: const Text(
-          'This signs out and removes the library from this app. Nothing on the server changes.',
+        content: Text(
+          source.kind == SourceKind.local
+              ? "This removes the library and its catalog from this app. Your files aren't touched."
+              : 'This signs out and removes the library from this app. Nothing on the server changes.',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
@@ -96,9 +102,16 @@ class _SourceCard extends ConsumerWidget {
       ),
     );
     if (sure != true) return;
-    await ref.read(clientForSourceProvider(source.id)).logout();
+    if (source.kind == SourceKind.remote) {
+      await ref.read(clientForSourceProvider(source.id)).logout();
+    }
     await ref.read(sourcesProvider.notifier).remove(source.id);
     ref.invalidate(clientForSourceProvider(source.id));
+    if (source.kind == SourceKind.local) {
+      ref.invalidate(localLibraryProvider(source.id)); // closes its catalog
+      final dir = Directory(localDataDir(ref.read(appDataDirProvider), source.id));
+      if (await dir.exists()) await dir.delete(recursive: true);
+    }
     final left = ref.read(sourcesProvider).value?.sources.isEmpty ?? true;
     if (context.mounted && left) context.go('/welcome');
   }
@@ -106,9 +119,9 @@ class _SourceCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
-    final status = source.isSignedIn
-        ? 'Signed in${source.username == null ? '' : ' as ${source.username}'}'
-        : 'Signed out';
+    final where = source.kind == SourceKind.local
+        ? displayFolder(source)
+        : '${source.baseUrl} · ${source.isSignedIn ? 'Signed in${source.username == null ? '' : ' as ${source.username}'}' : 'Signed out'}';
     return Card(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(8),
@@ -125,10 +138,7 @@ class _SourceCard extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(source.name, style: text.titleMedium),
-                  Text(
-                    '${source.baseUrl} · $status',
-                    style: text.bodySmall?.copyWith(color: GrimoireColors.textMuted),
-                  ),
+                  Text(where, style: text.bodySmall?.copyWith(color: GrimoireColors.textMuted)),
                 ],
               ),
             ),
@@ -145,7 +155,7 @@ class _SourceCard extends ConsumerWidget {
               icon: const Icon(Icons.edit_outlined, size: 18),
               onPressed: () => _rename(context, ref),
             ),
-            if (source.isSignedIn)
+            if (source.kind == SourceKind.remote && source.isSignedIn)
               IconButton(
                 tooltip: 'Sign out',
                 icon: const Icon(Icons.logout, size: 18),

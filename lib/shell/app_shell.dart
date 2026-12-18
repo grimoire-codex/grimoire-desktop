@@ -6,7 +6,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../app/theme.dart';
 import '../sources/client_providers.dart';
+import '../sources/source.dart';
 import 'library_switcher.dart';
+import 'local_status.dart';
 import 'sign_in_again.dart';
 
 /// The window's frame: the sidebar, and the open library's current page beside it.
@@ -82,7 +84,9 @@ class _Sidebar extends ConsumerWidget {
               onTap: () => context.go('/search'),
             ),
             const Spacer(),
-            if (source != null) ...[
+            if (source != null && source.kind == SourceKind.local)
+              const LocalStatus()
+            else if (source != null) ...[
               if (source.username != null && source.isSignedIn)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(10, 0, 10, 4),

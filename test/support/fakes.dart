@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grimoire_client/grimoire_client.dart';
 import 'package:grimoire_desktop/app/app.dart';
+import 'package:grimoire_desktop/local/local_providers.dart';
+import 'package:grimoire_desktop/local/pdf_reader.dart';
 import 'package:grimoire_desktop/sources/client_providers.dart';
 import 'package:grimoire_desktop/sources/source.dart';
 import 'package:grimoire_desktop/sources/source_store.dart';
@@ -164,8 +166,15 @@ class FakeGrimoire {
 }
 
 /// Builds the app against [servers] (keyed by host, or `scheme://host` to
-/// answer on one scheme only) and [store].
-Widget testApp({required MemorySourceStore store, required Map<String, FakeGrimoire> servers}) {
+/// answer on one scheme only) and [store]. Local libraries keep their data in
+/// [appDataDir], read PDFs with [pdfReader], and [pickFolder] answers "Add a folder".
+Widget testApp({
+  required MemorySourceStore store,
+  Map<String, FakeGrimoire> servers = const {},
+  String appDataDir = '/nonexistent',
+  PdfReader? pdfReader,
+  String? pickFolder,
+}) {
   GrimoireClient factory(Uri url, Credentials credentials, CredentialsListener? onChanged) {
     return GrimoireClient(
       baseUrl: url,
@@ -185,6 +194,9 @@ Widget testApp({required MemorySourceStore store, required Map<String, FakeGrimo
     overrides: [
       sourceStoreProvider.overrideWithValue(store),
       clientFactoryProvider.overrideWithValue(factory),
+      appDataDirProvider.overrideWithValue(appDataDir),
+      if (pdfReader != null) pdfReaderProvider.overrideWithValue(pdfReader),
+      folderPickerProvider.overrideWithValue(() async => pickFolder),
     ],
     child: const GrimoireDesktopApp(),
   );
@@ -204,4 +216,14 @@ void useDesktopWindow(WidgetTester tester) {
   tester.view.physicalSize = const Size(1400, 900);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+}
+
+/// Lets real file I/O (scanning, indexing) run, pumping frames between, until
+/// [done] holds or the attempts run out.
+Future<void> settleIo(WidgetTester tester, bool Function() done, {int attempts = 100}) async {
+  for (var i = 0; i < attempts && !done(); i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester.pump();
+  }
+  await tester.pump();
 }

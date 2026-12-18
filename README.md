@@ -10,12 +10,15 @@ them from a dropdown at the top of the sidebar. Libraries stay separate: each ha
 sign-in and its own books, and nothing is merged across them.
 
 - **A remote library** is a Grimoire server someone runs: your own, a friend's, your GM's.
-- **A local library** (coming next) is a Grimoire server the app runs itself over a folder
-  on your computer, so you need no server at all.
+- **A local library** is a folder of PDFs on your computer. The app catalogs it itself, with
+  no server: it scans the folder, renders pages with PDFium, and indexes every page's text
+  for search. Nothing in the folder is changed.
 
 ## Status
 
-Milestone 1, remote libraries on macOS, is done:
+Milestones 1 and 2 are done.
+
+Remote libraries:
 
 - Connect to a server by address, with an `http://` fallback for servers on a home
   network. Sign in with a password or an API key, or create the first admin on a new
@@ -26,21 +29,32 @@ Milestone 1, remote libraries on macOS, is done:
 - Search every page, with highlighted matches that open at the right page.
 - Manage libraries: rename, sign out, remove. Credentials are kept in the macOS Keychain.
 
+Local libraries:
+
+- Add a folder from the welcome screen or the library menu. It's read the way Grimoire reads
+  its library: a folder per system, a folder per category inside it
+  (`<System>/<Category>/<Book>.pdf`). A folder that already is a Grimoire library (with
+  `books/`, and `armory/` for wargames) works as it is.
+- The sidebar shows scanning and indexing progress and a Rescan button. Only new and
+  changed files are indexed again, and removed ones drop out.
+- The same screens as for a server: systems, shelves, the reader (pages rendered on the
+  Mac), and full-text search with highlighted matches.
+- Local libraries cover the library itself: browsing, reading and search. Campaigns,
+  characters, add-ons and admin are server features.
+
 Single sign-on isn't supported yet, because it needs a redirect back into the app. A
 server that offers only SSO is signed in to with an API key.
 
 ## Roadmap
 
 1. ~~Remote libraries on macOS~~
-2. **Local libraries.** Bundle a frozen Grimoire backend (PyInstaller) in the app, run it
-   on `127.0.0.1` with a folder you pick, and manage its lifecycle (start, health,
-   logs, stop on quit). Optionally share it on your network so the mobile app can connect.
-3. **The rest of Grimoire.** Screens the app doesn't have natively yet (campaigns,
-   characters, maps, admin) open the server's own web UI in the system web view.
-4. **Shipping.** Developer ID signing and notarization (including every bundled binary),
-   a DMG, and Sparkle updates.
-5. **Windows and Linux.** The backend needs an `msvcrt` fallback for its `fcntl` file
-   locks first.
+2. ~~Local libraries, catalogued natively (no server)~~
+3. **The rest of Grimoire, for servers.** Screens the app doesn't have natively yet
+   (campaigns, characters, maps, admin) open the server's own web UI in the system web
+   view.
+4. **Shipping.** Developer ID signing and notarization, a DMG, and Sparkle updates.
+5. **Windows and Linux.** Same code. Check the folder picker, the Keychain equivalents and
+   PDFium packaging on each.
 
 ## Layout
 
@@ -50,13 +64,27 @@ lib/
   connect/    welcome screen, adding a server, sign-in and first-admin forms
   shell/      sidebar, library switcher, sign-in-again panel
   sources/    the library list: model, storage (prefs + Keychain), controller, clients
-  library/    systems, a system's shelf, data providers
+  library/    LibraryRepository (what every screen reads through), its remote
+              implementation, systems and a system's shelf, data providers
+  local/      local libraries: folder scanner, SQLite catalog (FTS5 search), PDFium
+              reader, background indexing
   reader/     the page reader and its outline
   search/     full-text search
   widgets/    shared pieces: authenticated images, cover tiles, error states
 packages/
   grimoire_client/   the Grimoire API client, shared with the mobile app later
 ```
+
+### Local libraries
+
+Every screen reads through `LibraryRepository`, which answers with the Grimoire API's own
+models. `RemoteLibrary` passes calls to a server. `LocalLibrary` answers from a catalog
+it keeps itself in `~/Library/Application Support/org.grimoirecodex.grimoireDesktop/libraries/<id>/`:
+`catalog.sqlite` (systems, books, and every page's text in an FTS5 table) and `thumbs/`
+(covers). Indexing runs in the background after each scan, a book at a time. pdfrx does
+the PDFium work on its own worker, so the UI stays responsive. A book changed on disk
+(size or modification time) is indexed again; one that can't be read is marked and left
+until the file changes.
 
 ### The API client
 
@@ -103,7 +131,8 @@ isn't needed.
 
 ```bash
 flutter run -d macos     # run the app
-flutter test             # app tests (a fake Grimoire server, no network)
+flutter test             # app tests: a fake Grimoire server, temp folders, and one real
+                         # PDF (test/fixtures/sample.pdf) through PDFium
 flutter analyze
 dart format lib test packages/grimoire_client
 
@@ -117,8 +146,8 @@ an admin password).
 ### macOS notes
 
 - **No App Sandbox.** Grimoire is distributed with Developer ID, not through the App
-  Store, and the local-library milestone runs a server process over folders you pick,
-  which the sandbox would block. Release builds will still use the hardened runtime, as
+  Store, and a local library reads any folder you pick, which under the sandbox would
+  need security-scoped bookmarks. Release builds will still use the hardened runtime, as
   notarization requires.
 - Credentials go in the **login keychain** (`usesDataProtectionKeychain: false`), which
   works in unsigned development builds. The data-protection keychain needs a signed

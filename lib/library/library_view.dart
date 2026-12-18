@@ -6,7 +6,6 @@ import 'package:grimoire_client/grimoire_client.dart';
 import '../app/theme.dart';
 import '../widgets/async_body.dart';
 import '../widgets/cover_tile.dart';
-import '../widgets/images.dart';
 import 'library_providers.dart';
 
 /// Cover grid geometry shared by systems and books.
@@ -102,7 +101,7 @@ class SystemGrid extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final images = ref.watch(sourceImagesProvider);
+    final library = ref.watch(activeLibraryProvider);
     return GridView.builder(
       padding: const EdgeInsets.fromLTRB(28, 8, 28, 28),
       shrinkWrap: shrinkWrap,
@@ -115,7 +114,7 @@ class SystemGrid extends ConsumerWidget {
           key: ValueKey(system.id),
           title: system.name,
           subtitle: systemSubtitle(system),
-          image: images?.systemCover(system),
+          image: library?.systemCover(system),
           placeholderIcon: Icons.collections_bookmark_outlined,
           onTap: () => context.go('/system/${Uri.encodeComponent(system.id)}'),
         );

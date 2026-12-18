@@ -13,11 +13,12 @@ class AsyncBody<T> extends StatelessWidget {
   final VoidCallback? onRetry;
 
   @override
-  Widget build(BuildContext context) => switch (value) {
-    AsyncData(:final value) => data(value),
-    AsyncError(:final error) => ErrorMessage(error: error, onRetry: onRetry),
-    _ => const Center(child: CircularProgressIndicator()),
-  };
+  Widget build(BuildContext context) {
+    // A refresh keeps showing what was there until the new data arrives.
+    if (value.hasValue) return data(value.requireValue);
+    if (value.hasError) return ErrorMessage(error: value.error!, onRetry: onRetry);
+    return const Center(child: CircularProgressIndicator());
+  }
 }
 
 /// A plain-language message for a failed request.
