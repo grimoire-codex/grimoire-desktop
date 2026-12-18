@@ -783,6 +783,102 @@ class BookSystemRef {
   };
 }
 
+/// One catalog entry as the browser lists it.
+class CatalogEntry {
+  const CatalogEntry({
+    this.contentType = '',
+    this.data,
+    this.display = '',
+    this.entryId = '',
+    this.name = '',
+    this.ownerName = '',
+    this.rowId,
+    this.ruleset = false,
+    this.rulesetId,
+    this.rulesetName = '',
+    this.source = '',
+  });
+
+  factory CatalogEntry.fromJson(Map<String, Object?> json) => CatalogEntry(
+    contentType: readString(json['content_type']) ?? '',
+    data: readMap(json['data'], (e) => e),
+    display: readString(json['display']) ?? '',
+    entryId: readString(json['entry_id']) ?? '',
+    name: readString(json['name']) ?? '',
+    ownerName: readString(json['owner_name']) ?? '',
+    rowId: readString(json['row_id']),
+    ruleset: readBool(json['ruleset']) ?? false,
+    rulesetId: readString(json['ruleset_id']),
+    rulesetName: readString(json['ruleset_name']) ?? '',
+    source: readString(json['source']) ?? '',
+  );
+
+  final String contentType;
+  final Map<String, Object?>? data;
+  final String display;
+  final String entryId;
+  final String name;
+  final String ownerName;
+  final String? rowId;
+  final bool ruleset;
+  final String? rulesetId;
+  final String rulesetName;
+  final String source;
+
+  Map<String, Object?> toJson() => {
+    'content_type': contentType,
+    'data': data,
+    'display': display,
+    'entry_id': entryId,
+    'name': name,
+    'owner_name': ownerName,
+    'row_id': rowId,
+    'ruleset': ruleset,
+    'ruleset_id': rulesetId,
+    'ruleset_name': rulesetName,
+    'source': source,
+  };
+}
+
+class CatalogResponse {
+  const CatalogResponse({
+    this.entries = const [],
+    this.filtersAvailable,
+    this.filtersWithoutParent,
+    this.page = 0,
+    this.pageSize = 0,
+    this.total = 0,
+  });
+
+  factory CatalogResponse.fromJson(Map<String, Object?> json) => CatalogResponse(
+    entries: readList(json['entries'], (e) => readObject(e, CatalogEntry.fromJson)) ?? const [],
+    filtersAvailable: readMap(
+      json['filters_available'],
+      (e) => readList(e, (e) => readObject(e, FilterOption.fromJson)),
+    ),
+    filtersWithoutParent: readMap(json['filters_without_parent'], (e) => readBool(e)),
+    page: readInt(json['page']) ?? 0,
+    pageSize: readInt(json['page_size']) ?? 0,
+    total: readInt(json['total']) ?? 0,
+  );
+
+  final List<CatalogEntry> entries;
+  final Map<String, List<FilterOption>>? filtersAvailable;
+  final Map<String, bool>? filtersWithoutParent;
+  final int page;
+  final int pageSize;
+  final int total;
+
+  Map<String, Object?> toJson() => {
+    'entries': entries.map((e) => e.toJson()).toList(),
+    'filters_available': filtersAvailable,
+    'filters_without_parent': filtersWithoutParent,
+    'page': page,
+    'page_size': pageSize,
+    'total': total,
+  };
+}
+
 class CharacterCreate {
   const CharacterCreate({this.campaignId, this.data, this.name = '', this.schemaRef = ''});
 
@@ -1102,6 +1198,81 @@ class CharacterUpdate {
   };
 }
 
+class ContentTypeListResponse {
+  const ContentTypeListResponse({this.contentTypes = const []});
+
+  factory ContentTypeListResponse.fromJson(Map<String, Object?> json) => ContentTypeListResponse(
+    contentTypes:
+        readList(json['content_types'], (e) => readObject(e, ContentTypeSummary.fromJson)) ??
+        const [],
+  );
+
+  final List<ContentTypeSummary> contentTypes;
+
+  Map<String, Object?> toJson() => {'content_types': contentTypes.map((e) => e.toJson()).toList()};
+}
+
+/// A content type a schema declares, for building the browser's chrome.
+class ContentTypeSummary {
+  const ContentTypeSummary({
+    this.compactDisplay = '',
+    this.entryCount = 0,
+    this.fields,
+    this.filterDepends,
+    this.filterFields,
+    this.icon = '',
+    this.identityField = 'name',
+    this.label = '',
+    this.labelPlural = '',
+    this.name = '',
+    this.searchFields,
+    this.sortDefault,
+  });
+
+  factory ContentTypeSummary.fromJson(Map<String, Object?> json) => ContentTypeSummary(
+    compactDisplay: readString(json['compact_display']) ?? '',
+    entryCount: readInt(json['entry_count']) ?? 0,
+    fields: readMap(json['fields'], (e) => e),
+    filterDepends: readMap(json['filter_depends'], (e) => readString(e)),
+    filterFields: readList(json['filter_fields'], (e) => readString(e)),
+    icon: readString(json['icon']) ?? '',
+    identityField: readString(json['identity_field']) ?? 'name',
+    label: readString(json['label']) ?? '',
+    labelPlural: readString(json['label_plural']) ?? '',
+    name: readString(json['name']) ?? '',
+    searchFields: readList(json['search_fields'], (e) => readString(e)),
+    sortDefault: readList(json['sort_default'], (e) => readString(e)),
+  );
+
+  final String compactDisplay;
+  final int entryCount;
+  final Map<String, Object?>? fields;
+  final Map<String, String>? filterDepends;
+  final List<String>? filterFields;
+  final String icon;
+  final String identityField;
+  final String label;
+  final String labelPlural;
+  final String name;
+  final List<String>? searchFields;
+  final List<String>? sortDefault;
+
+  Map<String, Object?> toJson() => {
+    'compact_display': compactDisplay,
+    'entry_count': entryCount,
+    'fields': fields,
+    'filter_depends': filterDepends,
+    'filter_fields': filterFields?.map((e) => e).toList(),
+    'icon': icon,
+    'identity_field': identityField,
+    'label': label,
+    'label_plural': labelPlural,
+    'name': name,
+    'search_fields': searchFields?.map((e) => e).toList(),
+    'sort_default': sortDefault?.map((e) => e).toList(),
+  };
+}
+
 /// A wargame faction a book is filed under (the innermost one).
 class FactionRef {
   const FactionRef({this.id = '', this.name = '', this.parentId});
@@ -1117,6 +1288,18 @@ class FactionRef {
   final String? parentId;
 
   Map<String, Object?> toJson() => {'id': id, 'name': name, 'parent_id': parentId};
+}
+
+class FilterOption {
+  const FilterOption({this.count = 0, this.value});
+
+  factory FilterOption.fromJson(Map<String, Object?> json) =>
+      FilterOption(count: readInt(json['count']) ?? 0, value: json['value']);
+
+  final int count;
+  final Object? value;
+
+  Map<String, Object?> toJson() => {'count': count, 'value': value};
 }
 
 /// Per-dependency status. `database` is always probed; `valkey` only appears
@@ -1332,6 +1515,59 @@ class PublisherRef {
   final String url;
 
   Map<String, Object?> toJson() => {'name': name, 'url': url};
+}
+
+class ResolveResponse {
+  const ResolveResponse({this.entries = const {}});
+
+  factory ResolveResponse.fromJson(Map<String, Object?> json) => ResolveResponse(
+    entries: readMap(json['entries'], (e) => readObject(e, ResolvedEntry.fromJson)) ?? const {},
+  );
+
+  final Map<String, ResolvedEntry> entries;
+
+  Map<String, Object?> toJson() => {'entries': entries};
+}
+
+/// An entry resolved from a character's reference.
+///
+/// ``missing`` is true when the reference points at something no installed pack
+/// provides — the pack was removed, or the character came from another server.
+/// The sheet still renders; it shows what the character stored.
+class ResolvedEntry {
+  const ResolvedEntry({
+    this.contentType = '',
+    this.data,
+    this.entryId = '',
+    this.missing = false,
+    this.name = '',
+    this.source,
+  });
+
+  factory ResolvedEntry.fromJson(Map<String, Object?> json) => ResolvedEntry(
+    contentType: readString(json['content_type']) ?? '',
+    data: readMap(json['data'], (e) => e),
+    entryId: readString(json['entry_id']) ?? '',
+    missing: readBool(json['missing']) ?? false,
+    name: readString(json['name']) ?? '',
+    source: readString(json['source']),
+  );
+
+  final String contentType;
+  final Map<String, Object?>? data;
+  final String entryId;
+  final bool missing;
+  final String name;
+  final String? source;
+
+  Map<String, Object?> toJson() => {
+    'content_type': contentType,
+    'data': data,
+    'entry_id': entryId,
+    'missing': missing,
+    'name': name,
+    'source': source,
+  };
 }
 
 /// A schema with its validated document, for rendering a sheet.

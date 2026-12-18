@@ -55,9 +55,10 @@ server that offers only SSO is signed in to with an API key.
      campaign), new characters from any installed sheet, the sheet itself with live
      formulas, autosave that matches the web app's (per-key patches 600 ms after the last
      edit, one save at a time, retried when offline), lists, overrides, portraits and image
-     fields, export and delete. Still to come: picking catalog entries (spells, classes),
-     the sheet behaviours the web runs itself (`on_pick` grants, `on_change`, actions,
-     prompts), import, transfer and campaign placement. Sheets are drawn natively from each sheet's structure
+     fields, export and delete, and the catalog picker (search, facet filters, paging,
+     entry details, freeform entries, per-entry notes started from their defaults). Still
+     to come: the sheet behaviours the web runs itself (`on_pick` grants, `on_change`,
+     actions, prompts), import, transfer and campaign placement. Sheets are drawn natively from each sheet's structure
      (the server's parsed `layout_ast`: tabs, sections, field order, repeats, conditions,
      pips, tiers) in the app's own look; the sheet's CSS is not used. Formulas run live
      through a Dart port of Grimoire's formula engine (`grimoire_client`), checked against

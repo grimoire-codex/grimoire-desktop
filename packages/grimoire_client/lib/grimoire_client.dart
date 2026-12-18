@@ -7,6 +7,7 @@ library;
 export 'src/client.dart' show GrimoireClient, Upload, refreshCookieName;
 export 'src/credentials.dart';
 export 'src/errors.dart';
+export 'src/expressions/entry_rows.dart';
 export 'src/expressions/evaluator.dart' show EachBudget, evaluate, parseCached;
 export 'src/expressions/parser.dart' show parse;
 export 'src/expressions/sheet.dart';

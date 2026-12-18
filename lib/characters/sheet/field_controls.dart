@@ -291,13 +291,19 @@ class _Select extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final options = optionsOf(binding.def);
-    final current = options.any((o) => o.value == binding.value) ? binding.value : null;
+    final current = options.any((o) => o.value == binding.value && o.value != '')
+        ? binding.value
+        : null;
+    // A sheet can name the empty choice itself ("Class" for "the class's own").
+    final empty = options.where((o) => o.value == '' || o.value == null).firstOrNull?.label;
     return DropdownButtonFormField<Object?>(
+      // The field shows the value it was built with; a new value makes a new one.
+      key: ValueKey(current),
       initialValue: current,
       isExpanded: true,
       decoration: const InputDecoration(),
       items: [
-        const DropdownMenuItem(value: null, child: Text('—')),
+        DropdownMenuItem(value: null, child: Text(empty == null || empty.isEmpty ? '—' : empty)),
         for (final o in options)
           if (o.value != null && o.value != '')
             DropdownMenuItem(

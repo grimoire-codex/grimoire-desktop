@@ -43,15 +43,31 @@ class SheetController extends ChangeNotifier {
 
   SheetEvaluator? _evaluator;
 
+  /// Entries the player just picked, laid over the resolved ones until the
+  /// next save brings them back from the server. Without it a value derived
+  /// from a pick would lag it by a round trip.
+  final _picked = <String, Json>{};
+
+  /// The catalog entries the character's references point at, keyed by id.
+  Json get entries => {...?detail?.entries, ..._picked};
+
   /// The sheet worked out against the current values (recomputed after each edit).
   SheetEvaluator get sheet =>
-      _evaluator ??= SheetEvaluator(document ?? const {}, data, entries: detail?.entries);
+      _evaluator ??= SheetEvaluator(document ?? const {}, data, entries: entries);
 
   bool get editable => detail?.editable ?? false;
 
   Json get fields => (document?['fields'] as Json?) ?? const {};
 
   Json? fieldDef(String name) => fields[name] as Json?;
+
+  /// What a `content_ref`/`content_list` field definition picks from: the
+  /// content type as this sheet declares it.
+  Json? contentTypeOf(Json def) {
+    final types = document?['content_types'];
+    final type = def['content_type'];
+    return types is Json && types[type] is Json ? types[type]! as Json : null;
+  }
 
   Future<void> load() async {
     loading = true;
@@ -152,6 +168,13 @@ class SheetController extends ChangeNotifier {
     entry['_per'] = per;
     list[index] = entry;
     set(field, list);
+  }
+
+  /// Lays a freshly picked catalog entry over the resolved ones, so the sheet
+  /// reads it straight away rather than after the save comes back.
+  void rememberEntry(String ref, Json entry) {
+    _picked[ref] = entry;
+    _evaluator = null;
   }
 
   void removeEntry(String field, int index) {

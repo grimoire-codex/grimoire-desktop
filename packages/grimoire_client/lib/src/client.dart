@@ -313,6 +313,55 @@ class GrimoireClient {
   Future<void> deleteCharacterImage(String characterId, String field) =>
       _send('DELETE', '/api/characters/${_seg(characterId)}/images/${_seg(field)}');
 
+  // ------------------------------------------------------ content catalog
+
+  /// The content types the user's copy of sheet [schemaId] declares.
+  Future<ContentTypeListResponse> contentTypes(String schemaId) async =>
+      ContentTypeListResponse.fromJson(await _json('GET', '/api/content/${_seg(schemaId)}/types'));
+
+  /// One page of a content type: searched, filtered by `filter_fields` facet
+  /// values in [filters], and sorted by the type's default when [search] is empty.
+  Future<CatalogResponse> browseContent(
+    String schemaId,
+    String contentType, {
+    String search = '',
+    int page = 1,
+    int? pageSize,
+    Map<String, String> filters = const {},
+  }) async => CatalogResponse.fromJson(
+    await _json(
+      'GET',
+      '/api/content/${_seg(schemaId)}/${_seg(contentType)}',
+      query: {
+        if (search.trim().isNotEmpty) 'search': search.trim(),
+        'page': '$page',
+        'page_size': pageSize?.toString(),
+        for (final f in filters.entries)
+          if (f.value.isNotEmpty) 'filter[${f.key}]': f.value,
+      },
+    ),
+  );
+
+  /// One catalog entry in full.
+  Future<CatalogEntry> contentEntry(
+    String schemaId,
+    String contentType,
+    String entryId, {
+    String? source,
+  }) async => CatalogEntry.fromJson(
+    await _json(
+      'GET',
+      '/api/content/${_seg(schemaId)}/${_seg(contentType)}/${_seg(entryId)}',
+      query: {'source': source},
+    ),
+  );
+
+  /// Many references at once. Ids nothing provides come back marked `missing`.
+  Future<ResolveResponse> resolveContent(String schemaId, List<String> ids) async =>
+      ResolveResponse.fromJson(
+        await _json('GET', '/api/content/${_seg(schemaId)}/resolve', query: {'ids': ids.join(',')}),
+      );
+
   // ----------------------------------------------------------- transport
 
   /// [path] resolved against [baseUrl], keeping any sub-path the server sits under.

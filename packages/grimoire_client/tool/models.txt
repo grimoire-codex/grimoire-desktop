@@ -33,3 +33,8 @@ SchemaListResponse
 SchemaDetail
 PortraitResponse
 ImageFieldResponse
+
+# Content catalog
+CatalogResponse
+ContentTypeListResponse
+ResolveResponse

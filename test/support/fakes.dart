@@ -59,6 +59,9 @@ class FakeGrimoire {
   final characters = <String, Map<String, Object?>>{};
   final sheets = <String, Map<String, Object?>>{};
   final characterPuts = <Map<String, Object?>>[];
+
+  /// Catalog entries (CatalogEntry JSON) by content type, for every sheet.
+  final catalog = <String, List<Map<String, Object?>>>{};
   List<Map<String, Object?>> systems;
   List<Map<String, Object?>> books;
   int pageCount;
@@ -69,6 +72,63 @@ class FakeGrimoire {
 
   static http.Response json(Object body, [int status = 200]) =>
       http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json'});
+
+  /// The catalog as the server serves it: search on the name, `filter[x]`
+  /// matching data values case-insensitively, pages of `page_size`, and a
+  /// `level` facet when entries carry one.
+  http.Response? _content(http.Request r) {
+    final path = r.url.path;
+    final browse = RegExp(r'^/api/content/([^/]+)/([^/]+)$').firstMatch(path);
+    if (browse == null || browse.group(2) == 'types') return null;
+    final q = r.url.queryParameters;
+    if (browse.group(2) == 'resolve') {
+      final all = catalog.values.expand((e) => e);
+      return json({
+        'entries': {
+          for (final id in (q['ids'] ?? '').split(',').where((s) => s.isNotEmpty))
+            id:
+                all.where((e) => e['entry_id'] == id).firstOrNull ??
+                {'entry_id': id, 'name': id, 'missing': true},
+        },
+      });
+    }
+    var entries = [...?catalog[browse.group(2)]];
+    final search = (q['search'] ?? '').toLowerCase();
+    if (search.isNotEmpty) {
+      entries = [
+        for (final e in entries)
+          if ('${e['name']}'.toLowerCase().contains(search)) e,
+      ];
+    }
+    final facetLevels = <String, int>{};
+    for (final e in entries) {
+      final level = (e['data'] as Map?)?['level'];
+      if (level != null) facetLevels['$level'] = (facetLevels['$level'] ?? 0) + 1;
+    }
+    for (final MapEntry(:key, :value) in q.entries) {
+      if (!key.startsWith('filter[')) continue;
+      final field = key.substring(7, key.length - 1);
+      entries = [
+        for (final e in entries)
+          if ('${(e['data'] as Map?)?[field]}'.toLowerCase() == value.toLowerCase()) e,
+      ];
+    }
+    final size = int.tryParse(q['page_size'] ?? '') ?? 50;
+    final page = int.tryParse(q['page'] ?? '') ?? 1;
+    return json({
+      'entries': entries.skip((page - 1) * size).take(size).toList(),
+      'total': entries.length,
+      'page': page,
+      'page_size': size,
+      'filters_available': {
+        if (facetLevels.isNotEmpty)
+          'level': [
+            for (final MapEntry(:key, :value) in facetLevels.entries)
+              {'value': int.parse(key), 'count': value},
+          ],
+      },
+    });
+  }
 
   http.Response? _characters(http.Request r) {
     final path = r.url.path;
@@ -188,6 +248,8 @@ class FakeGrimoire {
     }
     if (!_authorized(r)) return json({'detail': 'Not authenticated'}, 401);
     if (path == '/api/auth/me') return json(user);
+    final contentReply = _content(r);
+    if (contentReply != null) return contentReply;
     final characterReply = _characters(r);
     if (characterReply != null) return characterReply;
     if (path == '/api/systems') return json(systems);

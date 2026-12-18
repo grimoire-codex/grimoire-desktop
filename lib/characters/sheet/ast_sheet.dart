@@ -26,6 +26,23 @@ class AstSheet extends StatelessWidget {
 
 const _inlineTags = {'span', 'strong', 'b', 'em', 'i', 'u', 's', 'small', 'label', 'a'};
 const _headings = {'h1', 'h2', 'h3', 'h4', 'h5', 'h6'};
+
+/// A heading that ends a box is that box's caption: printed sheets (and
+/// their CSS) put it under the content, but drawn in order it would read as
+/// the title of whatever comes next. It goes first instead.
+List<Object?> _captionFirst(List<Object?> nodes) {
+  bool blank(Object? n) => n is Json && n.containsKey('text') && '${n['text']}'.trim().isEmpty;
+  final last = nodes.lastIndexWhere((n) => !blank(n));
+  if (last <= 0) return nodes;
+  final node = nodes[last];
+  if (node is! Json || !_headings.contains(node['tag'])) return nodes;
+  final before = nodes.take(last).where((n) => !blank(n));
+  if (before.isEmpty || before.any((n) => n is Json && _headings.contains(n['tag']))) {
+    return nodes; // a box with headings of its own reads in order
+  }
+  return [node, ...nodes.take(last), ...nodes.skip(last + 1)];
+}
+
 const _wideTags = {'g-section', 'g-tabs', 'g-repeat', 'table', 'ul', 'ol', 'details', 'hr'};
 
 String _tag(Object? node) => node is Json ? '${node['tag'] ?? ''}' : '';
@@ -48,6 +65,7 @@ String? _attr(Object? node, String name) {
 /// <span class="tiny">Race</span>` - stay separate items, because a sheet uses
 /// them as cells, not words.
 List<FlowItem> renderNodes(BuildContext context, List<Object?> nodes) {
+  nodes = _captionFirst(nodes);
   final scope = SheetScope.of(context);
   final items = <FlowItem>[];
   var spans = <InlineSpan>[];
@@ -170,7 +188,7 @@ InlineSpan? _inlineSpan(BuildContext context, SheetScope scope, Object? node) {
               : scope.sheet.context[name]);
     final def = name == null ? null : scope.controller.fieldDef(name);
     return TextSpan(
-      text: displayValue(value, def: def, entries: scope.controller.detail?.entries),
+      text: displayValue(value, def: def, entries: scope.controller.entries),
     );
   }
   if (_inlineTags.contains(tag)) {
@@ -475,14 +493,10 @@ class AstRepeat extends StatelessWidget {
     final source = scope.sheet.context[over];
     final rows = <Json>[];
     if (isEntries) {
-      final entries = c.detail?.entries ?? const {};
+      final sheet = scope.sheet.scope;
       for (final item in source is List ? source : const []) {
-        if (item is! Json) continue;
-        final per = (item['_per'] as Json?) ?? const {};
-        final entry = item['_inline'] == true
-            ? item
-            : (entries['${item['_ref']}'] as Json? ?? const {});
-        rows.add({...entry, ...per, if (item['_ref'] != null) '_ref': item['_ref']});
+        final row = entryRow(def, item, sheet, c.entries);
+        if (row != null) rows.add(row);
       }
     } else {
       for (final r in source is List ? source : const []) {
