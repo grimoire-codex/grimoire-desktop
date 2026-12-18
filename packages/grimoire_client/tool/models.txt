@@ -1,0 +1,23 @@
+# Schemas the client parses or sends, by their OpenAPI name. Everything they
+# reference is generated too. Add a name here when the client starts using a
+# new endpoint, then run `python3 tool/generate_models.py`.
+
+# Auth and server checks
+AuthStatusResponse
+AuthConfigResponse
+LoginRequest
+SetupRequest
+LoginResponse
+AuthMeResponse
+HealthResponse
+
+# Library
+SystemSummary
+SystemDetail
+SystemBooksPage
+BookListResponse
+BookDetail
+TocResponse
+
+# Search
+SearchResponse

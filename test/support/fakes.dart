@@ -1,0 +1,207 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:grimoire_client/grimoire_client.dart';
+import 'package:grimoire_desktop/app/app.dart';
+import 'package:grimoire_desktop/sources/client_providers.dart';
+import 'package:grimoire_desktop/sources/source.dart';
+import 'package:grimoire_desktop/sources/source_store.dart';
+import 'package:grimoire_desktop/sources/sources_controller.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+/// Sources kept in memory instead of preferences and the Keychain.
+class MemorySourceStore implements SourceStore {
+  MemorySourceStore([List<Source> sources = const [], this.activeId])
+    : sources = [...sources],
+      credentials = {for (final s in sources) s.id: s.credentials};
+
+  List<Source> sources;
+  String? activeId;
+  final Map<String, Credentials> credentials;
+
+  @override
+  Future<SavedSources> load() async => SavedSources([
+    for (final s in sources) s.copyWith(credentials: credentials[s.id] ?? Credentials.none),
+  ], activeId);
+
+  @override
+  Future<void> saveList(List<Source> list, String? active) async {
+    sources = [...list];
+    activeId = active;
+  }
+
+  @override
+  Future<void> saveCredentials(String sourceId, Credentials c) async => credentials[sourceId] = c;
+
+  @override
+  Future<void> deleteCredentials(String sourceId) async => credentials.remove(sourceId);
+}
+
+/// A Grimoire server answering from fixed data, one per host.
+class FakeGrimoire {
+  FakeGrimoire({
+    this.initialized = true,
+    this.passwordAuth = true,
+    this.systems = const [],
+    this.books = const [],
+    this.pageCount = 3,
+  });
+
+  bool initialized;
+  bool passwordAuth;
+  List<Map<String, Object?>> systems;
+  List<Map<String, Object?>> books;
+  int pageCount;
+  final requests = <http.Request>[];
+
+  /// Access tokens this server accepts.
+  final validTokens = <String>{'token-1'};
+
+  static http.Response json(Object body, [int status = 200]) =>
+      http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json'});
+
+  bool _authorized(http.Request r) {
+    final auth = r.headers['Authorization'];
+    return r.headers['X-API-Key'] == 'good-key' ||
+        (auth != null && validTokens.contains(auth.replaceFirst('Bearer ', '')));
+  }
+
+  Future<http.Response> handle(http.Request r) async {
+    requests.add(r);
+    final path = r.url.path;
+    const user = {'id': 'u1', 'username': 'gm', 'role': 'admin'};
+    switch (path) {
+      case '/api/health':
+        return json({
+          'status': 'ok',
+          'checks': {'database': 'ok'},
+        });
+      case '/api/auth/status':
+        return json({
+          'initialized': initialized,
+          'password_min_length': 8,
+          'share_link_password_min_length': 4,
+        });
+      case '/api/auth/config':
+        return json({
+          'password_auth_enabled': passwordAuth,
+          'guest_access_enabled': false,
+          'custom_login_message_enabled': false,
+          'custom_login_message': '',
+          'oidc_enabled': !passwordAuth,
+          'oidc_button_text': 'SSO',
+          'oidc_auto_launch': false,
+        });
+      case '/api/auth/login':
+        final body = jsonDecode(r.body) as Map<String, Object?>;
+        if (body['password'] != 'secret') return json({'detail': 'Invalid credentials'}, 401);
+        return http.Response(
+          jsonEncode({'token': 'token-1', 'user': user}),
+          200,
+          headers: {
+            'content-type': 'application/json',
+            'set-cookie': 'grimoire_refresh=refresh-1; Path=/api/auth; HttpOnly',
+          },
+        );
+      case '/api/auth/setup':
+        initialized = true;
+        final body = jsonDecode(r.body) as Map<String, Object?>;
+        return json({
+          'token': 'token-1',
+          'user': {'id': 'u1', 'username': body['username'], 'role': 'admin'},
+        });
+    }
+    if (!_authorized(r)) return json({'detail': 'Not authenticated'}, 401);
+    if (path == '/api/auth/me') return json(user);
+    if (path == '/api/systems') return json(systems);
+    if (path == '/api/search') {
+      return json({
+        'query': r.url.queryParameters['q'],
+        'total': 1,
+        'results': [
+          {
+            'id': 'b1',
+            'title': 'Core Rules',
+            'game_system': 'Mothership',
+            'game_system_id': 's1',
+            'page_number': 2,
+            'snippet': 'roll a <mark>panic</mark> check &amp; hope',
+            'content_token': 'c1',
+          },
+        ],
+        'maps': [],
+        'tokens': [],
+        'audio': [],
+      });
+    }
+    final system = RegExp(r'^/api/systems/([^/]+)(/books)?$').firstMatch(path);
+    if (system != null) {
+      final id = Uri.decodeComponent(system.group(1)!);
+      final match = systems.where((s) => s['id'] == id);
+      if (match.isEmpty) return json({'detail': 'Not found'}, 404);
+      if (system.group(2) != null) return json({'books': books, 'total': books.length});
+      return json({...match.first, 'children': [], 'books': []});
+    }
+    final book = RegExp(r'^/api/books/([^/]+)(/toc)?$').firstMatch(path);
+    if (book != null) {
+      if (book.group(2) != null) {
+        return json({
+          'toc': [
+            {'title': 'Introduction', 'page': 1, 'level': 1, 'children': []},
+          ],
+        });
+      }
+      final match = books.where((b) => b['id'] == book.group(1));
+      if (match.isEmpty) return json({'detail': 'Not found'}, 404);
+      return json({...match.first, 'page_count': pageCount, 'content_token': 'c1'});
+    }
+    // Images: none in tests, so covers and pages show their placeholders.
+    return http.Response('', 404);
+  }
+}
+
+/// Builds the app against [servers] (keyed by host, or `scheme://host` to
+/// answer on one scheme only) and [store].
+Widget testApp({required MemorySourceStore store, required Map<String, FakeGrimoire> servers}) {
+  GrimoireClient factory(Uri url, Credentials credentials, CredentialsListener? onChanged) {
+    return GrimoireClient(
+      baseUrl: url,
+      credentials: credentials,
+      onCredentialsChanged: onChanged,
+      httpClient: MockClient((request) async {
+        final server =
+            servers['${request.url.scheme}://${request.url.host}'] ?? servers[request.url.host];
+        if (server == null) throw http.ClientException('Connection refused', request.url);
+        return server.handle(request);
+      }),
+    );
+  }
+
+  return ProviderScope(
+    retry: (_, _) => null,
+    overrides: [
+      sourceStoreProvider.overrideWithValue(store),
+      clientFactoryProvider.overrideWithValue(factory),
+    ],
+    child: const GrimoireDesktopApp(),
+  );
+}
+
+Source remoteSource(String id, String host, {Credentials? credentials, String? name}) => Source(
+  id: id,
+  name: name ?? host,
+  kind: SourceKind.remote,
+  baseUrl: Uri.parse('https://$host'),
+  credentials: credentials ?? const Credentials(accessToken: 'token-1', refreshToken: 'r'),
+  username: 'gm',
+);
+
+/// A desktop-sized window for the test.
+void useDesktopWindow(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1400, 900);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}

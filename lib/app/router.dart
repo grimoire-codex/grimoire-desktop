@@ -1,0 +1,70 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../connect/connect_view.dart';
+import '../connect/welcome_view.dart';
+import '../library/library_view.dart';
+import '../library/system_view.dart';
+import '../reader/reader_view.dart';
+import '../search/search_view.dart';
+import '../shell/app_shell.dart';
+import '../sources/sources_controller.dart';
+import '../sources/sources_view.dart';
+
+/// The app's routes. Until a library has been added, everything leads to /welcome.
+final routerProvider = Provider<GoRouter>((ref) {
+  final router = GoRouter(
+    initialLocation: '/library',
+    redirect: (context, state) {
+      final sources = ref.read(sourcesProvider).value;
+      if (sources == null) return null;
+      final path = state.matchedLocation;
+      final setup = path == '/welcome' || path == '/connect';
+      if (sources.sources.isEmpty && !setup) return '/welcome';
+      if (sources.sources.isNotEmpty && path == '/welcome') return '/library';
+      return null;
+    },
+    routes: [
+      GoRoute(path: '/welcome', builder: (_, _) => const WelcomeView()),
+      GoRoute(path: '/connect', builder: (_, _) => const ConnectView()),
+      GoRoute(
+        path: '/read/:bookId',
+        builder: (_, state) => ReaderView(
+          bookId: state.pathParameters['bookId']!,
+          initialPage: int.tryParse(state.uri.queryParameters['page'] ?? '') ?? 1,
+        ),
+      ),
+      ShellRoute(
+        builder: (_, _, child) => AppShell(child: child),
+        routes: [
+          GoRoute(
+            path: '/library',
+            builder: (_, _) =>
+                const LibraryView(key: Key('library'), gameType: 'ttrpg', title: 'Library'),
+          ),
+          GoRoute(
+            path: '/armory',
+            builder: (_, _) =>
+                const LibraryView(key: Key('armory'), gameType: 'wargame', title: 'Armory'),
+          ),
+          GoRoute(
+            path: '/system/:systemId',
+            builder: (_, state) => SystemView(
+              key: ValueKey(state.pathParameters['systemId']),
+              systemId: state.pathParameters['systemId']!,
+            ),
+          ),
+          GoRoute(
+            path: '/search',
+            builder: (_, state) => SearchView(initialQuery: state.uri.queryParameters['q'] ?? ''),
+          ),
+          GoRoute(path: '/sources', builder: (_, _) => const SourcesView()),
+        ],
+      ),
+    ],
+  );
+  ref.listen(sourcesProvider.select((s) => s.value?.sources.isEmpty), (_, _) => router.refresh());
+  ref.onDispose(router.dispose);
+  return router;
+});
