@@ -168,17 +168,6 @@ void main() {
     ]);
   });
 
-  testWidgets('an action that asks a sheet question stays disabled', (tester) async {
-    final s = server({});
-    await openAsh(tester, s);
-    final button = tester.widget<OutlinedButton>(find.byKey(const Key('action-level_up')));
-    expect(button.onPressed, isNull);
-    expect(
-      find.byTooltip("This asks one of the sheet's questions, which the app can't show yet"),
-      findsOneWidget,
-    );
-  });
-
   testWidgets("someone else's character can't press actions", (tester) async {
     final s = server({});
     s.characters['c1']!['editable'] = false;

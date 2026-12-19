@@ -59,9 +59,10 @@ server that offers only SSO is signed in to with an API key.
      entry details, freeform entries, per-entry notes started from their defaults), and
      `on_pick` rules (grants recorded under `_granted` and taken back on a re-pick, and
      the choices a pick asks for), `on_change` rules and `<g-action>` buttons (writes
-     planned as the web plans them, with a field's typed edits waiting for a pause).
-     Still to come: sheet prompts (an action or rule that opens one stays disabled),
-     import, transfer and campaign placement. Sheets are drawn natively from each sheet's structure
+     planned as the web plans them, with a field's typed edits waiting for a pause), and
+     sheet prompts (paged questions with choose, distribute, select, number and catalog
+     steps; the start prompt; Back; put-off prompts kept as «Choices to make»). Still to
+     come: import, transfer and campaign placement. Sheets are drawn natively from each sheet's structure
      (the server's parsed `layout_ast`: tabs, sections, field order, repeats, conditions,
      pips, tiers) in the app's own look; the sheet's CSS is not used. Formulas run live
      through a Dart port of Grimoire's formula engine (`grimoire_client`), checked against

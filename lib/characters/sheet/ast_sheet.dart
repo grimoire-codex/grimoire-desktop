@@ -587,8 +587,9 @@ class AstTable extends StatelessWidget {
 /// A `<g-action>`: a button for one of the sheet's `actions` (a rest, a level
 /// gained). Pressing it works out every step against the sheet as it stands
 /// and saves the result like an edit by hand, after the action's `confirm`
-/// question when it has one. A button that would open one of the sheet's
-/// prompts stays disabled: the app can't ask those yet.
+/// question when it has one; the prompts the action names open after. With
+/// `prompt` instead of `name`, the button opens that prompt alone, to make a
+/// choice again.
 class ActionButton extends StatelessWidget {
   const ActionButton({super.key, required this.node, required this.action});
 
@@ -600,18 +601,23 @@ class ActionButton extends StatelessWidget {
     final scope = SheetScope.of(context);
     final c = scope.controller;
     final name = action?['name'] as String?;
-    final label = _attr(node, 'label') ?? (action?['label'] as String?) ?? name ?? 'Action';
-    final runnable = name != null && c.canRunAction(name);
-    final editable = runnable && c.editable && !scope.readOnly;
-    final button = OutlinedButton(
-      key: Key('action-${name ?? _attr(node, 'prompt')}'),
-      onPressed: editable ? () => _press(context, c, name) : null,
+    final promptName = _attr(node, 'prompt');
+    final prompt = action == null ? findPrompt(c.document, promptName) : null;
+    final label =
+        _attr(node, 'label') ??
+        (action?['label'] as String?) ??
+        (prompt?['label'] as String?) ??
+        name ??
+        'Action';
+    final editable = (action != null || prompt != null) && c.editable && !scope.readOnly;
+    return OutlinedButton(
+      key: Key('action-${name ?? promptName}'),
+      onPressed: !editable
+          ? null
+          : name != null
+          ? () => _press(context, c, name)
+          : () => c.openPrompt(PromptRequest(prompt: promptName!)),
       child: Text(label),
-    );
-    if (runnable) return button;
-    return Tooltip(
-      message: "This asks one of the sheet's questions, which the app can't show yet",
-      child: button,
     );
   }
 

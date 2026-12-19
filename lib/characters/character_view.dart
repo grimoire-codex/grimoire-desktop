@@ -12,6 +12,7 @@ import '../sources/client_providers.dart';
 import '../widgets/async_body.dart';
 import 'character_providers.dart';
 import 'choice_dialog.dart';
+import 'prompts/prompt_dialog.dart';
 import 'portrait.dart';
 import 'sheet/ast_sheet.dart';
 import 'sheet/binding.dart';
@@ -59,6 +60,8 @@ class _CharacterViewState extends ConsumerState<CharacterView> {
     final doc = c.document;
     final ast = doc?['layout_ast'];
     final choice = c.choices.firstOrNull;
+    final request = c.currentPrompt;
+    final prompt = request == null ? null : findPrompt(doc, request.prompt);
     return SheetScope(
       controller: c,
       readOnly: !c.editable,
@@ -84,6 +87,7 @@ class _CharacterViewState extends ConsumerState<CharacterView> {
                               'You can view this character; only its owner can edit it.',
                             ),
                           if (c.pickError != null) _Notice(c.pickError!),
+                          if (c.editable && doc != null) _PutOff(controller: c),
                           _Validators(controller: c),
                           if (d.schemaMissing || doc == null)
                             _RawValues(controller: c)
@@ -99,6 +103,37 @@ class _CharacterViewState extends ConsumerState<CharacterView> {
               ),
             ],
           ),
+          if (request != null && prompt != null) ...[
+            const ModalBarrier(dismissible: false, color: Colors.black54),
+            Center(
+              child: PromptDialog(
+                // A fresh dialog for each prompt asked, so it starts from its own answers.
+                key: ObjectKey(request),
+                prompt: prompt,
+                document: doc,
+                data: c.data,
+                sheet: c.promptSheet,
+                row: request.row,
+                sourceLabel: request.source == null
+                    ? null
+                    : labelOf(c.fieldDef(request.source!), request.source!),
+                browse: (type, filters, page, size) => c.client.browseContent(
+                  d.schemaRef,
+                  type,
+                  filters: filters,
+                  page: page,
+                  pageSize: size,
+                ),
+                initialAnswers: request.answers,
+                initialSkipped: request.skipped,
+                startAtEnd: request.atEnd,
+                onConfirm: (answers, later, skipped) =>
+                    c.confirmPrompt(answers, later: later, skipped: skipped),
+                onSkip: c.skipPrompt,
+                onBack: c.canGoBack ? c.backPrompt : null,
+              ),
+            ),
+          ],
           if (choice != null) ...[
             const ModalBarrier(dismissible: false, color: Colors.black54),
             Center(
@@ -339,6 +374,59 @@ class _Validators extends StatelessWidget {
                 ],
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// «Choices to make»: the prompts a pick opened and the player put off, each
+/// to open again or let go.
+class _PutOff extends StatelessWidget {
+  const _PutOff({required this.controller});
+
+  final SheetController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    final waiting = c.putOffPrompts;
+    if (waiting.isEmpty) return const SizedBox.shrink();
+    return Container(
+      key: const Key('choices-to-make'),
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        border: Border.all(color: GrimoireColors.accent.withValues(alpha: 0.6)),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(
+            'Choices to make:',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: GrimoireColors.textDim),
+          ),
+          for (final request in waiting)
+            () {
+              final label = jsString(
+                findPrompt(c.document, request.prompt)?['label'] ?? request.prompt,
+              );
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  OutlinedButton(onPressed: () => c.reopenPrompt(request), child: Text(label)),
+                  IconButton(
+                    tooltip: 'Dismiss $label',
+                    iconSize: 16,
+                    onPressed: () => c.dismissPending(request),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              );
+            }(),
         ],
       ),
     );
