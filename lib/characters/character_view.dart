@@ -10,6 +10,7 @@ import 'package:grimoire_client/grimoire_client.dart';
 import '../app/theme.dart';
 import '../sources/client_providers.dart';
 import '../widgets/async_body.dart';
+import 'character_placement.dart';
 import 'character_providers.dart';
 import 'choice_dialog.dart';
 import 'prompts/prompt_dialog.dart';
@@ -249,12 +250,6 @@ class _Header extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final d = controller.detail!;
     final text = Theme.of(context).textTheme;
-    final meta = [
-      if (d.schemaName.isNotEmpty) d.schemaName,
-      if (d.campaignName != null && d.campaignName!.isNotEmpty) d.campaignName!,
-      if (!d.owned && d.ownerName.isNotEmpty) 'played by ${d.ownerName}',
-      if (d.status != 'active') d.status,
-    ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 20, 12),
       child: Row(
@@ -275,10 +270,7 @@ class _Header extends ConsumerWidget {
                   onTap: d.editable ? () => _rename(context) : null,
                   child: Text(d.name, style: text.headlineSmall, overflow: TextOverflow.ellipsis),
                 ),
-                Text(
-                  meta.join(' · '),
-                  style: text.bodyMedium?.copyWith(color: GrimoireColors.textMuted),
-                ),
+                CharacterPlacement(controller: controller),
               ],
             ),
           ),

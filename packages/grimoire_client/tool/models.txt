@@ -33,6 +33,14 @@ SchemaListResponse
 SchemaDetail
 PortraitResponse
 ImageFieldResponse
+CharacterImport
+ExternalCharacterImport
+ImportedCharacter
+ImporterListResponse
+UserImporterInstalled
+
+# Campaigns
+CampaignOut
 
 # Content catalog
 CatalogResponse

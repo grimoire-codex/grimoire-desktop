@@ -1,12 +1,15 @@
 /// A request to a Grimoire server that did not succeed.
 class GrimoireException implements Exception {
-  const GrimoireException(this.message, {this.statusCode});
+  const GrimoireException(this.message, {this.statusCode, this.detail});
 
   /// What went wrong, from the server's `detail` when it sent one.
   final String message;
 
   /// The HTTP status, or null when the server could not be reached at all.
   final int? statusCode;
+
+  /// The server's `detail` when it sent an object rather than a message.
+  final Map<String, Object?>? detail;
 
   /// The server could not be reached (no connection, DNS, timeout, TLS).
   bool get isNetwork => statusCode == null;

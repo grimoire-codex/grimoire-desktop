@@ -154,6 +154,67 @@ class AuthStatusResponse {
   };
 }
 
+/// An importer the catalogue offers that the caller does not have.
+class AvailableImporter {
+  const AvailableImporter({
+    this.author = '',
+    this.authorUrl = '',
+    this.description = '',
+    this.homepage = '',
+    this.id = '',
+    this.indexUrl = '',
+    this.installAs = '',
+    this.name = '',
+    this.requiresScript = false,
+    this.sheet = '',
+    this.sheetName = '',
+    this.version = '',
+  });
+
+  factory AvailableImporter.fromJson(Map<String, Object?> json) => AvailableImporter(
+    author: readString(json['author']) ?? '',
+    authorUrl: readString(json['author_url']) ?? '',
+    description: readString(json['description']) ?? '',
+    homepage: readString(json['homepage']) ?? '',
+    id: readString(json['id']) ?? '',
+    indexUrl: readString(json['index_url']) ?? '',
+    installAs: readString(json['install_as']) ?? '',
+    name: readString(json['name']) ?? '',
+    requiresScript: readBool(json['requires_script']) ?? false,
+    sheet: readString(json['sheet']) ?? '',
+    sheetName: readString(json['sheet_name']) ?? '',
+    version: readString(json['version']) ?? '',
+  );
+
+  final String author;
+  final String authorUrl;
+  final String description;
+  final String homepage;
+  final String id;
+  final String indexUrl;
+  final String installAs;
+  final String name;
+  final bool requiresScript;
+  final String sheet;
+  final String sheetName;
+  final String version;
+
+  Map<String, Object?> toJson() => {
+    'author': author,
+    'author_url': authorUrl,
+    'description': description,
+    'homepage': homepage,
+    'id': id,
+    'index_url': indexUrl,
+    'install_as': installAs,
+    'name': name,
+    'requires_script': requiresScript,
+    'sheet': sheet,
+    'sheet_name': sheetName,
+    'version': version,
+  };
+}
+
 /// One book, as built by `core.get_book`.
 class BookDetail {
   const BookDetail({
@@ -783,6 +844,242 @@ class BookSystemRef {
   };
 }
 
+/// One row of ``_helpers.build_members`` / ``core._members``.
+///
+/// Three shapes share this model: the GM owner row, a player row, and the
+/// lighter row ``list_campaigns`` builds. Only the keys common to all of them
+/// are required; everything a single shape omits is Optional.
+class CampaignMemberOut {
+  const CampaignMemberOut({
+    this.campaignAccess,
+    this.characterName,
+    this.characterSheetFilename,
+    this.characterSheetUrl,
+    this.displayName,
+    this.guestCode,
+    this.hasArt,
+    this.hasSheet,
+    this.hasToken,
+    this.id,
+    this.isGuest,
+    this.isOwner,
+    this.status,
+    this.tokenEditable,
+    this.userId = '',
+    this.username = '',
+  });
+
+  factory CampaignMemberOut.fromJson(Map<String, Object?> json) => CampaignMemberOut(
+    campaignAccess: readBool(json['campaign_access']),
+    characterName: readString(json['character_name']),
+    characterSheetFilename: readString(json['character_sheet_filename']),
+    characterSheetUrl: readString(json['character_sheet_url']),
+    displayName: readString(json['display_name']),
+    guestCode: readString(json['guest_code']),
+    hasArt: readBool(json['has_art']),
+    hasSheet: readBool(json['has_sheet']),
+    hasToken: readBool(json['has_token']),
+    id: readString(json['id']),
+    isGuest: readBool(json['is_guest']),
+    isOwner: readBool(json['is_owner']),
+    status: readString(json['status']),
+    tokenEditable: readBool(json['token_editable']),
+    userId: readString(json['user_id']) ?? '',
+    username: readString(json['username']) ?? '',
+  );
+
+  final bool? campaignAccess;
+  final String? characterName;
+  final String? characterSheetFilename;
+  final String? characterSheetUrl;
+  final String? displayName;
+  final String? guestCode;
+  final bool? hasArt;
+  final bool? hasSheet;
+  final bool? hasToken;
+  final String? id;
+  final bool? isGuest;
+  final bool? isOwner;
+  final String? status;
+  final bool? tokenEditable;
+  final String userId;
+  final String username;
+
+  Map<String, Object?> toJson() => {
+    'campaign_access': campaignAccess,
+    'character_name': characterName,
+    'character_sheet_filename': characterSheetFilename,
+    'character_sheet_url': characterSheetUrl,
+    'display_name': displayName,
+    'guest_code': guestCode,
+    'has_art': hasArt,
+    'has_sheet': hasSheet,
+    'has_token': hasToken,
+    'id': id,
+    'is_guest': isGuest,
+    'is_owner': isOwner,
+    'status': status,
+    'token_editable': tokenEditable,
+    'user_id': userId,
+    'username': username,
+  };
+}
+
+/// A campaign as built by ``_helpers.serialize_campaign``.
+///
+/// ``invitation_status`` and ``resources`` are added by individual handlers
+/// (``list_campaigns`` and ``get_campaign`` respectively) rather than by the
+/// serializer, so both are Optional.
+class CampaignOut {
+  const CampaignOut({
+    this.archivedAt,
+    this.bannerFocusY = 50,
+    this.createdAt = '',
+    this.description,
+    this.gmTitle,
+    this.hasBanner = false,
+    this.hasSchedule = false,
+    this.id = '',
+    this.invitationStatus,
+    this.isArchived = false,
+    this.isGmCampaign,
+    this.lastAccessedAt,
+    this.locked = false,
+    this.members = const [],
+    this.name = '',
+    this.nextSession,
+    this.ownerDisplayName = '',
+    this.ownerHasCampaignAccess = false,
+    this.ownerId = '',
+    this.parentCampaignId,
+    this.resourceGroupOrder = const [],
+    this.resources,
+    this.systemDisplayName = '',
+    this.systemId,
+    this.systemName,
+    this.updatedAt = '',
+  });
+
+  factory CampaignOut.fromJson(Map<String, Object?> json) => CampaignOut(
+    archivedAt: readString(json['archived_at']),
+    bannerFocusY: readInt(json['banner_focus_y']) ?? 50,
+    createdAt: readString(json['created_at']) ?? '',
+    description: readString(json['description']),
+    gmTitle: readString(json['gm_title']),
+    hasBanner: readBool(json['has_banner']) ?? false,
+    hasSchedule: readBool(json['has_schedule']) ?? false,
+    id: readString(json['id']) ?? '',
+    invitationStatus: readString(json['invitation_status']),
+    isArchived: readBool(json['is_archived']) ?? false,
+    isGmCampaign: readBool(json['is_gm_campaign']),
+    lastAccessedAt: readString(json['last_accessed_at']),
+    locked: readBool(json['locked']) ?? false,
+    members:
+        readList(json['members'], (e) => readObject(e, CampaignMemberOut.fromJson)) ?? const [],
+    name: readString(json['name']) ?? '',
+    nextSession: readString(json['next_session']),
+    ownerDisplayName: readString(json['owner_display_name']) ?? '',
+    ownerHasCampaignAccess: readBool(json['owner_has_campaign_access']) ?? false,
+    ownerId: readString(json['owner_id']) ?? '',
+    parentCampaignId: readString(json['parent_campaign_id']),
+    resourceGroupOrder: readList(json['resource_group_order'], (e) => readString(e)) ?? const [],
+    resources: readList(json['resources'], (e) => readObject(e, CampaignResourceRef.fromJson)),
+    systemDisplayName: readString(json['system_display_name']) ?? '',
+    systemId: readString(json['system_id']),
+    systemName: readString(json['system_name']),
+    updatedAt: readString(json['updated_at']) ?? '',
+  );
+
+  final String? archivedAt;
+  final int bannerFocusY;
+  final String createdAt;
+  final String? description;
+  final String? gmTitle;
+  final bool hasBanner;
+  final bool hasSchedule;
+  final String id;
+  final String? invitationStatus;
+  final bool isArchived;
+  final bool? isGmCampaign;
+  final String? lastAccessedAt;
+  final bool locked;
+  final List<CampaignMemberOut> members;
+  final String name;
+  final String? nextSession;
+  final String ownerDisplayName;
+  final bool ownerHasCampaignAccess;
+  final String ownerId;
+  final String? parentCampaignId;
+  final List<String> resourceGroupOrder;
+  final List<CampaignResourceRef>? resources;
+  final String systemDisplayName;
+  final String? systemId;
+  final String? systemName;
+  final String updatedAt;
+
+  Map<String, Object?> toJson() => {
+    'archived_at': archivedAt,
+    'banner_focus_y': bannerFocusY,
+    'created_at': createdAt,
+    'description': description,
+    'gm_title': gmTitle,
+    'has_banner': hasBanner,
+    'has_schedule': hasSchedule,
+    'id': id,
+    'invitation_status': invitationStatus,
+    'is_archived': isArchived,
+    'is_gm_campaign': isGmCampaign,
+    'last_accessed_at': lastAccessedAt,
+    'locked': locked,
+    'members': members.map((e) => e.toJson()).toList(),
+    'name': name,
+    'next_session': nextSession,
+    'owner_display_name': ownerDisplayName,
+    'owner_has_campaign_access': ownerHasCampaignAccess,
+    'owner_id': ownerId,
+    'parent_campaign_id': parentCampaignId,
+    'resource_group_order': resourceGroupOrder.map((e) => e).toList(),
+    'resources': resources?.map((e) => e.toJson()).toList(),
+    'system_display_name': systemDisplayName,
+    'system_id': systemId,
+    'system_name': systemName,
+    'updated_at': updatedAt,
+  };
+}
+
+/// The trimmed resource rows embedded in ``get_campaign``'s payload.
+class CampaignResourceRef {
+  const CampaignResourceRef({
+    this.categoryId,
+    this.id = '',
+    this.resourceId = '',
+    this.resourceType = '',
+    this.visibility,
+  });
+
+  factory CampaignResourceRef.fromJson(Map<String, Object?> json) => CampaignResourceRef(
+    categoryId: readString(json['category_id']),
+    id: readString(json['id']) ?? '',
+    resourceId: readString(json['resource_id']) ?? '',
+    resourceType: readString(json['resource_type']) ?? '',
+    visibility: readString(json['visibility']),
+  );
+
+  final String? categoryId;
+  final String id;
+  final String resourceId;
+  final String resourceType;
+  final String? visibility;
+
+  Map<String, Object?> toJson() => {
+    'category_id': categoryId,
+    'id': id,
+    'resource_id': resourceId,
+    'resource_type': resourceType,
+    'visibility': visibility,
+  };
+}
+
 /// One catalog entry as the browser lists it.
 class CatalogEntry {
   const CatalogEntry({
@@ -1036,6 +1333,20 @@ class CharacterDetail {
   };
 }
 
+class CharacterImport {
+  const CharacterImport({this.importEntries = true, this.payload = const {}});
+
+  factory CharacterImport.fromJson(Map<String, Object?> json) => CharacterImport(
+    importEntries: readBool(json['import_entries']) ?? true,
+    payload: readMap(json['payload'], (e) => e) ?? const {},
+  );
+
+  final bool importEntries;
+  final Map<String, Object?> payload;
+
+  Map<String, Object?> toJson() => {'import_entries': importEntries, 'payload': payload};
+}
+
 class CharacterListResponse {
   const CharacterListResponse({this.characters = const []});
 
@@ -1273,6 +1584,46 @@ class ContentTypeSummary {
   };
 }
 
+/// Another tool's character: a file's text, or a link to it.
+///
+/// ``importer_id`` is optional - the importer that recognises the file or
+/// link is chosen automatically, and naming one only settles a tie.
+class ExternalCharacterImport {
+  const ExternalCharacterImport({
+    this.campaignId,
+    this.filename = '',
+    this.importerId,
+    this.inputs,
+    this.text = '',
+    this.url = '',
+  });
+
+  factory ExternalCharacterImport.fromJson(Map<String, Object?> json) => ExternalCharacterImport(
+    campaignId: readString(json['campaign_id']),
+    filename: readString(json['filename']) ?? '',
+    importerId: readString(json['importer_id']),
+    inputs: readMap(json['inputs'], (e) => readString(e)),
+    text: readString(json['text']) ?? '',
+    url: readString(json['url']) ?? '',
+  );
+
+  final String? campaignId;
+  final String filename;
+  final String? importerId;
+  final Map<String, String>? inputs;
+  final String text;
+  final String url;
+
+  Map<String, Object?> toJson() => {
+    'campaign_id': campaignId,
+    'filename': filename,
+    'importer_id': importerId,
+    'inputs': inputs,
+    'text': text,
+    'url': url,
+  };
+}
+
 /// A wargame faction a book is filed under (the innermost one).
 class FactionRef {
   const FactionRef({this.id = '', this.name = '', this.parentId});
@@ -1344,6 +1695,285 @@ class ImageFieldResponse {
   final String value;
 
   Map<String, Object?> toJson() => {'field': field, 'value': value};
+}
+
+/// The new character, and what the import could not match.
+class ImportedCharacter {
+  const ImportedCharacter({
+    this.campaignHasGm = false,
+    this.campaignId,
+    this.campaignName,
+    this.computed,
+    this.createdAt,
+    this.data,
+    this.editable = true,
+    this.entries,
+    this.gmCanEdit = false,
+    this.id = '',
+    this.importerId = '',
+    this.importerName = '',
+    this.name = '',
+    this.owned = true,
+    this.ownerName = '',
+    this.portraitCrop,
+    this.portraitPath,
+    this.portraitVersion,
+    this.schemaMissing = false,
+    this.schemaName = '',
+    this.schemaRef = '',
+    this.schemaVersion = '',
+    this.status = 'active',
+    this.system = '',
+    this.transferCandidates,
+    this.unmatched,
+    this.updatedAt,
+    this.userId = '',
+    this.validators,
+  });
+
+  factory ImportedCharacter.fromJson(Map<String, Object?> json) => ImportedCharacter(
+    campaignHasGm: readBool(json['campaign_has_gm']) ?? false,
+    campaignId: readString(json['campaign_id']),
+    campaignName: readString(json['campaign_name']),
+    computed: readMap(json['computed'], (e) => e),
+    createdAt: readString(json['created_at']),
+    data: readMap(json['data'], (e) => e),
+    editable: readBool(json['editable']) ?? true,
+    entries: readMap(json['entries'], (e) => e),
+    gmCanEdit: readBool(json['gm_can_edit']) ?? false,
+    id: readString(json['id']) ?? '',
+    importerId: readString(json['importer_id']) ?? '',
+    importerName: readString(json['importer_name']) ?? '',
+    name: readString(json['name']) ?? '',
+    owned: readBool(json['owned']) ?? true,
+    ownerName: readString(json['owner_name']) ?? '',
+    portraitCrop: readObject(json['portrait_crop'], PortraitCrop.fromJson),
+    portraitPath: readString(json['portrait_path']),
+    portraitVersion: readInt(json['portrait_version']),
+    schemaMissing: readBool(json['schema_missing']) ?? false,
+    schemaName: readString(json['schema_name']) ?? '',
+    schemaRef: readString(json['schema_ref']) ?? '',
+    schemaVersion: readString(json['schema_version']) ?? '',
+    status: readString(json['status']) ?? 'active',
+    system: readString(json['system']) ?? '',
+    transferCandidates: readList(
+      json['transfer_candidates'],
+      (e) => readObject(e, TransferCandidate.fromJson),
+    ),
+    unmatched: readList(json['unmatched'], (e) => readString(e)),
+    updatedAt: readString(json['updated_at']),
+    userId: readString(json['user_id']) ?? '',
+    validators: readList(json['validators'], (e) => readObject(e, ValidatorResult.fromJson)),
+  );
+
+  final bool campaignHasGm;
+  final String? campaignId;
+  final String? campaignName;
+  final Map<String, Object?>? computed;
+  final String? createdAt;
+  final Map<String, Object?>? data;
+  final bool editable;
+  final Map<String, Object?>? entries;
+  final bool gmCanEdit;
+  final String id;
+  final String importerId;
+  final String importerName;
+  final String name;
+  final bool owned;
+  final String ownerName;
+  final PortraitCrop? portraitCrop;
+  final String? portraitPath;
+  final int? portraitVersion;
+  final bool schemaMissing;
+  final String schemaName;
+  final String schemaRef;
+  final String schemaVersion;
+  final String status;
+  final String system;
+  final List<TransferCandidate>? transferCandidates;
+  final List<String>? unmatched;
+  final String? updatedAt;
+  final String userId;
+  final List<ValidatorResult>? validators;
+
+  Map<String, Object?> toJson() => {
+    'campaign_has_gm': campaignHasGm,
+    'campaign_id': campaignId,
+    'campaign_name': campaignName,
+    'computed': computed,
+    'created_at': createdAt,
+    'data': data,
+    'editable': editable,
+    'entries': entries,
+    'gm_can_edit': gmCanEdit,
+    'id': id,
+    'importer_id': importerId,
+    'importer_name': importerName,
+    'name': name,
+    'owned': owned,
+    'owner_name': ownerName,
+    'portrait_crop': portraitCrop?.toJson(),
+    'portrait_path': portraitPath,
+    'portrait_version': portraitVersion,
+    'schema_missing': schemaMissing,
+    'schema_name': schemaName,
+    'schema_ref': schemaRef,
+    'schema_version': schemaVersion,
+    'status': status,
+    'system': system,
+    'transfer_candidates': transferCandidates?.map((e) => e.toJson()).toList(),
+    'unmatched': unmatched?.map((e) => e).toList(),
+    'updated_at': updatedAt,
+    'user_id': userId,
+    'validators': validators?.map((e) => e.toJson()).toList(),
+  };
+}
+
+/// A field the import dialog shows for an importer - an API key, say.
+class ImporterInputSummary {
+  const ImporterInputSummary({
+    this.help = '',
+    this.key = '',
+    this.label = '',
+    this.requiredValue = false,
+    this.secret = false,
+    this.when = 'always',
+  });
+
+  factory ImporterInputSummary.fromJson(Map<String, Object?> json) => ImporterInputSummary(
+    help: readString(json['help']) ?? '',
+    key: readString(json['key']) ?? '',
+    label: readString(json['label']) ?? '',
+    requiredValue: readBool(json['required']) ?? false,
+    secret: readBool(json['secret']) ?? false,
+    when: readString(json['when']) ?? 'always',
+  );
+
+  final String help;
+  final String key;
+  final String label;
+  final bool requiredValue;
+  final bool secret;
+  final String when;
+
+  Map<String, Object?> toJson() => {
+    'help': help,
+    'key': key,
+    'label': label,
+    'required': requiredValue,
+    'secret': secret,
+    'when': when,
+  };
+}
+
+class ImporterListResponse {
+  const ImporterListResponse({
+    this.available,
+    this.downloadsEnabled = true,
+    this.importers = const [],
+  });
+
+  factory ImporterListResponse.fromJson(Map<String, Object?> json) => ImporterListResponse(
+    available: readList(json['available'], (e) => readObject(e, AvailableImporter.fromJson)),
+    downloadsEnabled: readBool(json['downloads_enabled']) ?? true,
+    importers:
+        readList(json['importers'], (e) => readObject(e, ImporterSummary.fromJson)) ?? const [],
+  );
+
+  final List<AvailableImporter>? available;
+  final bool downloadsEnabled;
+  final List<ImporterSummary> importers;
+
+  Map<String, Object?> toJson() => {
+    'available': available?.map((e) => e.toJson()).toList(),
+    'downloads_enabled': downloadsEnabled,
+    'importers': importers.map((e) => e.toJson()).toList(),
+  };
+}
+
+/// One installed character-importer add-on, as the import dialog shows it.
+class ImporterSummary {
+  const ImporterSummary({
+    this.acceptsFiles = false,
+    this.acceptsUrl = false,
+    this.attribution = '',
+    this.author = '',
+    this.authorUrl = '',
+    this.availableVersion = '',
+    this.description = '',
+    this.extensions,
+    this.homepage = '',
+    this.id = '',
+    this.inputs,
+    this.name = '',
+    this.scope = 'server',
+    this.sheet = '',
+    this.sheetInstalled = false,
+    this.sheetName = '',
+    this.urlHint = '',
+    this.version = '',
+  });
+
+  factory ImporterSummary.fromJson(Map<String, Object?> json) => ImporterSummary(
+    acceptsFiles: readBool(json['accepts_files']) ?? false,
+    acceptsUrl: readBool(json['accepts_url']) ?? false,
+    attribution: readString(json['attribution']) ?? '',
+    author: readString(json['author']) ?? '',
+    authorUrl: readString(json['author_url']) ?? '',
+    availableVersion: readString(json['available_version']) ?? '',
+    description: readString(json['description']) ?? '',
+    extensions: readList(json['extensions'], (e) => readString(e)),
+    homepage: readString(json['homepage']) ?? '',
+    id: readString(json['id']) ?? '',
+    inputs: readList(json['inputs'], (e) => readObject(e, ImporterInputSummary.fromJson)),
+    name: readString(json['name']) ?? '',
+    scope: readString(json['scope']) ?? 'server',
+    sheet: readString(json['sheet']) ?? '',
+    sheetInstalled: readBool(json['sheet_installed']) ?? false,
+    sheetName: readString(json['sheet_name']) ?? '',
+    urlHint: readString(json['url_hint']) ?? '',
+    version: readString(json['version']) ?? '',
+  );
+
+  final bool acceptsFiles;
+  final bool acceptsUrl;
+  final String attribution;
+  final String author;
+  final String authorUrl;
+  final String availableVersion;
+  final String description;
+  final List<String>? extensions;
+  final String homepage;
+  final String id;
+  final List<ImporterInputSummary>? inputs;
+  final String name;
+  final String scope;
+  final String sheet;
+  final bool sheetInstalled;
+  final String sheetName;
+  final String urlHint;
+  final String version;
+
+  Map<String, Object?> toJson() => {
+    'accepts_files': acceptsFiles,
+    'accepts_url': acceptsUrl,
+    'attribution': attribution,
+    'author': author,
+    'author_url': authorUrl,
+    'available_version': availableVersion,
+    'description': description,
+    'extensions': extensions?.map((e) => e).toList(),
+    'homepage': homepage,
+    'id': id,
+    'inputs': inputs?.map((e) => e.toJson()).toList(),
+    'name': name,
+    'scope': scope,
+    'sheet': sheet,
+    'sheet_installed': sheetInstalled,
+    'sheet_name': sheetName,
+    'url_hint': urlHint,
+    'version': version,
+  };
 }
 
 /// A labeled link as returned, with any non-http(s) URL blanked.
@@ -2424,6 +3054,22 @@ class TransferCandidate {
   final String userId;
 
   Map<String, Object?> toJson() => {'name': name, 'user_id': userId};
+}
+
+class UserImporterInstalled {
+  const UserImporterInstalled({this.id = '', this.name = '', this.version = ''});
+
+  factory UserImporterInstalled.fromJson(Map<String, Object?> json) => UserImporterInstalled(
+    id: readString(json['id']) ?? '',
+    name: readString(json['name']) ?? '',
+    version: readString(json['version']) ?? '',
+  );
+
+  final String id;
+  final String name;
+  final String version;
+
+  Map<String, Object?> toJson() => {'id': id, 'name': name, 'version': version};
 }
 
 /// One schema validator that fired against a character.

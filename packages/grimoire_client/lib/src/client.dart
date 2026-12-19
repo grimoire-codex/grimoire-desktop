@@ -256,6 +256,79 @@ class GrimoireClient {
   Future<Map<String, Object?>> exportCharacter(String characterId) =>
       _json('GET', '/api/characters/${_seg(characterId)}/export');
 
+  /// Hands a character to [userId], a player at a campaign table its owner runs.
+  /// The answer is the character as the giver now sees it.
+  Future<CharacterDetail> transferCharacter(String characterId, String userId) async =>
+      CharacterDetail.fromJson(
+        await _json(
+          'POST',
+          '/api/characters/${_seg(characterId)}/transfer',
+          body: {'user_id': userId},
+        ),
+      );
+
+  /// Imports a Grimoire character export. With [importEntries], content the
+  /// server lacks is recreated as the importer's own ruleset.
+  Future<CharacterDetail> importCharacter(
+    Map<String, Object?> payload, {
+    bool importEntries = true,
+  }) async => CharacterDetail.fromJson(
+    await _json(
+      'POST',
+      '/api/characters/import',
+      body: {'payload': payload, 'import_entries': importEntries},
+    ),
+  );
+
+  /// The character importers this user can run, and those they could install.
+  Future<ImporterListResponse> characterImporters() async =>
+      ImporterListResponse.fromJson(await _json('GET', '/api/characters/importers'));
+
+  /// Builds a character from another tool's file ([text] and [filename]) or
+  /// [url]. [importerId] settles which importer reads it when several could;
+  /// [inputs] answers the importer's declared inputs, for this import only.
+  Future<ImportedCharacter> importExternalCharacter({
+    String text = '',
+    String filename = '',
+    String url = '',
+    String? importerId,
+    String? campaignId,
+    Map<String, String> inputs = const {},
+  }) async => ImportedCharacter.fromJson(
+    await _json(
+      'POST',
+      '/api/characters/import/external',
+      body: {
+        if (text.isNotEmpty) 'text': text,
+        if (filename.isNotEmpty) 'filename': filename,
+        if (url.isNotEmpty) 'url': url,
+        'importer_id': ?importerId,
+        'campaign_id': ?campaignId,
+        if (inputs.isNotEmpty) 'inputs': inputs,
+      },
+    ),
+  );
+
+  /// Installs a file-only importer into the user's own account, or updates it.
+  Future<UserImporterInstalled> installCharacterImporter(String importerId) async =>
+      UserImporterInstalled.fromJson(
+        await _json('POST', '/api/characters/importers/${_seg(importerId)}/install'),
+      );
+
+  Future<void> removeCharacterImporter(String importerId) =>
+      _send('DELETE', '/api/characters/importers/${_seg(importerId)}');
+
+  /// An admin installing an add-on for everyone, from the cached index. Never
+  /// approves a script: that consent belongs in the server's own settings.
+  Future<void> installAddon(String addonId, {String? indexUrl}) => _send(
+    'POST',
+    '/api/addons/${_seg(addonId)}/install',
+    body: {
+      'approve_script': false,
+      if (indexUrl != null && indexUrl.isNotEmpty) 'index_url': indexUrl,
+    },
+  );
+
   /// The sheets the user can make characters with.
   Future<SchemaListResponse> characterSchemas() async =>
       SchemaListResponse.fromJson(await _json('GET', '/api/characters/schemas'));
@@ -312,6 +385,22 @@ class GrimoireClient {
 
   Future<void> deleteCharacterImage(String characterId, String field) =>
       _send('DELETE', '/api/characters/${_seg(characterId)}/images/${_seg(field)}');
+
+  // ------------------------------------------------------------ campaigns
+
+  /// Campaigns the user owns or belongs to, with invitations still open.
+  /// Archived ones only with [includeArchived].
+  Future<List<CampaignOut>> campaigns({bool includeArchived = false}) async {
+    final body = await _jsonAny(
+      'GET',
+      '/api/campaigns',
+      query: {if (includeArchived) 'include_archived': 'true'},
+    );
+    return [
+      for (final c in body is List ? body : const <Object?>[])
+        if (c is Map<String, Object?>) CampaignOut.fromJson(c),
+    ];
+  }
 
   // ------------------------------------------------------ content catalog
 
@@ -424,7 +513,11 @@ class GrimoireClient {
       // that failed): these credentials are dead, so stop presenting as signed in.
       _setCredentials(Credentials.none);
     }
-    throw GrimoireException(_errorMessage(response), statusCode: response.statusCode);
+    throw GrimoireException(
+      _errorMessage(response),
+      statusCode: response.statusCode,
+      detail: _errorDetail(response),
+    );
   }
 
   Future<http.Response> _once(
@@ -557,11 +650,24 @@ class GrimoireClient {
   ];
 
   /// FastAPI's `detail`, a string or a list of validation errors.
+  /// The server's `detail` when it is more than a message: an object a
+  /// caller reads fields from, such as the inputs an importer still needs.
+  static Map<String, Object?>? _errorDetail(http.Response response) {
+    try {
+      final body = jsonDecode(utf8.decode(response.bodyBytes));
+      final detail = body is Map ? body['detail'] : null;
+      return detail is Map<String, Object?> ? detail : null;
+    } on FormatException {
+      return null;
+    }
+  }
+
   static String _errorMessage(http.Response response) {
     try {
       final body = jsonDecode(utf8.decode(response.bodyBytes));
       final detail = body is Map ? body['detail'] : null;
       if (detail is String && detail.isNotEmpty) return detail;
+      if (detail is Map && detail['message'] is String) return detail['message'] as String;
       if (detail is List && detail.isNotEmpty) {
         final first = detail.first;
         if (first is Map && first['msg'] is String) return first['msg'] as String;

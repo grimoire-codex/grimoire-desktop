@@ -7,6 +7,7 @@ import '../app/theme.dart';
 import '../sources/client_providers.dart';
 import '../widgets/async_body.dart';
 import 'character_providers.dart';
+import 'import/import_dialog.dart';
 import 'portrait.dart';
 
 /// The user's characters, then their parties' grouped by campaign.
@@ -26,6 +27,13 @@ class CharactersView extends ConsumerWidget {
             children: [
               Text('Characters', style: text.headlineSmall),
               const Spacer(),
+              OutlinedButton.icon(
+                key: const Key('import-character'),
+                onPressed: () => importCharacter(context, ref),
+                icon: const Icon(Icons.file_upload_outlined, size: 18),
+                label: const Text('Import'),
+              ),
+              const SizedBox(width: 8),
               FilledButton.icon(
                 onPressed: () =>
                     showDialog<void>(context: context, builder: (_) => const NewCharacterDialog()),
@@ -90,6 +98,52 @@ class CharactersView extends ConsumerWidget {
   ];
 }
 
+/// Opens the import dialog and then the character it made. When another
+/// tool's file named things the installed content does not have, says which,
+/// since they were kept as custom entries the player may want to check.
+Future<void> importCharacter(BuildContext context, WidgetRef ref) async {
+  final client = ref.read(activeClientProvider);
+  if (client == null) return;
+  final made = await showDialog<ImportResult>(
+    context: context,
+    builder: (_) =>
+        ImportCharacterDialog(client: client, pickFile: ref.read(importFilePickerProvider)),
+  );
+  if (made == null || !context.mounted) return;
+  ref.invalidate(charactersProvider);
+  if (made.unmatched.isNotEmpty) {
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const Key('import-unmatched'),
+        title: Text(made.importerName.isEmpty ? 'Imported' : 'Imported with ${made.importerName}'),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'These matched nothing in the installed content, so they were kept as custom '
+                'entries. Check them on the sheet:',
+              ),
+              const SizedBox(height: 8),
+              for (final name in made.unmatched) Text('• $name'),
+            ],
+          ),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Open character'),
+          ),
+        ],
+      ),
+    );
+  }
+  if (context.mounted) context.go('/characters/${Uri.encodeComponent(made.id)}');
+}
+
 class _CharacterCard extends ConsumerWidget {
   const _CharacterCard({required this.character});
 
@@ -124,7 +178,8 @@ class _CharacterCard extends ConsumerWidget {
           Text(
             [
               c.schemaName,
-              if (c.status != 'active') c.status,
+              if (c.campaignName != null) c.campaignName!,
+              if (!isActiveStatus(c.status)) statusLabel(c.status),
             ].where((s) => s.isNotEmpty).join(' · '),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -147,6 +202,7 @@ class NewCharacterDialog extends ConsumerStatefulWidget {
 class _NewCharacterDialogState extends ConsumerState<NewCharacterDialog> {
   final _name = TextEditingController();
   String? _schema;
+  String _campaign = '';
   bool _busy = false;
   String? _error;
 
@@ -165,7 +221,11 @@ class _NewCharacterDialogState extends ConsumerState<NewCharacterDialog> {
     });
     try {
       final name = _name.text.trim();
-      final created = await client.createCharacter(_schema!, name: name.isEmpty ? null : name);
+      final created = await client.createCharacter(
+        _schema!,
+        name: name.isEmpty ? null : name,
+        campaignId: _campaign.isEmpty ? null : _campaign,
+      );
       ref.invalidate(charactersProvider);
       if (!mounted) return;
       Navigator.pop(context);
@@ -219,6 +279,23 @@ class _NewCharacterDialogState extends ConsumerState<NewCharacterDialog> {
                 controller: _name,
                 decoration: const InputDecoration(labelText: 'Name'),
                 onSubmitted: (_) => _create(),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                key: const Key('new-character-campaign'),
+                initialValue: _campaign,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Campaign (optional)',
+                  helperText: "Everyone in the campaign can read this character's sheet.",
+                ),
+                items: [
+                  const DropdownMenuItem(value: '', child: Text('No campaign')),
+                  for (final c
+                      in ref.watch(placeableCampaignsProvider).value ?? const <CampaignOut>[])
+                    DropdownMenuItem(value: c.id, child: Text(c.name)),
+                ],
+                onChanged: (v) => setState(() => _campaign = v ?? ''),
               ),
               if (_error != null) ...[
                 const SizedBox(height: 12),

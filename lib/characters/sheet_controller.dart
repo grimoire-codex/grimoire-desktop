@@ -663,8 +663,34 @@ class SheetController extends ChangeNotifier {
     final trimmed = name.trim();
     if (trimmed.isEmpty || trimmed == detail?.name) return;
     await _flushNow();
-    detail = await client.updateCharacter(characterId, name: trimmed);
-    data = {...(detail!.data ?? const {}), ..._patch}..removeWhere((k, _) => _unset.contains(k));
+    _replace(await client.updateCharacter(characterId, name: trimmed));
+  }
+
+  /// Moves the character to another campaign (an empty [campaignId] takes it
+  /// out of any), marks it [status], or lets the campaign's GM edit it. Only
+  /// the owner may; moving to another campaign switches GM editing off again.
+  Future<void> place({String? campaignId, String? status, bool? gmCanEdit}) async {
+    await _flushNow();
+    _replace(
+      await client.updateCharacter(
+        characterId,
+        campaignId: campaignId,
+        status: status,
+        gmCanEdit: gmCanEdit,
+      ),
+    );
+  }
+
+  /// Gives the character to [userId], a player at a table its owner runs. It
+  /// becomes theirs; the giver keeps edit access until the player turns it off.
+  Future<void> transfer(String userId) async {
+    await _flushNow();
+    _replace(await client.transferCharacter(characterId, userId));
+  }
+
+  void _replace(CharacterDetail d) {
+    detail = d;
+    data = {...(d.data ?? const {}), ..._patch}..removeWhere((k, _) => _unset.contains(k));
     _evaluator = null;
     _notify();
   }
@@ -673,11 +699,7 @@ class SheetController extends ChangeNotifier {
   /// (a portrait, an image field).
   Future<void> refresh() async {
     await _flushNow();
-    final d = await client.character(characterId);
-    detail = d;
-    data = {...(d.data ?? const {}), ..._patch}..removeWhere((k, _) => _unset.contains(k));
-    _evaluator = null;
-    _notify();
+    _replace(await client.character(characterId));
   }
 
   // --------------------------------------------------------------- saving

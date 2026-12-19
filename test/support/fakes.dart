@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grimoire_client/grimoire_client.dart';
 import 'package:grimoire_desktop/app/app.dart';
+import 'package:grimoire_desktop/characters/import/import_dialog.dart';
 import 'package:grimoire_desktop/local/local_providers.dart';
 import 'package:grimoire_desktop/local/pdf_reader.dart';
 import 'package:grimoire_desktop/sources/client_providers.dart';
@@ -59,6 +60,20 @@ class FakeGrimoire {
   final characters = <String, Map<String, Object?>>{};
   final sheets = <String, Map<String, Object?>>{};
   final characterPuts = <Map<String, Object?>>[];
+
+  /// Campaigns (CampaignOut JSON). A `has_gm` key decides what a character
+  /// placed there reports as `campaign_has_gm`.
+  final campaigns = <Map<String, Object?>>[];
+
+  /// The importer listing (ImporterListResponse JSON).
+  Map<String, Object?> importers = {'importers': <Object?>[], 'available': <Object?>[]};
+
+  /// Answers `POST /api/characters/import/external`; by default it makes a
+  /// character named after the file or link.
+  http.Response Function(Map<String, Object?> body)? onExternalImport;
+
+  /// Every import body sent, Grimoire's own and external.
+  final imports = <Map<String, Object?>>[];
 
   /// Catalog entries (CatalogEntry JSON) by content type, for every sheet.
   final catalog = <String, List<Map<String, Object?>>>{};
@@ -150,6 +165,72 @@ class FakeGrimoire {
       final found = sheets[sheet.group(1)];
       return found == null ? json({'detail': 'Not found'}, 404) : json(found);
     }
+    if (path == '/api/campaigns') return json(campaigns);
+    if (path == '/api/characters/importers') return json(importers);
+    final importer = RegExp(r'^/api/(?:characters/importers|addons)/([^/]+)(/install)?$')
+        .firstMatch(path);
+    if (importer != null) {
+      final id = importer.group(1)!;
+      final available = (importers['available'] as List).cast<Map<String, Object?>>();
+      final installed = (importers['importers'] as List).cast<Map<String, Object?>>();
+      if (r.method == 'DELETE') {
+        installed.removeWhere((i) => i['id'] == id);
+        return json({'deleted': true, 'id': id});
+      }
+      final offer = available.where((a) => a['id'] == id).firstOrNull;
+      available.remove(offer);
+      final existing = installed.where((i) => i['id'] == id).firstOrNull;
+      if (existing != null) {
+        existing['version'] = existing['available_version'];
+        existing['available_version'] = '';
+      } else {
+        installed.add({
+          'id': id,
+          'name': offer?['name'] ?? id,
+          'sheet': offer?['sheet'] ?? '',
+          'version': offer?['version'] ?? '',
+          'scope': path.startsWith('/api/addons') ? 'server' : 'user',
+          'accepts_files': true,
+        });
+      }
+      return json({'id': id, 'name': offer?['name'] ?? id, 'version': '1'});
+    }
+    if (path == '/api/characters/import' || path == '/api/characters/import/external') {
+      final body = jsonDecode(r.body) as Map<String, Object?>;
+      imports.add(body);
+      if (path.endsWith('external') && onExternalImport != null) return onExternalImport!(body);
+      final payload = body['payload'] as Map<String, Object?>?;
+      final id = 'imp${characters.length + 1}';
+      characters[id] = {
+        'id': id,
+        'name': payload?['name'] ?? body['filename'] ?? body['url'] ?? 'Imported',
+        'schema_ref': payload?['schema_id'] ?? 'sheet',
+        'data': <String, Object?>{},
+        'editable': true,
+        'owned': true,
+        'status': 'active',
+      };
+      return json(characters[id]!);
+    }
+    final transfer = RegExp(r'^/api/characters/([^/]+)/transfer$').firstMatch(path);
+    if (transfer != null) {
+      final c = characters[transfer.group(1)]!;
+      final to = (jsonDecode(r.body) as Map)['user_id'];
+      final candidates = (c['transfer_candidates'] as List?) ?? const [];
+      final player = candidates.cast<Map<String, Object?>>().where((p) => p['user_id'] == to);
+      if (player.isEmpty) {
+        return json({
+          'detail': 'You can only give a character to a player in a campaign you run',
+        }, 400);
+      }
+      c
+        ..['user_id'] = to
+        ..['owner_name'] = player.first['name']
+        ..['owned'] = false
+        ..['gm_can_edit'] = true
+        ..['transfer_candidates'] = <Object?>[];
+      return json(c);
+    }
     if (path == '/api/characters' && r.method == 'GET') {
       return json({'characters': characters.values.toList()});
     }
@@ -161,6 +242,7 @@ class FakeGrimoire {
         'id': id,
         'name': body['name'] ?? 'New character',
         'schema_ref': body['schema_ref'],
+        'campaign_id': body['campaign_id'],
         'schema_name': schema?['name'] ?? '',
         'data': <String, Object?>{},
         'editable': true,
@@ -185,6 +267,17 @@ class FakeGrimoire {
         }
         c['data'] = data;
         if (body['name'] is String) c['name'] = body['name'];
+        if (body['status'] is String) c['status'] = body['status'];
+        if (body['gm_can_edit'] is bool) c['gm_can_edit'] = body['gm_can_edit'];
+        if (body['campaign_id'] is String) {
+          final id = body['campaign_id']! as String;
+          final campaign = campaigns.where((k) => k['id'] == id).firstOrNull;
+          if (id != (c['campaign_id'] ?? '')) c['gm_can_edit'] = false;
+          c
+            ..['campaign_id'] = id.isEmpty ? null : id
+            ..['campaign_name'] = campaign?['name']
+            ..['campaign_has_gm'] = campaign?['has_gm'] ?? false;
+        }
       }
       if (r.method == 'DELETE') {
         characters.remove(one.group(1));
@@ -308,6 +401,7 @@ Widget testApp({
   String appDataDir = '/nonexistent',
   PdfReader? pdfReader,
   String? pickFolder,
+  PickImportFile? pickImportFile,
 }) {
   GrimoireClient factory(Uri url, Credentials credentials, CredentialsListener? onChanged) {
     return GrimoireClient(
@@ -331,6 +425,7 @@ Widget testApp({
       appDataDirProvider.overrideWithValue(appDataDir),
       if (pdfReader != null) pdfReaderProvider.overrideWithValue(pdfReader),
       folderPickerProvider.overrideWithValue(() async => pickFolder),
+      if (pickImportFile != null) importFilePickerProvider.overrideWithValue(pickImportFile),
     ],
     child: const GrimoireDesktopApp(),
   );

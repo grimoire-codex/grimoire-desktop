@@ -61,8 +61,11 @@ server that offers only SSO is signed in to with an API key.
      the choices a pick asks for), `on_change` rules and `<g-action>` buttons (writes
      planned as the web plans them, with a field's typed edits waiting for a pause), and
      sheet prompts (paged questions with choose, distribute, select, number and catalog
-     steps; the start prompt; Back; put-off prompts kept as «Choices to make»). Still to
-     come: import, transfer and campaign placement. Sheets are drawn natively from each sheet's structure
+     steps; the start prompt; Back; put-off prompts kept as «Choices to make»), where a
+     character is played (its campaign, active/retired/dead, letting the GM edit, a GM
+     giving a pregen to a player), and importing (Grimoire's own exports and other tools'
+     files and links through the server's character importers, with their inputs, and
+     installing importers). Sheets are drawn natively from each sheet's structure
      (the server's parsed `layout_ast`: tabs, sections, field order, repeats, conditions,
      pips, tiers) in the app's own look; the sheet's CSS is not used. Formulas run live
      through a Dart port of Grimoire's formula engine (`grimoire_client`), checked against

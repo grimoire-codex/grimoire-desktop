@@ -18,3 +18,13 @@ final charactersProvider = FutureProvider.autoDispose<List<CharacterSummary>>(
 final characterSchemasProvider = FutureProvider.autoDispose<List<SchemaSummary>>(
   (ref) async => (await _client(ref).characterSchemas()).schemas,
 );
+
+/// The campaigns a character can be placed in. Optional everywhere it is
+/// offered, so a list that will not load is just empty.
+final placeableCampaignsProvider = FutureProvider.autoDispose<List<CampaignOut>>((ref) async {
+  try {
+    return placeableCampaigns(await _client(ref).campaigns());
+  } on GrimoireException {
+    return const [];
+  }
+});
