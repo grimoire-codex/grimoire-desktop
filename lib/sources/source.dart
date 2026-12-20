@@ -21,6 +21,7 @@ class Source {
     required this.baseUrl,
     this.credentials = Credentials.none,
     this.username,
+    this.guest = false,
   });
 
   final String id;
@@ -34,20 +35,27 @@ class Source {
   /// Kept in the Keychain, never in preferences.
   final Credentials credentials;
 
-  /// Who we last signed in as, to prefill the sign-in form.
+  /// Who we last signed in as, to prefill the sign-in form. For a guest, the
+  /// nickname their GM gave them.
   final String? username;
+
+  /// Signed in with a campaign guest's invite code: the app shows only
+  /// campaigns and characters, and signing in again asks for a code.
+  final bool guest;
 
   /// A local library needs no sign-in.
   bool get isSignedIn => kind == SourceKind.local || credentials.isSignedIn;
 
-  Source copyWith({String? name, Credentials? credentials, String? username}) => Source(
-    id: id,
-    name: name ?? this.name,
-    kind: kind,
-    baseUrl: baseUrl,
-    credentials: credentials ?? this.credentials,
-    username: username ?? this.username,
-  );
+  Source copyWith({String? name, Credentials? credentials, String? username, bool? guest}) =>
+      Source(
+        id: id,
+        name: name ?? this.name,
+        kind: kind,
+        baseUrl: baseUrl,
+        credentials: credentials ?? this.credentials,
+        username: username ?? this.username,
+        guest: guest ?? this.guest,
+      );
 
   /// The non-secret part, for preferences. Credentials are stored separately.
   Map<String, Object?> toJson() => {
@@ -56,6 +64,7 @@ class Source {
     'kind': kind.name,
     'base_url': baseUrl.toString(),
     'username': username,
+    if (guest) 'guest': true,
   };
 
   static Source? fromJson(Object? json, {Credentials credentials = Credentials.none}) {
@@ -73,6 +82,7 @@ class Source {
       baseUrl: base,
       credentials: credentials,
       username: json['username'] is String ? json['username'] as String : null,
+      guest: json['guest'] == true,
     );
   }
 }

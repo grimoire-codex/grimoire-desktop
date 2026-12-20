@@ -70,6 +70,21 @@ class GrimoireClient {
   Future<LoginResponse> setup(String username, String password) =>
       _signIn('/api/auth/setup', SetupRequest(username: username, password: password).toJson());
 
+  /// Signs in with a campaign guest's invite code, keeping the new token pair.
+  /// The answer names the campaign the code belongs to, or, for a league's
+  /// guest, the league.
+  Future<GuestLoginResponse> guestLogin(String code) async {
+    final response = await _send(
+      'POST',
+      '/api/auth/guest-login',
+      body: GuestLoginRequest(code: code).toJson(),
+      auth: false,
+    );
+    final login = GuestLoginResponse.fromJson(_decodeObject(response));
+    _setCredentials(Credentials(accessToken: login.token, refreshToken: _refreshCookie(response)));
+    return login;
+  }
+
   /// Uses an API key from now on, in place of any token pair.
   void useApiKey(String apiKey) => _setCredentials(Credentials(apiKey: apiKey.trim()));
 
@@ -504,6 +519,46 @@ class GrimoireClient {
   /// Removes a player, or, for the user themselves, leaves the campaign.
   Future<void> removeCampaignMember(String campaignId, String userId) =>
       _send('DELETE', '/api/campaigns/${_seg(campaignId)}/members/${_seg(userId)}');
+
+  // Guests: code-only accounts a GM makes for one campaign. The server serves
+  // these to a signed-in session only, never to an API key.
+
+  /// A group campaign's guests, with their invite codes.
+  Future<List<GuestOut>> campaignGuests(String campaignId) async =>
+      _list(await _jsonAny('GET', '/api/campaigns/${_seg(campaignId)}/guests'), GuestOut.fromJson);
+
+  /// Makes a guest called [nickname] (the server says "Guest" for a blank one).
+  Future<GuestOut> createGuest(String campaignId, String nickname) async => GuestOut.fromJson(
+    await _json(
+      'POST',
+      '/api/campaigns/${_seg(campaignId)}/guests',
+      body: GuestCreate(nickname: nickname).toJson(),
+    ),
+  );
+
+  /// Gives a guest a new code. The old one stops working, and so does every
+  /// sign-in made with it.
+  Future<GuestOut> regenerateGuestCode(String campaignId, String memberId) async =>
+      GuestOut.fromJson(
+        await _json(
+          'POST',
+          '/api/campaigns/${_seg(campaignId)}/guests/${_seg(memberId)}/regenerate',
+        ),
+      );
+
+  /// Removes a guest, and with them their guest account and what they added,
+  /// unless an admin merged them into other campaigns.
+  Future<void> removeGuest(String campaignId, String memberId) =>
+      _send('DELETE', '/api/campaigns/${_seg(campaignId)}/guests/${_seg(memberId)}');
+
+  /// The invite message for a guest: their link and code, ready to send.
+  Future<GuestShareTemplateOut> guestShareTemplate(String campaignId, String memberId) async =>
+      GuestShareTemplateOut.fromJson(
+        await _json(
+          'GET',
+          '/api/campaigns/${_seg(campaignId)}/guests/${_seg(memberId)}/share-template',
+        ),
+      );
 
   /// The banner; [version] (the campaign's `updated_at`) keeps a replaced one fresh.
   Future<Uint8List> campaignBanner(String campaignId, {String? version}) =>

@@ -15,3 +15,11 @@ final currentUserProvider = FutureProvider<AuthMeResponse?>((ref) async {
   final client = ref.read(activeClientProvider);
   return client?.me();
 });
+
+/// Whether the open server is signed in to as a campaign's guest: saved with
+/// the sign-in, and confirmed by the role the server reports.
+final isGuestProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(activeSourceProvider.select((s) => s?.guest == true)) ||
+      ref.watch(currentUserProvider.select((u) => u.value?.role == guestRole)),
+);

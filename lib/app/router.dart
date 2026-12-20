@@ -27,6 +27,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final setup = path == '/welcome' || path == '/connect';
       if (sources.sources.isEmpty && !setup) return '/welcome';
       if (sources.sources.isNotEmpty && path == '/welcome') return '/library';
+      if (sources.active?.guest == true && guestBarred(path)) return '/campaigns';
       return null;
     },
     routes: [
@@ -85,6 +86,13 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
   ref.listen(sourcesProvider.select((s) => s.value?.sources.isEmpty), (_, _) => router.refresh());
+  ref.listen(sourcesProvider.select((s) => s.value?.active?.guest), (_, _) => router.refresh());
   ref.onDispose(router.dispose);
   return router;
 });
+
+/// Whether a guest is kept from [path]. A campaign's guest has no library,
+/// armory or search: only their campaigns, their characters, and the books
+/// their GM shares with them, which open in the reader.
+bool guestBarred(String path) =>
+    path == '/library' || path == '/armory' || path == '/search' || path.startsWith('/system/');

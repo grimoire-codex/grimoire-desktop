@@ -49,6 +49,7 @@ class _CampaignsViewState extends ConsumerState<CampaignsView> {
     final me = ref.watch(currentUserProvider).value;
     final text = Theme.of(context).textTheme;
     final canCreate = me?.campaignAccess != false;
+    final guest = ref.watch(isGuestProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -68,7 +69,9 @@ class _CampaignsViewState extends ConsumerState<CampaignsView> {
                 onSelected: (v) => setState(() => _archived = v),
               ),
               const SizedBox(width: 8),
-              if (canCreate)
+              if (guest)
+                const SizedBox.shrink()
+              else if (canCreate)
                 FilledButton.icon(
                   key: const Key('new-campaign'),
                   onPressed: () => _create(me),
@@ -104,7 +107,9 @@ class _CampaignsViewState extends ConsumerState<CampaignsView> {
                       Text('No campaigns yet', style: text.titleMedium),
                       const SizedBox(height: 6),
                       Text(
-                        'Start one with "New campaign", or wait for a GM to invite you.',
+                        guest
+                            ? 'Your GM may have removed you from their campaign.'
+                            : 'Start one with "New campaign", or wait for a GM to invite you.',
                         style: text.bodyMedium?.copyWith(color: GrimoireColors.textMuted),
                       ),
                     ],

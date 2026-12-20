@@ -2074,6 +2074,141 @@ class FilterOption {
   Map<String, Object?> toJson() => {'count': count, 'value': value};
 }
 
+class GuestCreate {
+  const GuestCreate({this.nickname = ''});
+
+  factory GuestCreate.fromJson(Map<String, Object?> json) =>
+      GuestCreate(nickname: readString(json['nickname']) ?? '');
+
+  final String nickname;
+
+  Map<String, Object?> toJson() => {'nickname': nickname};
+}
+
+class GuestLoginRequest {
+  const GuestLoginRequest({this.code = ''});
+
+  factory GuestLoginRequest.fromJson(Map<String, Object?> json) =>
+      GuestLoginRequest(code: readString(json['code']) ?? '');
+
+  final String code;
+
+  Map<String, Object?> toJson() => {'code': code};
+}
+
+/// Guest login adds where the guest was invited: a campaign's guest gets
+/// ``campaign_id``, a league's guest ``league_id`` (None once they are in no
+/// league, when they still reach their own armies).
+class GuestLoginResponse {
+  const GuestLoginResponse({
+    this.campaignId,
+    this.leagueId,
+    this.token = '',
+    this.user = const LoginUser(),
+  });
+
+  factory GuestLoginResponse.fromJson(Map<String, Object?> json) => GuestLoginResponse(
+    campaignId: readString(json['campaign_id']),
+    leagueId: readString(json['league_id']),
+    token: readString(json['token']) ?? '',
+    user: readObject(json['user'], LoginUser.fromJson) ?? const LoginUser(),
+  );
+
+  final String? campaignId;
+  final String? leagueId;
+  final String token;
+  final LoginUser user;
+
+  Map<String, Object?> toJson() => {
+    'campaign_id': campaignId,
+    'league_id': leagueId,
+    'token': token,
+    'user': user.toJson(),
+  };
+}
+
+/// One guest, as built by ``guests._serialize_guest``.
+class GuestOut {
+  const GuestOut({
+    this.characterName,
+    this.guestCode,
+    this.hasArt = false,
+    this.hasSheet = false,
+    this.hasToken = false,
+    this.id = '',
+    this.nickname,
+    this.status,
+    this.userId = '',
+  });
+
+  factory GuestOut.fromJson(Map<String, Object?> json) => GuestOut(
+    characterName: readString(json['character_name']),
+    guestCode: readString(json['guest_code']),
+    hasArt: readBool(json['has_art']) ?? false,
+    hasSheet: readBool(json['has_sheet']) ?? false,
+    hasToken: readBool(json['has_token']) ?? false,
+    id: readString(json['id']) ?? '',
+    nickname: readString(json['nickname']),
+    status: readString(json['status']),
+    userId: readString(json['user_id']) ?? '',
+  );
+
+  final String? characterName;
+  final String? guestCode;
+  final bool hasArt;
+  final bool hasSheet;
+  final bool hasToken;
+  final String id;
+  final String? nickname;
+  final String? status;
+  final String userId;
+
+  Map<String, Object?> toJson() => {
+    'character_name': characterName,
+    'guest_code': guestCode,
+    'has_art': hasArt,
+    'has_sheet': hasSheet,
+    'has_token': hasToken,
+    'id': id,
+    'nickname': nickname,
+    'status': status,
+    'user_id': userId,
+  };
+}
+
+/// Copy-paste share text and links for a guest invite code.
+class GuestShareTemplateOut {
+  const GuestShareTemplateOut({
+    this.code,
+    this.discordMessage = '',
+    this.link = '',
+    this.mailtoUrl = '',
+    this.message = '',
+  });
+
+  factory GuestShareTemplateOut.fromJson(Map<String, Object?> json) => GuestShareTemplateOut(
+    code: readString(json['code']),
+    discordMessage: readString(json['discord_message']) ?? '',
+    link: readString(json['link']) ?? '',
+    mailtoUrl: readString(json['mailto_url']) ?? '',
+    message: readString(json['message']) ?? '',
+  );
+
+  final String? code;
+  final String discordMessage;
+  final String link;
+  final String mailtoUrl;
+  final String message;
+
+  Map<String, Object?> toJson() => {
+    'code': code,
+    'discord_message': discordMessage,
+    'link': link,
+    'mailto_url': mailtoUrl,
+    'message': message,
+  };
+}
+
 /// Per-dependency status. `database` is always probed; `valkey` only appears
 /// when a Valkey/Redis cache is configured, so it is Optional.
 class HealthChecks {

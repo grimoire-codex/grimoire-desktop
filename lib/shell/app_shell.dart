@@ -24,7 +24,8 @@ class AppShell extends ConsumerWidget {
     final path = GoRouterState.of(context).uri.path;
     return CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.keyF, meta: true): () => context.go('/search'),
+        if (source?.guest != true)
+          const SingleActivator(LogicalKeyboardKey.keyF, meta: true): () => context.go('/search'),
       },
       child: Focus(
         autofocus: true,
@@ -56,6 +57,8 @@ class _Sidebar extends ConsumerWidget {
     final source = ref.watch(activeSourceProvider);
     final text = Theme.of(context).textTheme;
     final inLibrary = path == '/library' || path.startsWith('/system/');
+    // A campaign's guest has only their campaigns and characters.
+    final guest = source?.guest == true;
     return ColoredBox(
       color: GrimoireColors.sidebar,
       child: Padding(
@@ -65,18 +68,20 @@ class _Sidebar extends ConsumerWidget {
           children: [
             const LibrarySwitcher(),
             const SizedBox(height: 16),
-            _NavItem(
-              icon: Icons.auto_stories_outlined,
-              label: 'Library',
-              selected: inLibrary,
-              onTap: () => context.go('/library'),
-            ),
-            _NavItem(
-              icon: Icons.shield_outlined,
-              label: 'Armory',
-              selected: path == '/armory',
-              onTap: () => context.go('/armory'),
-            ),
+            if (!guest) ...[
+              _NavItem(
+                icon: Icons.auto_stories_outlined,
+                label: 'Library',
+                selected: inLibrary,
+                onTap: () => context.go('/library'),
+              ),
+              _NavItem(
+                icon: Icons.shield_outlined,
+                label: 'Armory',
+                selected: path == '/armory',
+                onTap: () => context.go('/armory'),
+              ),
+            ],
             if (source?.kind == SourceKind.remote)
               _NavItem(
                 icon: Icons.history_edu,
@@ -91,12 +96,13 @@ class _Sidebar extends ConsumerWidget {
                 selected: path.startsWith('/characters'),
                 onTap: () => context.go('/characters'),
               ),
-            _NavItem(
-              icon: Icons.search,
-              label: 'Search',
-              selected: path == '/search',
-              onTap: () => context.go('/search'),
-            ),
+            if (!guest)
+              _NavItem(
+                icon: Icons.search,
+                label: 'Search',
+                selected: path == '/search',
+                onTap: () => context.go('/search'),
+              ),
             const Spacer(),
             if (source != null && source.kind == SourceKind.local)
               const LocalStatus()
@@ -105,7 +111,9 @@ class _Sidebar extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(10, 0, 10, 4),
                   child: Text(
-                    'Signed in as ${source.username}',
+                    guest
+                        ? 'Signed in as ${source.username} (guest)'
+                        : 'Signed in as ${source.username}',
                     overflow: TextOverflow.ellipsis,
                     style: text.bodySmall?.copyWith(color: GrimoireColors.textMuted),
                   ),

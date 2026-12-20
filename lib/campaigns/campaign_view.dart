@@ -204,7 +204,11 @@ class _HeaderState extends ConsumerState<_Header> {
     if (me == null) return;
     if (!await _confirm(
       'Leave "${_c.name}"?',
-      'You lose access to its resources, notes and schedule. The GM can invite you back.',
+      widget.rights.isGuest
+          ? "You're here as a guest, so leaving deletes your guest account, with your "
+                'character and notes here, unless you are in other campaigns too. Your GM '
+                'can make you a new invite.'
+          : 'You lose access to its resources, notes and schedule. The GM can invite you back.',
       'Leave',
       danger: true,
     )) {

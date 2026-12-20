@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grimoire_client/grimoire_client.dart';
 
 import '../app/theme.dart';
+import '../connect/guest_code_form.dart';
 import '../connect/sign_in_form.dart';
 import '../sources/client_providers.dart';
 import '../sources/source.dart';
@@ -23,6 +24,9 @@ class SignInAgain extends ConsumerStatefulWidget {
 
 class _SignInAgainState extends ConsumerState<SignInAgain> {
   late final Future<AuthConfigResponse?> _config = _loadConfig();
+
+  /// A guest signs in again with a code, unless they switch to an account.
+  late bool _asGuest = widget.source.guest;
 
   Future<AuthConfigResponse?> _loadConfig() async {
     try {
@@ -55,19 +59,44 @@ class _SignInAgainState extends ConsumerState<SignInAgain> {
                 const SizedBox(height: 24),
                 if (snapshot.connectionState != ConnectionState.done)
                   const Center(child: CircularProgressIndicator())
-                else
-                  SignInForm(
-                    client: client,
-                    config: snapshot.data,
-                    initialUsername: widget.source.username,
-                    onSignedIn: (username) => ref
-                        .read(sourcesProvider.notifier)
-                        .updateCredentials(
-                          widget.source.id,
-                          client.credentials,
-                          username: username,
-                        ),
-                  ),
+                else ...[
+                  if (_asGuest)
+                    GuestCodeForm(
+                      client: client,
+                      onSignedIn: (guest) => ref
+                          .read(sourcesProvider.notifier)
+                          .updateCredentials(
+                            widget.source.id,
+                            client.credentials,
+                            username: guest.name,
+                            guest: true,
+                          ),
+                    )
+                  else
+                    SignInForm(
+                      client: client,
+                      config: snapshot.data,
+                      initialUsername: widget.source.guest ? null : widget.source.username,
+                      onSignedIn: (username) => ref
+                          .read(sourcesProvider.notifier)
+                          .updateCredentials(
+                            widget.source.id,
+                            client.credentials,
+                            username: username,
+                            guest: false,
+                          ),
+                    ),
+                  if (widget.source.guest || (snapshot.data?.guestAccessEnabled ?? false)) ...[
+                    const SizedBox(height: 8),
+                    TextButton(
+                      key: const Key('switch-guest'),
+                      onPressed: () => setState(() => _asGuest = !_asGuest),
+                      child: Text(
+                        _asGuest ? 'Sign in with an account instead' : 'Have an invite code?',
+                      ),
+                    ),
+                  ],
+                ],
               ],
             ),
           ),

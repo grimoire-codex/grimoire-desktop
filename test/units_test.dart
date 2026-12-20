@@ -109,6 +109,45 @@ void main() {
       expect(container.read(sourcesProvider).value!.active!.isSignedIn, isFalse);
     });
 
+    test('a guest sign-in is kept with the list, and an account sign-in ends it', () async {
+      await container.read(sourcesProvider.future);
+      final controller = container.read(sourcesProvider.notifier);
+      await controller.updateCredentials(
+        'a',
+        const Credentials(accessToken: 'g'),
+        username: 'Robin',
+        guest: true,
+      );
+      expect(store.sources.single.guest, isTrue);
+      expect(store.sources.single.username, 'Robin');
+      // The same credentials and who: nothing to save.
+      final before = store.sources;
+      await controller.updateCredentials('a', const Credentials(accessToken: 'g'), guest: true);
+      expect(identical(store.sources, before), isTrue);
+      await controller.updateCredentials(
+        'a',
+        const Credentials(accessToken: 'p'),
+        username: 'gm',
+        guest: false,
+      );
+      expect(store.sources.single.guest, isFalse);
+    });
+
+    test('the guest flag survives a round trip and is left out for accounts', () {
+      final guest = Source(
+        id: 'g',
+        name: 'n',
+        kind: SourceKind.remote,
+        baseUrl: Uri.parse('https://x.example'),
+        guest: true,
+      );
+      expect(Source.fromJson(guest.toJson())!.guest, isTrue);
+      final account = guest.copyWith(guest: false);
+      expect(account.toJson().containsKey('guest'), isFalse);
+      expect(Source.fromJson(account.toJson())!.guest, isFalse);
+      expect(account.copyWith(name: 'm').guest, isFalse);
+    });
+
     test('the first saved library opens when none was marked open', () async {
       store.activeId = null;
       final state = await container.read(sourcesProvider.future);

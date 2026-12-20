@@ -7,6 +7,7 @@ import '../sources/client_providers.dart';
 import '../widgets/async_body.dart';
 import '../widgets/pick_image.dart';
 import 'campaign_format.dart';
+import 'campaign_guests.dart';
 import 'campaign_providers.dart';
 import 'campaigns_view.dart' show CampaignBadge;
 
@@ -29,8 +30,11 @@ class CampaignMembers extends ConsumerWidget {
     return CampaignSection(
       title: 'Members',
       icon: Icons.group_outlined,
-      action: rights.canAddPeople
-          ? OutlinedButton.icon(
+      action: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (rights.canAddPeople) ...[
+            OutlinedButton.icon(
               key: const Key('invite-players'),
               onPressed: () => showDialog<void>(
                 context: context,
@@ -38,8 +42,12 @@ class CampaignMembers extends ConsumerWidget {
               ),
               icon: const Icon(Icons.person_add_alt, size: 16),
               label: const Text('Invite'),
-            )
-          : null,
+            ),
+            const SizedBox(width: 8),
+          ],
+          GuestsButton(rights: rights),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -166,8 +174,11 @@ class _MemberRowState extends ConsumerState<_MemberRow> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Remove ${memberName(_m)} from this campaign?'),
-        content: const Text(
-          'Their characters leave the campaign with them. You can invite them back.',
+        content: Text(
+          _m.isGuest == true
+              ? 'Their guest account goes, with their character and session notes, unless an '
+                    'admin merged them into other campaigns. You can make them a new invite.'
+              : 'Their characters leave the campaign with them. You can invite them back.',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),

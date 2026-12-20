@@ -115,6 +115,12 @@ class FakeGrimoire {
   /// `/api/settings/ui` overrides: hidden sections, uploads turned off.
   final uiSettings = <String, Object?>{};
 
+  /// Whether guests may sign in and be made (`guest_access_enabled`).
+  bool guestAccess = false;
+
+  /// A league guest's invite code, which signs in to the wargaming side.
+  String? leagueGuestCode;
+
   /// Files uploaded to campaigns by file id: name and bytes.
   final files = <String, (String, List<int>)>{};
 
@@ -722,6 +728,8 @@ class FakeGrimoire {
           b['status']! as String;
       return json({'session_date': date, 'status': b['status'], 'is_cancelled': false});
     }
+    final guestReply = _guests(r, c, rest);
+    if (guestReply != null) return guestReply;
     final member = RegExp(r'^members/([^/]+)(/art)?$').firstMatch(rest);
     if (member != null) {
       final key = member.group(1);
@@ -759,6 +767,67 @@ class FakeGrimoire {
       });
     }
     return json({'detail': 'Not found'}, 404);
+  }
+
+  /// A campaign's guests, as the server keeps them: members with a code.
+  http.Response? _guests(http.Request r, Map<String, Object?> c, String rest) {
+    final match = RegExp(r'^guests(?:/([^/]+)(?:/(regenerate|share-template))?)?$')
+        .firstMatch(rest);
+    if (match == null) return null;
+    // Invite codes are logins: the server keeps them from API keys.
+    if (r.headers.containsKey('X-API-Key')) {
+      return json({'detail': 'API keys cannot be used here'}, 403);
+    }
+    final members = (c['members'] as List).cast<Map<String, Object?>>();
+    Map<String, Object?> out(Map<String, Object?> m) => {
+      'id': m['id'],
+      'user_id': m['user_id'],
+      'nickname': m['display_name'],
+      'guest_code': m['guest_code'],
+      'status': 'accepted',
+      'character_name': m['character_name'],
+      'has_art': false,
+      'has_sheet': false,
+      'has_token': false,
+    };
+    final id = match.group(1);
+    if (id == null) {
+      if (r.method == 'POST') {
+        if (!guestAccess) return json({'detail': 'Guest access is disabled on this server'}, 403);
+        final nickname = '${(jsonDecode(r.body) as Map)['nickname'] ?? ''}'.trim();
+        final n = members.length + 1;
+        final row = {
+          ...player('guest$n', guest: true),
+          'display_name': nickname.isEmpty ? 'Guest' : nickname,
+          'guest_code': 'CODE${n.toString().padLeft(6, '0')}',
+        };
+        members.add(row);
+        return json(out(row), 201);
+      }
+      return json([
+        for (final m in members)
+          if (m['is_guest'] == true) out(m),
+      ]);
+    }
+    final row = members.where((m) => m['id'] == id && m['is_guest'] == true).firstOrNull;
+    if (row == null) return json({'detail': 'Guest not found'}, 404);
+    switch (match.group(2)) {
+      case 'regenerate':
+        row['guest_code'] = 'NEW${row['guest_code']}'.substring(0, 10);
+        return json(out(row));
+      case 'share-template':
+        final link = 'https://grimoire.example/guest?code=${row['guest_code']}';
+        final message = 'Hi ${row['display_name']}, open $link';
+        return json({
+          'code': row['guest_code'],
+          'link': link,
+          'message': message,
+          'mailto_url': 'mailto:?subject=Invite&body=${Uri.encodeComponent(message)}',
+          'discord_message': message,
+        });
+    }
+    members.remove(row);
+    return http.Response('', 204);
   }
 
   /// Links [item] (ResourceAdd JSON) to campaign [campaignId], as the server
@@ -816,7 +885,7 @@ class FakeGrimoire {
       case '/api/auth/config':
         return json({
           'password_auth_enabled': passwordAuth,
-          'guest_access_enabled': false,
+          'guest_access_enabled': guestAccess,
           'custom_login_message_enabled': false,
           'custom_login_message': '',
           'oidc_enabled': !passwordAuth,
@@ -834,6 +903,53 @@ class FakeGrimoire {
             'set-cookie': 'grimoire_refresh=refresh-1; Path=/api/auth; HttpOnly',
           },
         );
+      case '/api/auth/guest-login':
+        if (!guestAccess) return json({'detail': 'Guest access is disabled'}, 403);
+        final code = (jsonDecode(r.body) as Map)['code'];
+        if (code == 'TOOMANY000') return json({'detail': 'Too Many Requests'}, 429);
+        if (code == leagueGuestCode && code != null) {
+          validTokens.add('league-token');
+          return http.Response(
+            jsonEncode({
+              'token': 'league-token',
+              'user': {
+                'id': 'lg1',
+                'username': 'guest_lg',
+                'role': 'guest',
+                'guest_scope': 'wargame',
+              },
+              'league_id': 'l1',
+            }),
+            200,
+            headers: {
+              'content-type': 'application/json',
+              'set-cookie': 'grimoire_refresh=league-refresh; Path=/api/auth; HttpOnly',
+            },
+          );
+        }
+        for (final c in campaigns) {
+          for (final m in (c['members'] as List).cast<Map<String, Object?>>()) {
+            if (m['is_guest'] != true || m['guest_code'] != code) continue;
+            me = {
+              'id': m['user_id'],
+              'username': m['username'],
+              'display_name': m['display_name'],
+              'role': 'guest',
+              'campaign_access': true,
+              'guest_scope': 'ttrpg',
+            };
+            validTokens.add('guest-token');
+            return http.Response(
+              jsonEncode({'token': 'guest-token', 'user': me, 'campaign_id': c['id']}),
+              200,
+              headers: {
+                'content-type': 'application/json',
+                'set-cookie': 'grimoire_refresh=guest-refresh; Path=/api/auth; HttpOnly',
+              },
+            );
+          }
+        }
+        return json({'detail': 'Invalid invite code'}, 401);
       case '/api/auth/setup':
         initialized = true;
         final body = jsonDecode(r.body) as Map<String, Object?>;
@@ -857,6 +973,7 @@ class FakeGrimoire {
         'hide_maps': false,
         'hide_tokens': false,
         'hide_audio': false,
+        'guest_access_enabled': guestAccess,
         ...uiSettings,
       });
     }

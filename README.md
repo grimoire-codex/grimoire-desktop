@@ -41,7 +41,7 @@ Local libraries:
   Mac), and full-text search with highlighted matches.
 - Local libraries cover the library itself: browsing, reading and search. Campaigns,
   characters, add-ons and admin are server features, and anything shared with other
-  people (invites, availability, calendar feeds) will stay one.
+  people (invites, guests, availability, calendar feeds) will stay one.
 
 Single sign-on isn't supported yet, because it needs a redirect back into the app. A
 server that offers only SSO is signed in to with an API key.
@@ -86,8 +86,10 @@ server that offers only SSO is signed in to with an API key.
      picker that browses by folder, searches and adds by tag, with a new campaign's core
      books ticked; uploaded files; the GM's categories and group order; who sees each one;
      books open in the reader, pictures in a viewer, documents and sound in the Mac's own
-     apps), and a banner taken from a picture already in Grimoire. Still to come: guests,
-     uploaded character sheets and tokens, and the notes wiki.
+     apps), a banner taken from a picture already in Grimoire, and guests (the GM makes
+     invite codes and sends them by copy or email; a guest joins with the code or the whole
+     invite link and sees only their campaigns and characters). Still to come: uploaded
+     character sheets and tokens, and the notes wiki.
    - Maps/tokens/audio, admin and settings, the GM screen, wargames (armies
      and leagues), library extras (compendium, metadata, bulk edits, favorites, tags,
      share links, duplicates), and the editors (VTT map editor, token creator).

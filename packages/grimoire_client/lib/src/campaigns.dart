@@ -66,7 +66,7 @@ class CampaignRights {
   final CampaignOut campaign;
   final String? userId;
 
-  /// The user's server role: admin, gm or player.
+  /// The user's server role: admin, gm, player or guest.
   final String? role;
 
   /// False when an admin has turned the user's campaign access off.
@@ -83,6 +83,16 @@ class CampaignRights {
 
   /// Inviting needs the owner to be a GM or an admin as well.
   bool get canAddPeople => canManage && isGroup && (role == 'gm' || role == 'admin');
+
+  /// Seeing, sharing, re-coding and removing a group campaign's guests: the
+  /// owner's, whatever their role now. Shown only while the server allows guests.
+  bool get canManageGuests => canManage && isGroup;
+
+  /// Making new guests needs what inviting does.
+  bool get canAddGuests => canAddPeople;
+
+  /// A guest takes part in their campaign but never creates one.
+  bool get isGuest => role == 'guest';
 
   /// Archiving stays open while archived: it is the only way back out.
   bool get canArchive => isOwner && !selfDisabled && campaign.ownerHasCampaignAccess;

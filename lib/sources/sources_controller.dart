@@ -78,18 +78,25 @@ class SourcesController extends AsyncNotifier<SourcesState> {
     await _save(SourcesState(rest, active));
   }
 
-  /// Records new credentials for a source: after sign-in, a token refresh or sign-out.
-  Future<void> updateCredentials(String id, Credentials credentials, {String? username}) async {
+  /// Records new credentials for a source: after sign-in, a token refresh or
+  /// sign-out. A sign-in also says who signed in, and whether as a guest.
+  Future<void> updateCredentials(
+    String id,
+    Credentials credentials, {
+    String? username,
+    bool? guest,
+  }) async {
     final source = state.value?.byId(id);
     if (source == null) return;
-    if (source.credentials == credentials && (username == null || username == source.username)) {
-      return;
-    }
+    final listChanged =
+        (username != null && username != source.username) ||
+        (guest != null && guest != source.guest);
+    if (source.credentials == credentials && !listChanged) return;
     state = AsyncData(
-      _replace(id, (s) => s.copyWith(credentials: credentials, username: username)),
+      _replace(id, (s) => s.copyWith(credentials: credentials, username: username, guest: guest)),
     );
     await _store.saveCredentials(id, credentials);
-    if (username != null) await _store.saveList(_current.sources, _current.activeId);
+    if (listChanged) await _store.saveList(_current.sources, _current.activeId);
   }
 
   SourcesState _replace(String id, Source Function(Source) change) => SourcesState([

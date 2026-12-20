@@ -37,7 +37,9 @@ class WelcomeView extends ConsumerWidget {
                       child: _Choice(
                         icon: Icons.dns_outlined,
                         title: 'Connect to a server',
-                        body: 'Use a Grimoire server you, a friend or your GM already runs.',
+                        body:
+                            'Use a Grimoire server you, a friend or your GM already runs. '
+                            'Got an invite from your GM? Paste the link there.',
                         onTap: () => context.go('/connect'),
                       ),
                     ),

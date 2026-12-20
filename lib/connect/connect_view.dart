@@ -9,6 +9,7 @@ import '../sources/source.dart';
 import '../sources/sources_controller.dart';
 import '../widgets/async_body.dart';
 import 'create_admin_form.dart';
+import 'guest_code_form.dart';
 import 'sign_in_form.dart';
 
 /// What a server said about itself before we sign in.
@@ -34,6 +35,12 @@ class _ConnectViewState extends ConsumerState<ConnectView> {
   bool _busy = false;
   String? _error;
 
+  /// Joining with an invite code rather than an account.
+  bool _asGuest = false;
+
+  /// The code from a pasted invite link, to fill the code form in.
+  String? _inviteCode;
+
   @override
   void dispose() {
     _address.dispose();
@@ -43,9 +50,10 @@ class _ConnectViewState extends ConsumerState<ConnectView> {
 
   Future<void> _find() async {
     final input = _address.text;
+    final invite = isGuestInviteLink(input) ? parseGuestInvite(input) : null;
     final Uri url;
     try {
-      url = normalizeServerUrl(input);
+      url = invite?.server ?? normalizeServerUrl(input);
     } on FormatException catch (e) {
       setState(() => _error = e.message);
       return;
@@ -66,7 +74,11 @@ class _ConnectViewState extends ConsumerState<ConnectView> {
           () => _error = "Couldn't reach a Grimoire server at ${url.host}. Check the address.",
         );
       } else {
-        setState(() => _probe = probe);
+        setState(() {
+          _probe = probe;
+          _inviteCode = invite?.code;
+          _asGuest = invite != null;
+        });
       }
     } on GrimoireException catch (e) {
       if (mounted) setState(() => _error = describeError(e));
@@ -112,10 +124,33 @@ class _ConnectViewState extends ConsumerState<ConnectView> {
     if (mounted) context.go('/library');
   }
 
+  /// Saves the server signed in as a guest, and opens the campaign they joined.
+  Future<void> _saveGuest(GuestSignIn guest) async {
+    final probe = _probe!;
+    final url = probe.client.baseUrl;
+    final source = Source(
+      id: SourcesController.newId(),
+      name: url.host,
+      kind: SourceKind.remote,
+      baseUrl: url,
+      credentials: probe.client.credentials,
+      username: guest.name,
+      guest: true,
+    );
+    await ref.read(sourcesProvider.notifier).add(source);
+    if (!mounted) return;
+    final campaign = guest.campaignId;
+    context.go(campaign == null ? '/campaigns' : '/campaigns/${Uri.encodeComponent(campaign)}');
+  }
+
   void _back() {
     if (_probe != null) {
       _probe!.client.close();
-      setState(() => _probe = null);
+      setState(() {
+        _probe = null;
+        _asGuest = false;
+        _inviteCode = null;
+      });
     } else if (ref.read(sourcesProvider).value?.sources.isNotEmpty ?? false) {
       context.go('/library');
     } else {
@@ -166,13 +201,40 @@ class _ConnectViewState extends ConsumerState<ConnectView> {
                     onSignedIn: _save,
                   )
                 else
-                  SignInForm(client: probe.client, config: probe.config, onSignedIn: _save),
+                  ..._signInStep(text, probe),
               ],
             ),
           ),
         ),
       ),
     );
+  }
+
+  List<Widget> _signInStep(TextTheme text, _Probe probe) {
+    // An older server that couldn't say gets the benefit of the doubt.
+    final guestsAllowed = probe.config?.guestAccessEnabled ?? true;
+    return [
+      if (_asGuest && !guestsAllowed) ...[
+        Text(
+          "This server has guest access turned off, so an invite code can't be used here. "
+          'Ask your GM, or sign in with an account.',
+          style: text.bodySmall?.copyWith(color: GrimoireColors.danger),
+        ),
+        const SizedBox(height: 16),
+      ],
+      if (_asGuest && guestsAllowed)
+        GuestCodeForm(client: probe.client, initialCode: _inviteCode, onSignedIn: _saveGuest)
+      else
+        SignInForm(client: probe.client, config: probe.config, onSignedIn: _save),
+      if (guestsAllowed) ...[
+        const SizedBox(height: 8),
+        TextButton(
+          key: const Key('switch-guest'),
+          onPressed: () => setState(() => _asGuest = !_asGuest),
+          child: Text(_asGuest ? 'Sign in with an account instead' : 'Have an invite code?'),
+        ),
+      ],
+    ];
   }
 
   List<Widget> _addressStep(TextTheme text) => [
@@ -183,7 +245,7 @@ class _ConnectViewState extends ConsumerState<ConnectView> {
       enabled: !_busy,
       keyboardType: TextInputType.url,
       decoration: const InputDecoration(
-        labelText: 'Server address',
+        labelText: 'Server address or invite link',
         hintText: 'grimoire.example.com or 192.168.1.20:9481',
       ),
       onSubmitted: (_) => _find(),

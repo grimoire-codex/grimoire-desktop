@@ -119,9 +119,13 @@ class _SourceCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
+    final who = source.username == null ? '' : ' as ${source.username}';
+    final signedIn = source.isSignedIn
+        ? 'Signed in$who${source.guest ? ' (guest)' : ''}'
+        : 'Signed out';
     final where = source.kind == SourceKind.local
         ? displayFolder(source)
-        : '${source.baseUrl} · ${source.isSignedIn ? 'Signed in${source.username == null ? '' : ' as ${source.username}'}' : 'Signed out'}';
+        : '${source.baseUrl} · $signedIn';
     return Card(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(8),
