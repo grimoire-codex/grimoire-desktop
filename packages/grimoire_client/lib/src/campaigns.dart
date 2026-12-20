@@ -124,13 +124,18 @@ class CampaignRights {
   bool canRename(CampaignMemberOut member) =>
       member.isOwner != true && (canManage || member.userId == userId) && !campaign.locked;
 
-  /// Whether the user may change [member]'s art: their own, or the GM's players'.
-  /// The owner row has no membership to hold art.
-  bool canEditArt(CampaignMemberOut member) =>
+  /// Whether the user may change [member]'s art, token and sheet: their own,
+  /// or, for the GM, their players'. The owner row has no membership to hold
+  /// them. Locked covers archived too.
+  bool canEditMedia(CampaignMemberOut member) =>
       member.id != null &&
       member.isOwner != true &&
       (member.userId == userId || canManage) &&
       !campaign.locked;
+
+  /// A personal campaign's owner keeps their token on the campaign, and only
+  /// they set it. A group campaign's GM has no token there, as on the web.
+  bool get canEditOwnerToken => isOwner && !isGroup && !campaign.locked && !selfDisabled;
 
   bool canRemove(CampaignMemberOut member) =>
       canManage && member.userId != userId && member.isOwner != true;

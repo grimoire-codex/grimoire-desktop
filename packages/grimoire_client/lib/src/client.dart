@@ -502,17 +502,23 @@ class GrimoireClient {
 
   /// Answers an invitation ([status] `accepted` or `declined`, the invitee's
   /// own call; declining after joining is leaving), or sets a member's
-  /// character name.
+  /// character name or sheet link. A link replaces an uploaded sheet; an
+  /// empty one clears the link.
   Future<MemberStatusOut> updateCampaignMember(
     String campaignId,
     String userId, {
     String? status,
     String? characterName,
+    String? characterSheetUrl,
   }) async => MemberStatusOut.fromJson(
     await _json(
       'PATCH',
       '/api/campaigns/${_seg(campaignId)}/members/${_seg(userId)}',
-      body: {'status': ?status, 'character_name': ?characterName},
+      body: {
+        'status': ?status,
+        'character_name': ?characterName,
+        'character_sheet_url': ?characterSheetUrl,
+      },
     ),
   );
 
@@ -603,6 +609,91 @@ class GrimoireClient {
 
   Future<void> deleteCampaignMemberArt(String campaignId, String memberId) =>
       _send('DELETE', '/api/campaigns/${_seg(campaignId)}/members/${_seg(memberId)}/art');
+
+  // Tokens: a character's VTT picture, apart from their art. A player's is on
+  // their membership; a personal campaign's owner keeps theirs on the campaign.
+  // A plain upload replaces a token made in the token editor, which can then
+  // no longer be reopened there.
+
+  Future<Uint8List> campaignMemberToken(String campaignId, String memberId, {String? version}) =>
+      _bytes(
+        '/api/campaigns/${_seg(campaignId)}/members/${_seg(memberId)}/token',
+        query: {'v': version},
+      );
+
+  Future<MemberTokenUploadOut> uploadCampaignMemberToken(
+    String campaignId,
+    String memberId,
+    Upload image,
+  ) async => MemberTokenUploadOut.fromJson(
+    await _json(
+      'POST',
+      '/api/campaigns/${_seg(campaignId)}/members/${_seg(memberId)}/token',
+      body: image,
+    ),
+  );
+
+  Future<void> deleteCampaignMemberToken(String campaignId, String memberId) =>
+      _send('DELETE', '/api/campaigns/${_seg(campaignId)}/members/${_seg(memberId)}/token');
+
+  Future<Uint8List> campaignOwnerToken(String campaignId, {String? version}) =>
+      _bytes('/api/campaigns/${_seg(campaignId)}/owner/token', query: {'v': version});
+
+  Future<OwnerTokenUploadOut> uploadCampaignOwnerToken(String campaignId, Upload image) async =>
+      OwnerTokenUploadOut.fromJson(
+        await _json('POST', '/api/campaigns/${_seg(campaignId)}/owner/token', body: image),
+      );
+
+  Future<void> deleteCampaignOwnerToken(String campaignId) =>
+      _send('DELETE', '/api/campaigns/${_seg(campaignId)}/owner/token');
+
+  // Character sheets: a member's PDF or picture, kept with their membership.
+
+  /// A member's uploaded sheet, named as it was uploaded.
+  Future<Download> campaignMemberSheet(String campaignId, String memberId) async => Download._of(
+    await _send(
+      'GET',
+      '/api/campaigns/${_seg(campaignId)}/members/${_seg(memberId)}/sheet',
+      accept: '*/*',
+    ),
+  );
+
+  /// Uploads a sheet ([sheet] a PDF or a picture), replacing the one there,
+  /// or the link.
+  Future<MemberSheetOut> uploadCampaignMemberSheet(
+    String campaignId,
+    String memberId,
+    Upload sheet,
+  ) async => MemberSheetOut.fromJson(
+    await _json(
+      'POST',
+      '/api/campaigns/${_seg(campaignId)}/members/${_seg(memberId)}/sheet',
+      body: sheet,
+    ),
+  );
+
+  Future<void> deleteCampaignMemberSheet(String campaignId, String memberId) =>
+      _send('DELETE', '/api/campaigns/${_seg(campaignId)}/members/${_seg(memberId)}/sheet');
+
+  /// The blank sheets a member can start from: the library's character
+  /// sheets for the campaign's system, and the campaign's own PDFs.
+  Future<SheetSourcesOut> sheetSources(String campaignId) async => SheetSourcesOut.fromJson(
+    await _json('GET', '/api/campaigns/${_seg(campaignId)}/sheet-sources'),
+  );
+
+  /// Copies a blank sheet ([sourceType] `book` or `file`) into a member's slot.
+  Future<MemberSheetOut> copyBlankSheet(
+    String campaignId,
+    String memberId, {
+    required String sourceType,
+    required String sourceId,
+  }) async => MemberSheetOut.fromJson(
+    await _json(
+      'POST',
+      '/api/campaigns/${_seg(campaignId)}/members/${_seg(memberId)}/sheet/duplicate',
+      body: {'source_type': sourceType, 'source_id': sourceId},
+    ),
+  );
 
   /// Sets the banner from an image the server already holds: a library map,
   /// token, book cover or audio artwork, or one of the campaign's own uploads

@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:grimoire_client/grimoire_client.dart';
 import 'package:grimoire_desktop/app/app.dart';
 import 'package:grimoire_desktop/campaigns/campaign_resources.dart';
+import 'package:grimoire_desktop/campaigns/member_sheet.dart';
+import 'package:grimoire_desktop/campaigns/sheet_form.dart';
 import 'package:grimoire_desktop/campaigns/time_zone.dart';
 import 'package:grimoire_desktop/characters/import/import_dialog.dart';
 import 'package:grimoire_desktop/local/local_providers.dart';
@@ -123,6 +125,14 @@ class FakeGrimoire {
 
   /// Files uploaded to campaigns by file id: name and bytes.
   final files = <String, (String, List<int>)>{};
+
+  /// Members' sheets and tokens by membership id (the owner's token under
+  /// `owner-<campaign id>`), with the content type each was uploaded as.
+  final memberSheets = <String, (String name, String type, List<int> bytes)>{};
+  final tokens = <String, List<int>>{};
+
+  /// What `/sheet-sources` offers (SheetSourcesOut JSON).
+  Map<String, Object?> sheetSources = {'books': <Object?>[], 'files': <Object?>[]};
 
   /// Calendar subscriptions: whether BASE_URL is set, and the user's feed token.
   bool calendarBaseUrl = true;
@@ -730,6 +740,8 @@ class FakeGrimoire {
     }
     final guestReply = _guests(r, c, rest);
     if (guestReply != null) return guestReply;
+    final mediaReply = _memberMedia(r, c, rest);
+    if (mediaReply != null) return mediaReply;
     final member = RegExp(r'^members/([^/]+)(/art)?$').firstMatch(rest);
     if (member != null) {
       final key = member.group(1);
@@ -760,6 +772,16 @@ class FakeGrimoire {
         c.remove('invitation_status');
       }
       if (b['character_name'] != null) row['character_name'] = b['character_name'];
+      if (b['character_sheet_url'] != null) {
+        final url = '${b['character_sheet_url']}'.trim();
+        row['character_sheet_url'] = url.isEmpty ? null : url;
+        if (url.isNotEmpty) {
+          memberSheets.remove(row['id']);
+          row
+            ..['has_sheet'] = false
+            ..['character_sheet_filename'] = null;
+        }
+      }
       return json({
         'user_id': key,
         'status': row['status'],
@@ -767,6 +789,108 @@ class FakeGrimoire {
       });
     }
     return json({'detail': 'Not found'}, 404);
+  }
+
+  /// Members' tokens and sheets, the owner's token, and blank sheets.
+  http.Response? _memberMedia(http.Request r, Map<String, Object?> c, String rest) {
+    if (rest == 'sheet-sources') return json(sheetSources);
+    final members = (c['members'] as List).cast<Map<String, Object?>>();
+    final owner = members.firstWhere((m) => m['is_owner'] == true);
+    if (rest == 'owner/token') {
+      final key = 'owner-${c['id']}';
+      return _token(r, key, owner, {'owner_token_path': '$key.png'});
+    }
+    final match = RegExp(r'^members/([^/]+)/(token|sheet|sheet/duplicate)$').firstMatch(rest);
+    if (match == null) return null;
+    final id = match.group(1)!;
+    final row = members.where((m) => m['id'] == id).firstOrNull;
+    if (row == null) return json({'detail': 'Member not found'}, 404);
+    switch (match.group(2)) {
+      case 'token':
+        return _token(r, id, row, {'character_token_path': '$id.png'});
+      case 'sheet/duplicate':
+        final b = jsonDecode(r.body) as Map<String, Object?>;
+        final all = [...(sheetSources['books']! as List), ...(sheetSources['files']! as List)];
+        final source = all.cast<Map<String, Object?>>().where((x) => x['id'] == b['source_id']);
+        if (source.isEmpty) return json({'detail': 'Book not found'}, 404);
+        final name = '${source.first['name']}.pdf';
+        memberSheets[id] = (name, 'application/pdf', '%PDF-blank'.codeUnits);
+        row
+          ..['has_sheet'] = true
+          ..['character_sheet_filename'] = name
+          ..['character_sheet_url'] = null;
+        return json({'character_sheet_path': '$id.pdf', 'character_sheet_filename': name});
+    }
+    if (r.method == 'GET') {
+      final sheet = memberSheets[id];
+      if (sheet == null) return json({'detail': 'No sheet'}, 404);
+      return http.Response.bytes(
+        sheet.$3,
+        200,
+        headers: {
+          'content-type': sheet.$2,
+          'content-disposition': "attachment; filename*=utf-8''${Uri.encodeComponent(sheet.$1)}",
+        },
+      );
+    }
+    if (r.method == 'DELETE') {
+      memberSheets.remove(id);
+      row
+        ..['has_sheet'] = false
+        ..['character_sheet_filename'] = null;
+      return http.Response('', 204);
+    }
+    final upload = _upload(r);
+    const allowed = {'application/pdf', 'image/png', 'image/jpeg', 'image/webp', 'image/gif'};
+    if (!allowed.contains(upload.$2)) {
+      return json({'detail': 'Unsupported file type: ${upload.$2}'}, 400);
+    }
+    memberSheets[id] = upload;
+    row
+      ..['has_sheet'] = true
+      ..['character_sheet_filename'] = upload.$1
+      ..['character_sheet_url'] = null;
+    return json({'character_sheet_path': '$id.pdf', 'character_sheet_filename': upload.$1});
+  }
+
+  http.Response _token(
+    http.Request r,
+    String key,
+    Map<String, Object?> row,
+    Map<String, Object?> made,
+  ) {
+    if (r.method == 'GET') {
+      final token = tokens[key];
+      if (token == null) return json({'detail': 'No token'}, 404);
+      return http.Response.bytes(token, 200, headers: {'content-type': 'image/png'});
+    }
+    if (r.method == 'DELETE') {
+      tokens.remove(key);
+      row
+        ..['has_token'] = false
+        ..['token_editable'] = false;
+      return http.Response('', 204);
+    }
+    tokens[key] = _upload(r).$3;
+    row
+      ..['has_token'] = true
+      ..['token_editable'] = false;
+    return json(made);
+  }
+
+  /// The one file in a multipart upload: its name, content type and bytes.
+  static (String, String, List<int>) _upload(http.Request r) {
+    final body = latin1.decode(r.bodyBytes);
+    final name = RegExp(r'filename="([^"]*)"').firstMatch(body)?.group(1) ?? '';
+    final type =
+        RegExp(
+          r'content-type: ([^\r\n]+)',
+          caseSensitive: false,
+        ).allMatches(body).lastOrNull?.group(1)?.trim() ??
+        '';
+    final start = body.indexOf('\r\n\r\n') + 4;
+    final end = body.lastIndexOf('\r\n--');
+    return (name, type, latin1.encode(body.substring(start, end)));
   }
 
   /// A campaign's guests, as the server keeps them: members with a code.
@@ -1061,6 +1185,8 @@ Widget testApp({
   OpenUrl? openUrl,
   OpenFile? openFile,
   PickUploadFile? pickUploadFile,
+  PickSheet? pickSheet,
+  SheetFormEngine? sheetEngine,
   String? timeZone = 'America/Vancouver',
 }) {
   GrimoireClient factory(Uri url, Credentials credentials, CredentialsListener? onChanged) {
@@ -1091,6 +1217,8 @@ Widget testApp({
       if (openUrl != null) openUrlProvider.overrideWithValue(openUrl),
       if (openFile != null) openFileProvider.overrideWithValue(openFile),
       if (pickUploadFile != null) uploadFilePickerProvider.overrideWithValue(pickUploadFile),
+      if (pickSheet != null) sheetPickerProvider.overrideWithValue(pickSheet),
+      if (sheetEngine != null) sheetFormEngineProvider.overrideWithValue(sheetEngine),
       localTimeZoneProvider.overrideWithValue(timeZone),
     ],
     child: const GrimoireDesktopApp(),

@@ -88,8 +88,12 @@ server that offers only SSO is signed in to with an API key.
      books open in the reader, pictures in a viewer, documents and sound in the Mac's own
      apps), a banner taken from a picture already in Grimoire, and guests (the GM makes
      invite codes and sends them by copy or email; a guest joins with the code or the whole
-     invite link and sees only their campaigns and characters). Still to come: uploaded
-     character sheets and tokens, and the notes wiki.
+     invite link and sees only their campaigns and characters), and members' character
+     sheets and tokens (a PDF or picture uploaded, a blank sheet copied from the library, or
+     a link; form-fillable PDFs filled in on the page itself through PDFium, and saved back
+     as a filled copy; tokens from a picture file, a personal campaign's owner keeping their
+     own). Still to come: the notes wiki. Making tokens in a token editor comes with the
+     editors below.
    - Maps/tokens/audio, admin and settings, the GM screen, wargames (armies
      and leagues), library extras (compendium, metadata, bulk edits, favorites, tags,
      share links, duplicates), and the editors (VTT map editor, token creator).

@@ -8,6 +8,8 @@ import '../widgets/async_body.dart';
 import '../widgets/pick_image.dart';
 import 'campaign_format.dart';
 import 'campaign_guests.dart';
+import 'character_token.dart';
+import 'member_sheet.dart';
 import 'campaign_providers.dart';
 import 'campaigns_view.dart' show CampaignBadge;
 
@@ -240,7 +242,7 @@ class _MemberRowState extends ConsumerState<_MemberRow> {
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
-          if (r.canEditArt(m))
+          if (r.canEditMedia(m))
             PopupMenuButton<String>(
               key: Key('art-${m.userId}'),
               tooltip: 'Character art',
@@ -258,6 +260,19 @@ class _MemberRowState extends ConsumerState<_MemberRow> {
             )
           else
             avatar,
+          // The player's VTT token, beside their art. The GM's row has no
+          // membership to hold one.
+          if (!isOwner && m.id != null) ...[
+            const SizedBox(width: 6),
+            CharacterToken(
+              campaignId: _campaignId,
+              memberId: m.id,
+              name: name.isEmpty ? memberName(m) : name,
+              hasToken: m.hasToken == true,
+              fromEditor: m.tokenEditable == true,
+              canEdit: r.canEditMedia(m),
+            ),
+          ],
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -312,6 +327,14 @@ class _MemberRowState extends ConsumerState<_MemberRow> {
                       const CampaignBadge('Access disabled', color: GrimoireColors.danger),
                   ],
                 ),
+                // An invitation not yet answered has no sheet to keep.
+                if (!isOwner && m.status == 'accepted')
+                  MemberSheet(
+                    campaignId: _campaignId,
+                    member: m,
+                    name: name.isEmpty ? memberName(m) : name,
+                    canEdit: r.canEditMedia(m),
+                  ),
               ],
             ),
           ),

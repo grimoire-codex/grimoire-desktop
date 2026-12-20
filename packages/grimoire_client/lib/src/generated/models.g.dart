@@ -2735,6 +2735,24 @@ class MemberInviteOut {
   Map<String, Object?> toJson() => {'status': status, 'user_id': userId};
 }
 
+/// Returned by both the sheet upload and the blank-sheet duplicate.
+class MemberSheetOut {
+  const MemberSheetOut({this.characterSheetFilename, this.characterSheetPath = ''});
+
+  factory MemberSheetOut.fromJson(Map<String, Object?> json) => MemberSheetOut(
+    characterSheetFilename: readString(json['character_sheet_filename']),
+    characterSheetPath: readString(json['character_sheet_path']) ?? '',
+  );
+
+  final String? characterSheetFilename;
+  final String characterSheetPath;
+
+  Map<String, Object?> toJson() => {
+    'character_sheet_filename': characterSheetFilename,
+    'character_sheet_path': characterSheetPath,
+  };
+}
+
 /// ``update_member_status`` — the member's post-update state.
 class MemberStatusOut {
   const MemberStatusOut({
@@ -2762,6 +2780,28 @@ class MemberStatusOut {
     'status': status,
     'user_id': userId,
   };
+}
+
+class MemberTokenUploadOut {
+  const MemberTokenUploadOut({this.characterTokenPath = ''});
+
+  factory MemberTokenUploadOut.fromJson(Map<String, Object?> json) =>
+      MemberTokenUploadOut(characterTokenPath: readString(json['character_token_path']) ?? '');
+
+  final String characterTokenPath;
+
+  Map<String, Object?> toJson() => {'character_token_path': characterTokenPath};
+}
+
+class OwnerTokenUploadOut {
+  const OwnerTokenUploadOut({this.ownerTokenPath = ''});
+
+  factory OwnerTokenUploadOut.fromJson(Map<String, Object?> json) =>
+      OwnerTokenUploadOut(ownerTokenPath: readString(json['owner_token_path']) ?? '');
+
+  final String ownerTokenPath;
+
+  Map<String, Object?> toJson() => {'owner_token_path': ownerTokenPath};
 }
 
 /// Which part of a portrait a frame shows.
@@ -3606,6 +3646,36 @@ class SetupRequest {
   final String username;
 
   Map<String, Object?> toJson() => {'password': password, 'username': username};
+}
+
+/// One blank sheet a member can duplicate.
+class SheetSourceOut {
+  const SheetSourceOut({this.id = '', this.name = ''});
+
+  factory SheetSourceOut.fromJson(Map<String, Object?> json) =>
+      SheetSourceOut(id: readString(json['id']) ?? '', name: readString(json['name']) ?? '');
+
+  final String id;
+  final String name;
+
+  Map<String, Object?> toJson() => {'id': id, 'name': name};
+}
+
+class SheetSourcesOut {
+  const SheetSourcesOut({this.books = const [], this.files = const []});
+
+  factory SheetSourcesOut.fromJson(Map<String, Object?> json) => SheetSourcesOut(
+    books: readList(json['books'], (e) => readObject(e, SheetSourceOut.fromJson)) ?? const [],
+    files: readList(json['files'], (e) => readObject(e, SheetSourceOut.fromJson)) ?? const [],
+  );
+
+  final List<SheetSourceOut> books;
+  final List<SheetSourceOut> files;
+
+  Map<String, Object?> toJson() => {
+    'books': books.map((e) => e.toJson()).toList(),
+    'files': files.map((e) => e.toJson()).toList(),
+  };
 }
 
 /// One suggested (system) book for the create wizard.

@@ -91,3 +91,9 @@ TagItemsResponse
 backend__routers__campaigns___schemas__GuestCreate
 backend__routers__campaigns___response_schemas__GuestOut
 GuestShareTemplateOut
+
+# Members' sheets and tokens
+MemberTokenUploadOut
+OwnerTokenUploadOut
+MemberSheetOut
+SheetSourcesOut

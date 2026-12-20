@@ -9,6 +9,7 @@ import '../characters/portrait.dart';
 import '../sources/client_providers.dart';
 import '../widgets/async_body.dart';
 import 'campaign_members.dart' show CampaignSection;
+import 'character_token.dart';
 import 'campaign_providers.dart';
 import 'campaigns_view.dart' show CampaignBadge;
 
@@ -25,7 +26,21 @@ class CampaignCharacters extends ConsumerWidget {
     final id = rights.campaign.id;
     final characters = ref.watch(campaignCharactersProvider(id));
     final text = Theme.of(context).textTheme;
-    if (!rights.canAddCharacter && characters.value?.isEmpty == true) {
+    // A personal campaign's owner keeps their token on the campaign, shown here
+    // with the characters they play in it.
+    final owner = rights.campaign.members.where((m) => m.isOwner == true).firstOrNull;
+    final ownerToken = !rights.isGroup && owner != null
+        ? CharacterToken(
+            campaignId: id,
+            memberId: null,
+            name: memberName(owner),
+            hasToken: owner.hasToken == true,
+            fromEditor: owner.tokenEditable == true,
+            canEdit: rights.canEditOwnerToken,
+          )
+        : null;
+    final showToken = ownerToken != null && (owner!.hasToken == true || rights.canEditOwnerToken);
+    if (!rights.canAddCharacter && characters.value?.isEmpty == true && !showToken) {
       return const SizedBox.shrink();
     }
     return CampaignSection(
@@ -43,30 +58,56 @@ class CampaignCharacters extends ConsumerWidget {
               label: const Text('Add character'),
             )
           : null,
-      child: switch (characters) {
-        AsyncValue(:final value?) when value.isEmpty => Text(
-          'No characters in this campaign yet.',
-          style: text.bodyMedium?.copyWith(color: GrimoireColors.textMuted),
-        ),
-        AsyncValue(:final value?) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final g in groupCharactersByOwner(
-              value,
-              gmId: rights.campaign.ownerId,
-              viewerId: rights.userId,
-            ))
-              _Group(group: g, isViewer: g.userId == rights.userId),
-          ],
-        ),
-        AsyncError(:final error) => Text(
-          describeError(error),
-          style: text.bodyMedium?.copyWith(color: GrimoireColors.danger),
-        ),
-        _ => const Center(child: CircularProgressIndicator()),
-      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (showToken)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(
+                children: [
+                  Text(
+                    owner.hasToken == true ? 'Your token' : 'Your token: none yet',
+                    style: text.bodySmall?.copyWith(color: GrimoireColors.textMuted),
+                  ),
+                  const SizedBox(width: 6),
+                  ownerToken,
+                ],
+              ),
+            ),
+          _list(context, ref, characters, text),
+        ],
+      ),
     );
   }
+
+  Widget _list(
+    BuildContext context,
+    WidgetRef ref,
+    AsyncValue<List<CharacterSummary>> characters,
+    TextTheme text,
+  ) => switch (characters) {
+    AsyncValue(:final value?) when value.isEmpty => Text(
+      'No characters in this campaign yet.',
+      style: text.bodyMedium?.copyWith(color: GrimoireColors.textMuted),
+    ),
+    AsyncValue(:final value?) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final g in groupCharactersByOwner(
+          value,
+          gmId: rights.campaign.ownerId,
+          viewerId: rights.userId,
+        ))
+          _Group(group: g, isViewer: g.userId == rights.userId),
+      ],
+    ),
+    AsyncError(:final error) => Text(
+      describeError(error),
+      style: text.bodyMedium?.copyWith(color: GrimoireColors.danger),
+    ),
+    _ => const Center(child: CircularProgressIndicator()),
+  };
 }
 
 class _Group extends StatefulWidget {

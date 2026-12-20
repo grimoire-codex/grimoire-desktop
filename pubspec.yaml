@@ -42,6 +42,9 @@ dependencies:
   grimoire_client:
     path: packages/grimoire_client
   pdfrx: ^3.0.0
+  # PDFium itself, for filling character sheets' form fields (pdfrx bundles it).
+  pdfium_dart: ^0.4.3
+  ffi: ^2.2.0
   sqlite3: ^3.9.3
   file_selector: ^1.1.0
   path_provider: ^2.1.7

@@ -214,9 +214,9 @@ void main() {
       expect(gm.canRename(owner), isFalse, reason: 'the GM row has no character');
       expect(p1.canRename(player), isTrue);
       expect(p1.canRename(c.members[2]), isFalse);
-      expect(gm.canEditArt(player), isTrue);
-      expect(gm.canEditArt(owner), isFalse);
-      expect(p1.canEditArt(player), isTrue);
+      expect(gm.canEditMedia(player), isTrue);
+      expect(gm.canEditMedia(owner), isFalse);
+      expect(p1.canEditMedia(player), isTrue);
       expect(gm.canRemove(player), isTrue);
       expect(gm.canRemove(owner), isFalse);
       expect(p1.canRemove(c.members[2]), isFalse);
