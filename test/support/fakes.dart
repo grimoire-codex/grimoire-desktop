@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grimoire_client/grimoire_client.dart';
 import 'package:grimoire_desktop/app/app.dart';
+import 'package:grimoire_desktop/campaigns/campaign_resources.dart';
 import 'package:grimoire_desktop/campaigns/time_zone.dart';
 import 'package:grimoire_desktop/characters/import/import_dialog.dart';
 import 'package:grimoire_desktop/local/local_providers.dart';
@@ -13,6 +14,7 @@ import 'package:grimoire_desktop/sources/client_providers.dart';
 import 'package:grimoire_desktop/sources/source.dart';
 import 'package:grimoire_desktop/sources/source_store.dart';
 import 'package:grimoire_desktop/sources/sources_controller.dart';
+import 'package:grimoire_desktop/widgets/open_file.dart';
 import 'package:grimoire_desktop/widgets/open_url.dart';
 import 'package:grimoire_desktop/widgets/pick_image.dart';
 import 'package:grimoire_desktop/widgets/save_file.dart';
@@ -93,6 +95,28 @@ class FakeGrimoire {
 
   /// Called-off session dates by campaign id.
   final cancelled = <String, Set<String>>{};
+
+  /// Linked resources by campaign id (LinkedResourceOut JSON, with
+  /// `shared_user_ids`), in the order the server stores them.
+  final resources = <String, List<Map<String, Object?>>>{};
+
+  /// Resource categories by campaign id (CampaignCategoryOut JSON).
+  final categories = <String, List<Map<String, Object?>>>{};
+
+  /// What the resource picker can find (ResourceSearchHit JSON). A book's
+  /// `system_id` key scopes it to a system, and `core: true` makes it one a
+  /// new campaign suggests; neither is sent.
+  final library = <Map<String, Object?>>[];
+
+  /// Library tags (TagListItem JSON) and, by tag, the items carrying them.
+  final tags = <Map<String, Object?>>[];
+  final tagged = <String, List<Map<String, Object?>>>{};
+
+  /// `/api/settings/ui` overrides: hidden sections, uploads turned off.
+  final uiSettings = <String, Object?>{};
+
+  /// Files uploaded to campaigns by file id: name and bytes.
+  final files = <String, (String, List<int>)>{};
 
   /// Calendar subscriptions: whether BASE_URL is set, and the user's feed token.
   bool calendarBaseUrl = true;
@@ -409,6 +433,9 @@ class FakeGrimoire {
           description: b['description'] as String?,
         )..['system_id'] = b['system_id'];
         campaigns.add(made);
+        for (final item in (b['resources'] as List?) ?? const []) {
+          link('${made['id']}', item as Map<String, Object?>);
+        }
         return json(made);
       }
       final archived = r.url.queryParameters['include_archived'] == 'true';
@@ -431,6 +458,30 @@ class FakeGrimoire {
         'webcal_url': feed == null ? null : '$feed/all.ics'.replaceFirst('https:', 'webcal:'),
         'campaign_feed_url': feed == null || campaignId == null ? null : '$feed/$campaignId.ics',
       });
+    }
+    final suggested = RegExp(r'^/api/campaigns/resources/suggested/([^/]+)$').firstMatch(path);
+    if (suggested != null) {
+      return json([
+        for (final h in library)
+          if (h['resource_type'] == 'book' && h['system_id'] == suggested.group(1))
+            {...h, 'suggested': h['core'] == true}
+              ..remove('system_id')
+              ..remove('core'),
+      ]);
+    }
+    if (path == '/api/campaigns/resources/search') {
+      final q = (r.url.queryParameters['q'] ?? '').toLowerCase();
+      final type = r.url.queryParameters['resource_type'];
+      final system = r.url.queryParameters['system_id'];
+      return json([
+        for (final h in library)
+          if ((type == null || h['resource_type'] == type) &&
+              (system == null || h['resource_type'] != 'book' || h['system_id'] == system) &&
+              ('${h['name']} ${h['subtitle']}'.toLowerCase().contains(q)))
+            {...h}
+              ..remove('system_id')
+              ..remove('core'),
+      ]);
     }
     final m = RegExp(r'^/api/campaigns/([^/]+)(?:/(.*))?$').firstMatch(path)!;
     final c = campaigns.where((k) => k['id'] == m.group(1)).firstOrNull;
@@ -537,9 +588,125 @@ class FakeGrimoire {
           200,
           headers: {'content-type': 'text/calendar; charset=utf-8'},
         );
+      case ('POST', 'banner/from-source'):
+        c['has_banner'] = true;
+        touch();
+        return json({'banner_path': 'banner.webp'});
+      case ('GET', 'resources'):
+        final mine = c['owner_id'] == me['id'];
+        // As the server lists them: by visibility, then their own order.
+        const rank = {'public': 0, 'private': 1, 'gm': 2};
+        final sorted = [...?resources[c['id']]]
+          ..sort((a, b) {
+            final byVis = rank[a['visibility']]!.compareTo(rank[b['visibility']]!);
+            return byVis != 0
+                ? byVis
+                : (a['sort_order']! as int).compareTo(b['sort_order']! as int);
+          });
+        return json([
+          for (final res in sorted)
+            if (mine ||
+                res['visibility'] == 'public' ||
+                (res['visibility'] == 'private' &&
+                    (res['shared_user_ids'] as List? ?? const []).contains(me['id'])))
+              mine ? res : ({...res}..remove('shared_user_ids')),
+        ]);
+      case ('POST', 'resources/bulk'):
+        final made = [
+          for (final item in ((body()! as Map)['resources'] as List).cast<Map<String, Object?>>())
+            ?link('${c['id']}', item),
+        ];
+        return json(made, 201);
+      case ('PUT', 'resources/reorder'):
+        final ids = ((body()! as Map)['ordered_ids'] as List).cast<String>();
+        for (final res in resources['${c['id']}'] ?? const <Map<String, Object?>>[]) {
+          res['sort_order'] = ids.indexOf(res['id']! as String);
+        }
+        return json({'ok': true});
+      case ('POST', 'files'):
+        final name = RegExp(r'filename="([^"]+)"').firstMatch(r.body)?.group(1) ?? 'file';
+        final fileId = 'f${files.length + 1}';
+        files[fileId] = (name, utf8.encode('contents of $name'));
+        campaignWrites.last = ('POST ${r.url.path}', {'filename': name});
+        final made = link('${c['id']}', {
+          'resource_type': 'file',
+          'resource_id': fileId,
+          'visibility': 'gm',
+          'name': name,
+          'is_image': name.endsWith('.png'),
+        })!;
+        return json(made, 201);
+      case ('GET', 'categories'):
+        return json(categories[c['id']] ?? const <Object?>[]);
+      case ('POST', 'categories'):
+        final list = categories.putIfAbsent('${c['id']}', () => []);
+        final made = {
+          'id': 'cat${list.length + 1}',
+          'name': (body()! as Map)['name'],
+          'kind': 'resource',
+          'sort_order': list.length,
+        };
+        list.add(made);
+        return json(made, 201);
+      case ('PUT', 'categories/reorder'):
+        final ids = ((body()! as Map)['ordered_ids'] as List).cast<String>();
+        for (final cat in categories[c['id']] ?? const <Map<String, Object?>>[]) {
+          cat['sort_order'] = ids.indexOf(cat['id']! as String);
+        }
+        return json({'ok': true});
+      case ('PUT', 'resource-group-order'):
+        c['resource_group_order'] = (body()! as Map)['ordered_keys'];
+        return json({'ok': true, 'resource_group_order': c['resource_group_order']});
       case ('PUT', 'banner/focus'):
         c['banner_focus_y'] = (body()! as Map)['focus_y'];
         return json({'banner_focus_y': c['banner_focus_y']});
+    }
+    final resource = RegExp(r'^resources/([^/]+)$').firstMatch(rest);
+    if (resource != null) {
+      final list = resources['${c['id']}'] ?? [];
+      final row = list.where((x) => x['id'] == resource.group(1)).firstOrNull;
+      if (row == null) return json({'detail': 'Resource not found'}, 404);
+      if (r.method == 'DELETE') {
+        list.remove(row);
+        if (row['resource_type'] == 'file') files.remove(row['resource_id']);
+        return http.Response('', 204);
+      }
+      final b = body()! as Map<String, Object?>;
+      if (b['visibility'] != null) row['visibility'] = b['visibility'];
+      if (b['shared_user_ids'] != null) row['shared_user_ids'] = b['shared_user_ids'];
+      if (row['visibility'] != 'private') row['shared_user_ids'] = <String>[];
+      if (b['category_id'] != null) {
+        row['category_id'] = (b['category_id']! as String).isEmpty ? null : b['category_id'];
+      }
+      return json(row);
+    }
+    final file = RegExp(r'^files/([^/]+)$').firstMatch(rest);
+    if (file != null) {
+      final f = files[file.group(1)];
+      if (f == null) return json({'detail': 'File not found'}, 404);
+      return http.Response.bytes(
+        f.$2,
+        200,
+        headers: {'content-disposition': 'attachment; filename="${f.$1}"'},
+      );
+    }
+    final category = RegExp(r'^categories/([^/]+)$').firstMatch(rest);
+    if (category != null) {
+      final list = categories['${c['id']}'] ?? [];
+      final cat = list.where((x) => x['id'] == category.group(1)).firstOrNull;
+      if (cat == null) return json({'detail': 'Category not found'}, 404);
+      if (r.method == 'DELETE') {
+        list.remove(cat);
+        final unlink = r.url.queryParameters['mode'] == 'delete_items';
+        final linked = resources['${c['id']}'] ?? [];
+        for (final res in [...linked]) {
+          if (res['category_id'] != cat['id']) continue;
+          unlink ? linked.remove(res) : res['category_id'] = null;
+        }
+        return http.Response('', 204);
+      }
+      cat['name'] = (body()! as Map)['name'];
+      return json(cat);
     }
     final avail = RegExp(r'^availability/([^/]+)(/cancel)?$').firstMatch(rest);
     if (avail != null && r.method == 'PUT') {
@@ -592,6 +759,36 @@ class FakeGrimoire {
       });
     }
     return json({'detail': 'Not found'}, 404);
+  }
+
+  /// Links [item] (ResourceAdd JSON) to campaign [campaignId], as the server
+  /// does: skipped when linked already, named from the library.
+  Map<String, Object?>? link(String campaignId, Map<String, Object?> item) {
+    final list = resources.putIfAbsent(campaignId, () => []);
+    final type = item['resource_type'];
+    final id = item['resource_id'];
+    if (list.any((x) => x['resource_type'] == type && x['resource_id'] == id)) return null;
+    final hit = library
+        .where((h) => h['resource_type'] == type && h['resource_id'] == id)
+        .firstOrNull;
+    final visibility = item['visibility'] ?? 'gm';
+    final made = <String, Object?>{
+      'id': 'res${list.length + 1}-$campaignId',
+      'resource_type': type,
+      'resource_id': id,
+      'name': item['name'] ?? hit?['name'] ?? id,
+      'has_thumbnail': false,
+      'is_image': item['is_image'] ?? false,
+      'token_editable': false,
+      'visibility': visibility,
+      'category_id': item['category_id'],
+      'sort_order': list.length,
+      'shared_user_ids': visibility == 'private'
+          ? (item['shared_user_ids'] ?? <String>[])
+          : <String>[],
+    };
+    list.add(made);
+    return made;
   }
 
   bool _authorized(http.Request r) {
@@ -654,6 +851,38 @@ class FakeGrimoire {
     final characterReply = _characters(r);
     if (characterReply != null) return characterReply;
     if (path == '/api/systems') return json(systems);
+    if (path == '/api/settings/ui') {
+      return json({
+        'campaign_uploads_disabled': false,
+        'hide_maps': false,
+        'hide_tokens': false,
+        'hide_audio': false,
+        ...uiSettings,
+      });
+    }
+    if (path == '/api/tags') return json({'tags': tags});
+    final tagItems = RegExp(r'^/api/tags/([^/]+)/items$').firstMatch(path);
+    if (tagItems != null) {
+      final items = tagged[Uri.decodeComponent(tagItems.group(1)!)] ?? const [];
+      final offset = int.parse(r.url.queryParameters['offset'] ?? '0');
+      return json({
+        'internal': tagItems.group(1),
+        'display': tagItems.group(1),
+        'category': '',
+        'counts': <String, int>{},
+        'folders': <Object?>[],
+        'items': items.skip(offset).take(500).toList(),
+        'total': items.length,
+      });
+    }
+    final media = RegExp(r'^/api/(maps|tokens|audio)/([^/]+)/file$').firstMatch(path);
+    if (media != null) {
+      return http.Response.bytes(
+        utf8.encode('${media.group(1)} ${media.group(2)}'),
+        200,
+        headers: {'content-disposition': 'attachment; filename="${media.group(2)}"'},
+      );
+    }
     if (path == '/api/search') {
       return json({
         'query': r.url.queryParameters['q'],
@@ -713,6 +942,8 @@ Widget testApp({
   PickImage? pickImage,
   SaveBytes? saveBytes,
   OpenUrl? openUrl,
+  OpenFile? openFile,
+  PickUploadFile? pickUploadFile,
   String? timeZone = 'America/Vancouver',
 }) {
   GrimoireClient factory(Uri url, Credentials credentials, CredentialsListener? onChanged) {
@@ -741,6 +972,8 @@ Widget testApp({
       if (pickImage != null) imagePickerProvider.overrideWithValue(pickImage),
       if (saveBytes != null) saveBytesProvider.overrideWithValue(saveBytes),
       if (openUrl != null) openUrlProvider.overrideWithValue(openUrl),
+      if (openFile != null) openFileProvider.overrideWithValue(openFile),
+      if (pickUploadFile != null) uploadFilePickerProvider.overrideWithValue(pickUploadFile),
       localTimeZoneProvider.overrideWithValue(timeZone),
     ],
     child: const GrimoireDesktopApp(),

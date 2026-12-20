@@ -116,7 +116,7 @@ void main() {
     expect(find.text('No campaigns yet'), findsOneWidget);
   });
 
-  testWidgets('a new group campaign: system, banner, then its page', (tester) async {
+  testWidgets('a new group campaign: system, banner, resources, then its page', (tester) async {
     final s = FakeGrimoire(
       systems: [
         {'id': 'dnd', 'name': 'D&D', 'container_kind': 'parent'},
@@ -124,11 +124,37 @@ void main() {
         {'id': 'cairn', 'name': 'Cairn'},
       ],
     );
+    s.library.addAll([
+      {
+        'resource_type': 'book',
+        'resource_id': 'phb',
+        'name': "Player's Handbook",
+        // A core book by its category, whatever its folder is called.
+        'subtitle': 'D&D 5e/Core Rules',
+        'system_id': '5e',
+        'core': true,
+      },
+      {
+        'resource_type': 'book',
+        'resource_id': 'tomb',
+        'name': 'Tomb of Annihilation',
+        'subtitle': 'D&D 5e/adventures',
+        'system_id': '5e',
+      },
+      {
+        'resource_type': 'book',
+        'resource_id': 'cairn-core',
+        'name': 'Cairn',
+        'subtitle': 'Cairn/core',
+        'system_id': 'cairn',
+      },
+      {'resource_type': 'map', 'resource_id': 'm1', 'name': 'crypt.png', 'subtitle': 'Dungeons'},
+    ]);
     await openCampaigns(tester, s, pickImage: () async => banner);
     await tester.tap(find.byKey(const Key('new-campaign')));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('campaign-save')));
+    await tester.tap(find.byKey(const Key('campaign-next')));
     await tester.pumpAndSettle();
     expect(find.text('Give the campaign a name.'), findsOneWidget);
 
@@ -145,6 +171,37 @@ void main() {
     await tester.tap(find.byKey(const Key('campaign-group')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('campaign-gm-title')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('campaign-next')));
+    await tester.pumpAndSettle();
+
+    // The resources step: only the system's books, its core book ticked.
+    expect(find.text('Picked (1)'), findsOneWidget);
+    expect(find.text('Cairn (1)'), findsNothing, reason: 'books of other systems are left out');
+    await tester.tap(find.byKey(const Key('folder-D&D 5e')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('folder-D&D 5e/adventures')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('pick-book-tomb')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('picker-type-map')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('picker-search')), 'crypt');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('pick-map-m1')));
+    await tester.pumpAndSettle();
+    // A group campaign's picks say who sees them.
+    await tester.tap(find.byKey(const Key('picked-vis-map:m1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('GM only').last);
+    await tester.pumpAndSettle();
+    // Back keeps the details and the picks.
+    await tester.tap(find.byKey(const Key('campaign-back')));
+    await tester.pumpAndSettle();
+    expect(find.text('Tomb of Dust'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('campaign-next')));
+    await tester.pumpAndSettle();
+    expect(find.text('Picked (3)'), findsOneWidget);
     await tester.tap(find.byKey(const Key('campaign-save')));
     await tester.pumpAndSettle();
 
@@ -156,6 +213,11 @@ void main() {
       'gm_title': 'Game Master',
       'is_gm_campaign': true,
       'system_id': '5e',
+      'resources': [
+        {'resource_id': 'phb', 'resource_type': 'book', 'visibility': 'public'},
+        {'resource_id': 'tomb', 'resource_type': 'book', 'visibility': 'public'},
+        {'resource_id': 'm1', 'resource_type': 'map', 'visibility': 'gm'},
+      ],
     });
     expect(s.campaignWrites[1].$1, 'POST /api/campaigns/new1/banner');
     // Its page: the description drawn as markdown, and a group's roster.
@@ -164,6 +226,9 @@ void main() {
     expect(find.textContaining('Group campaign', findRichText: true), findsOneWidget);
     expect(find.byKey(const Key('campaign-banner-image')), findsOneWidget);
     expect(find.text('PLAYERS (0)'), findsOneWidget);
+    // It starts with what was picked.
+    expect(find.text("Player's Handbook"), findsOneWidget);
+    expect(find.text('crypt.png'), findsOneWidget);
   });
 
   testWidgets('a player without GM rights makes only personal campaigns', (tester) async {

@@ -7,6 +7,7 @@ import '../sources/client_providers.dart';
 import '../widgets/async_body.dart';
 import '../widgets/pick_image.dart';
 import 'campaign_providers.dart';
+import 'resource_picker.dart';
 
 const _none = '';
 const _typed = '__typed__';
@@ -15,8 +16,8 @@ const _typed = '__typed__';
 /// for a group campaign what its GM is called. Pops with the saved campaign.
 ///
 /// A new campaign can be given a banner, and a GM or admin can make it a group
-/// campaign they run for players. The library resources a new campaign starts
-/// with are added on its page instead.
+/// campaign they run for players. A second step picks the library resources it
+/// starts with, its system's core books ticked.
 class CampaignEditor extends ConsumerStatefulWidget {
   const CampaignEditor({super.key, this.campaign, this.canRunGroups = false, this.onDelete});
 
@@ -49,6 +50,10 @@ class _CampaignEditorState extends ConsumerState<CampaignEditor> {
   };
   bool _group = false;
   Upload? _banner;
+
+  /// A new campaign's step: 0 its details, 1 the resources it starts with.
+  int _step = 0;
+  var _picked = <PickedResource>[];
   bool _busy = false;
   String? _error;
 
@@ -68,6 +73,18 @@ class _CampaignEditorState extends ConsumerState<CampaignEditor> {
     _typed => TypedSystem(_systemName.text),
     final id => LibrarySystem(id),
   };
+
+  /// From a new campaign's details to its resources, once it has a name.
+  void _next() {
+    if (_name.text.trim().isEmpty) {
+      setState(() => _error = 'Give the campaign a name.');
+      return;
+    }
+    setState(() {
+      _error = null;
+      _step = 1;
+    });
+  }
 
   Future<void> _save() async {
     final client = ref.read(activeClientProvider);
@@ -106,6 +123,7 @@ class _CampaignEditorState extends ConsumerState<CampaignEditor> {
             // A new campaign has nothing to clear, so empty means "not set".
             systemId: system.systemId.isEmpty ? null : system.systemId,
             systemName: system.systemName.isEmpty ? null : system.systemName,
+            resources: _picked.isEmpty ? null : [for (final p in _picked) p.toInput()],
           ),
         );
         if (_banner != null) {
@@ -134,6 +152,7 @@ class _CampaignEditorState extends ConsumerState<CampaignEditor> {
     final showGmTitle = _group || widget.campaign?.isGmCampaign == true;
     // The current system stays choosable even when the list has not loaded or leaves it out.
     final known = {_none, _typed, for (final s in systems) s.id};
+    if (!_editing && _step == 1) return _resourcesStep(context, systems);
     return AlertDialog(
       title: Text(_editing ? 'Edit campaign' : 'New campaign'),
       content: SizedBox(
@@ -258,10 +277,79 @@ class _CampaignEditorState extends ConsumerState<CampaignEditor> {
             label: const Text('Delete', style: TextStyle(color: GrimoireColors.danger)),
           ),
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        if (_editing)
+          FilledButton(
+            key: const Key('campaign-save'),
+            onPressed: _busy ? null : _save,
+            child: const Text('Save'),
+          )
+        else
+          FilledButton(
+            key: const Key('campaign-next'),
+            onPressed: _next,
+            child: const Text('Next'),
+          ),
+      ],
+    );
+  }
+
+  Widget _resourcesStep(BuildContext context, List<SystemSummary> systems) {
+    final text = Theme.of(context).textTheme;
+    final systemId = switch (_choice) {
+      LibrarySystem(:final id) => id,
+      _ => null,
+    };
+    final systemName = systems.where((s) => s.id == systemId).firstOrNull?.name ?? '';
+    return AlertDialog(
+      title: const Text('New campaign: resources'),
+      content: SizedBox(
+        width: 620,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                systemId == null
+                    ? 'Optional: start with books, maps, tokens and audio from the library. '
+                          'You can link more from the campaign page.'
+                    : 'Optional: start with books, maps, tokens and audio from the library. '
+                          "$systemName's core books are ticked for you.",
+                style: text.bodySmall?.copyWith(color: GrimoireColors.textMuted),
+              ),
+              const SizedBox(height: 12),
+              ResourcePicker(
+                picked: _picked,
+                onChanged: (next) => setState(() => _picked = next),
+                systemId: systemId,
+                pinSystem: systemName,
+                preselectCore: true,
+                showVisibility: _group,
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _error!,
+                  key: const Key('campaign-error'),
+                  style: text.bodySmall?.copyWith(color: GrimoireColors.danger),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton.icon(
+          key: const Key('campaign-back'),
+          onPressed: _busy ? null : () => setState(() => _step = 0),
+          icon: const Icon(Icons.chevron_left, size: 18),
+          label: const Text('Back'),
+        ),
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
         FilledButton(
           key: const Key('campaign-save'),
           onPressed: _busy ? null : _save,
-          child: Text(_editing ? 'Save' : 'Create'),
+          child: Text(_picked.isEmpty ? 'Create' : 'Create with ${_picked.length}'),
         ),
       ],
     );

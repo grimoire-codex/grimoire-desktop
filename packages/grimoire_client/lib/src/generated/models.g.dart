@@ -338,6 +338,24 @@ class BannerFocusOut {
   Map<String, Object?> toJson() => {'banner_focus_y': bannerFocusY};
 }
 
+/// Set the banner from an image Grimoire already holds (issue #286).
+///
+/// `source_type` is one of the kinds `services.image_source.SOURCE_TYPES`
+/// accepts; `campaign_file` resolves against this campaign's own uploads.
+class BannerSourceIn {
+  const BannerSourceIn({this.sourceId = '', this.sourceType = ''});
+
+  factory BannerSourceIn.fromJson(Map<String, Object?> json) => BannerSourceIn(
+    sourceId: readString(json['source_id']) ?? '',
+    sourceType: readString(json['source_type']) ?? '',
+  );
+
+  final String sourceId;
+  final String sourceType;
+
+  Map<String, Object?> toJson() => {'source_id': sourceId, 'source_type': sourceType};
+}
+
 class BannerUploadOut {
   const BannerUploadOut({this.bannerPath = ''});
 
@@ -1015,6 +1033,43 @@ class CalendarSubscriptionOut {
   };
 }
 
+/// One GM-defined category, from ``categories._serialize``.
+class CampaignCategoryOut {
+  const CampaignCategoryOut({
+    this.icon,
+    this.iconColor,
+    this.id = '',
+    this.kind = '',
+    this.name = '',
+    this.sortOrder,
+  });
+
+  factory CampaignCategoryOut.fromJson(Map<String, Object?> json) => CampaignCategoryOut(
+    icon: readString(json['icon']),
+    iconColor: readString(json['icon_color']),
+    id: readString(json['id']) ?? '',
+    kind: readString(json['kind']) ?? '',
+    name: readString(json['name']) ?? '',
+    sortOrder: readInt(json['sort_order']),
+  );
+
+  final String? icon;
+  final String? iconColor;
+  final String id;
+  final String kind;
+  final String name;
+  final int? sortOrder;
+
+  Map<String, Object?> toJson() => {
+    'icon': icon,
+    'icon_color': iconColor,
+    'id': id,
+    'kind': kind,
+    'name': name,
+    'sort_order': sortOrder,
+  };
+}
+
 class CampaignCreate {
   const CampaignCreate({
     this.description = '',
@@ -1453,6 +1508,56 @@ class CatalogResponse {
     'page_size': pageSize,
     'total': total,
   };
+}
+
+class CategoryCreate {
+  const CategoryCreate({this.icon, this.iconColor, this.kind = '', this.name = ''});
+
+  factory CategoryCreate.fromJson(Map<String, Object?> json) => CategoryCreate(
+    icon: readString(json['icon']),
+    iconColor: readString(json['icon_color']),
+    kind: readString(json['kind']) ?? '',
+    name: readString(json['name']) ?? '',
+  );
+
+  final String? icon;
+  final String? iconColor;
+  final String kind;
+  final String name;
+
+  Map<String, Object?> toJson() => {
+    'icon': icon,
+    'icon_color': iconColor,
+    'kind': kind,
+    'name': name,
+  };
+}
+
+class CategoryReorder {
+  const CategoryReorder({this.orderedIds = const []});
+
+  factory CategoryReorder.fromJson(Map<String, Object?> json) =>
+      CategoryReorder(orderedIds: readList(json['ordered_ids'], (e) => readString(e)) ?? const []);
+
+  final List<String> orderedIds;
+
+  Map<String, Object?> toJson() => {'ordered_ids': orderedIds.map((e) => e).toList()};
+}
+
+class CategoryUpdate {
+  const CategoryUpdate({this.icon, this.iconColor, this.name});
+
+  factory CategoryUpdate.fromJson(Map<String, Object?> json) => CategoryUpdate(
+    icon: readString(json['icon']),
+    iconColor: readString(json['icon_color']),
+    name: readString(json['name']),
+  );
+
+  final String? icon;
+  final String? iconColor;
+  final String? name;
+
+  Map<String, Object?> toJson() => {'icon': icon, 'icon_color': iconColor, 'name': name};
 }
 
 class CharacterCreate {
@@ -2305,6 +2410,68 @@ class LinkRef {
   Map<String, Object?> toJson() => {'label': label, 'url': url};
 }
 
+/// One linked resource, as built by ``resources._serialize``.
+///
+/// ``shared_user_ids`` is only added when ``include_shares`` is set (the owner's
+/// view), so it is Optional. The same shape is returned by the file/image upload
+/// handlers, which build the dict by hand and omit both ``has_thumbnail`` and
+/// ``shared_user_ids``.
+class LinkedResourceOut {
+  const LinkedResourceOut({
+    this.categoryId,
+    this.hasThumbnail,
+    this.id = '',
+    this.isImage = false,
+    this.name = '',
+    this.resourceId = '',
+    this.resourceType = '',
+    this.sharedUserIds,
+    this.sortOrder,
+    this.tokenEditable,
+    this.visibility,
+  });
+
+  factory LinkedResourceOut.fromJson(Map<String, Object?> json) => LinkedResourceOut(
+    categoryId: readString(json['category_id']),
+    hasThumbnail: readBool(json['has_thumbnail']),
+    id: readString(json['id']) ?? '',
+    isImage: readBool(json['is_image']) ?? false,
+    name: readString(json['name']) ?? '',
+    resourceId: readString(json['resource_id']) ?? '',
+    resourceType: readString(json['resource_type']) ?? '',
+    sharedUserIds: readList(json['shared_user_ids'], (e) => readString(e)),
+    sortOrder: readInt(json['sort_order']),
+    tokenEditable: readBool(json['token_editable']),
+    visibility: readString(json['visibility']),
+  );
+
+  final String? categoryId;
+  final bool? hasThumbnail;
+  final String id;
+  final bool isImage;
+  final String name;
+  final String resourceId;
+  final String resourceType;
+  final List<String>? sharedUserIds;
+  final int? sortOrder;
+  final bool? tokenEditable;
+  final String? visibility;
+
+  Map<String, Object?> toJson() => {
+    'category_id': categoryId,
+    'has_thumbnail': hasThumbnail,
+    'id': id,
+    'is_image': isImage,
+    'name': name,
+    'resource_id': resourceId,
+    'resource_type': resourceType,
+    'shared_user_ids': sharedUserIds?.map((e) => e).toList(),
+    'sort_order': sortOrder,
+    'token_editable': tokenEditable,
+    'visibility': visibility,
+  };
+}
+
 /// A system a book is linked to, or the system a linked book lives in.
 class LinkedSystemRef {
   const LinkedSystemRef({
@@ -2568,6 +2735,198 @@ class ResolvedEntry {
     'missing': missing,
     'name': name,
     'source': source,
+  };
+}
+
+class ResourceAdd {
+  const ResourceAdd({
+    this.categoryId,
+    this.resourceId = '',
+    this.resourceType = '',
+    this.sharedUserIds,
+    this.visibility = 'gm',
+  });
+
+  factory ResourceAdd.fromJson(Map<String, Object?> json) => ResourceAdd(
+    categoryId: readString(json['category_id']),
+    resourceId: readString(json['resource_id']) ?? '',
+    resourceType: readString(json['resource_type']) ?? '',
+    sharedUserIds: readList(json['shared_user_ids'], (e) => readString(e)),
+    visibility: readString(json['visibility']) ?? 'gm',
+  );
+
+  final String? categoryId;
+  final String resourceId;
+  final String resourceType;
+  final List<String>? sharedUserIds;
+  final String visibility;
+
+  Map<String, Object?> toJson() => {
+    'category_id': categoryId,
+    'resource_id': resourceId,
+    'resource_type': resourceType,
+    'shared_user_ids': sharedUserIds?.map((e) => e).toList(),
+    'visibility': visibility,
+  };
+}
+
+class ResourceBulkAdd {
+  const ResourceBulkAdd({this.resources = const []});
+
+  factory ResourceBulkAdd.fromJson(Map<String, Object?> json) => ResourceBulkAdd(
+    resources: readList(json['resources'], (e) => readObject(e, ResourceAdd.fromJson)) ?? const [],
+  );
+
+  final List<ResourceAdd> resources;
+
+  Map<String, Object?> toJson() => {'resources': resources.map((e) => e.toJson()).toList()};
+}
+
+class ResourceGroupOrder {
+  const ResourceGroupOrder({this.orderedKeys = const []});
+
+  factory ResourceGroupOrder.fromJson(Map<String, Object?> json) => ResourceGroupOrder(
+    orderedKeys: readList(json['ordered_keys'], (e) => readString(e)) ?? const [],
+  );
+
+  final List<String> orderedKeys;
+
+  Map<String, Object?> toJson() => {'ordered_keys': orderedKeys.map((e) => e).toList()};
+}
+
+/// ``set_resource_group_order`` — the ack plus the cleaned key list.
+class ResourceGroupOrderOut {
+  const ResourceGroupOrderOut({this.ok = false, this.resourceGroupOrder = const []});
+
+  factory ResourceGroupOrderOut.fromJson(Map<String, Object?> json) => ResourceGroupOrderOut(
+    ok: readBool(json['ok']) ?? false,
+    resourceGroupOrder: readList(json['resource_group_order'], (e) => readString(e)) ?? const [],
+  );
+
+  final bool ok;
+  final List<String> resourceGroupOrder;
+
+  Map<String, Object?> toJson() => {
+    'ok': ok,
+    'resource_group_order': resourceGroupOrder.map((e) => e).toList(),
+  };
+}
+
+class ResourceReorder {
+  const ResourceReorder({this.orderedIds = const []});
+
+  factory ResourceReorder.fromJson(Map<String, Object?> json) =>
+      ResourceReorder(orderedIds: readList(json['ordered_ids'], (e) => readString(e)) ?? const []);
+
+  final List<String> orderedIds;
+
+  Map<String, Object?> toJson() => {'ordered_ids': orderedIds.map((e) => e).toList()};
+}
+
+/// One book/map/token/audio hit from ``search_resources_global``.
+class ResourceSearchHit {
+  const ResourceSearchHit({
+    this.hasThumbnail,
+    this.name = '',
+    this.resourceId = '',
+    this.resourceType = '',
+    this.subtitle = '',
+    this.variantKind = '',
+    this.variantLabel = '',
+    this.variants = const [],
+  });
+
+  factory ResourceSearchHit.fromJson(Map<String, Object?> json) => ResourceSearchHit(
+    hasThumbnail: readBool(json['has_thumbnail']),
+    name: readString(json['name']) ?? '',
+    resourceId: readString(json['resource_id']) ?? '',
+    resourceType: readString(json['resource_type']) ?? '',
+    subtitle: readString(json['subtitle']) ?? '',
+    variantKind: readString(json['variant_kind']) ?? '',
+    variantLabel: readString(json['variant_label']) ?? '',
+    variants:
+        readList(json['variants'], (e) => readObject(e, ResourceSearchVariant.fromJson)) ??
+        const [],
+  );
+
+  final bool? hasThumbnail;
+  final String name;
+  final String resourceId;
+  final String resourceType;
+  final String subtitle;
+  final String variantKind;
+  final String variantLabel;
+  final List<ResourceSearchVariant> variants;
+
+  Map<String, Object?> toJson() => {
+    'has_thumbnail': hasThumbnail,
+    'name': name,
+    'resource_id': resourceId,
+    'resource_type': resourceType,
+    'subtitle': subtitle,
+    'variant_kind': variantKind,
+    'variant_label': variantLabel,
+    'variants': variants.map((e) => e.toJson()).toList(),
+  };
+}
+
+/// One other version of a search hit — a gridless cut, a recolour, a remix.
+///
+/// Carries only what a picker needs to offer the choice; the row itself already
+/// supplies the folder and the rest of the context.
+class ResourceSearchVariant {
+  const ResourceSearchVariant({
+    this.hasThumbnail,
+    this.name = '',
+    this.resourceId = '',
+    this.resourceType = '',
+    this.variantKind = '',
+    this.variantLabel = '',
+  });
+
+  factory ResourceSearchVariant.fromJson(Map<String, Object?> json) => ResourceSearchVariant(
+    hasThumbnail: readBool(json['has_thumbnail']),
+    name: readString(json['name']) ?? '',
+    resourceId: readString(json['resource_id']) ?? '',
+    resourceType: readString(json['resource_type']) ?? '',
+    variantKind: readString(json['variant_kind']) ?? '',
+    variantLabel: readString(json['variant_label']) ?? '',
+  );
+
+  final bool? hasThumbnail;
+  final String name;
+  final String resourceId;
+  final String resourceType;
+  final String variantKind;
+  final String variantLabel;
+
+  Map<String, Object?> toJson() => {
+    'has_thumbnail': hasThumbnail,
+    'name': name,
+    'resource_id': resourceId,
+    'resource_type': resourceType,
+    'variant_kind': variantKind,
+    'variant_label': variantLabel,
+  };
+}
+
+class ResourceUpdate {
+  const ResourceUpdate({this.categoryId, this.sharedUserIds, this.visibility});
+
+  factory ResourceUpdate.fromJson(Map<String, Object?> json) => ResourceUpdate(
+    categoryId: readString(json['category_id']),
+    sharedUserIds: readList(json['shared_user_ids'], (e) => readString(e)),
+    visibility: readString(json['visibility']),
+  );
+
+  final String? categoryId;
+  final List<String>? sharedUserIds;
+  final String? visibility;
+
+  Map<String, Object?> toJson() => {
+    'category_id': categoryId,
+    'shared_user_ids': sharedUserIds?.map((e) => e).toList(),
+    'visibility': visibility,
   };
 }
 
@@ -3114,6 +3473,43 @@ class SetupRequest {
   Map<String, Object?> toJson() => {'password': password, 'username': username};
 }
 
+/// One suggested (system) book for the create wizard.
+class SuggestedResourceOut {
+  const SuggestedResourceOut({
+    this.hasThumbnail,
+    this.name = '',
+    this.resourceId = '',
+    this.resourceType = '',
+    this.subtitle,
+    this.suggested = false,
+  });
+
+  factory SuggestedResourceOut.fromJson(Map<String, Object?> json) => SuggestedResourceOut(
+    hasThumbnail: readBool(json['has_thumbnail']),
+    name: readString(json['name']) ?? '',
+    resourceId: readString(json['resource_id']) ?? '',
+    resourceType: readString(json['resource_type']) ?? '',
+    subtitle: readString(json['subtitle']),
+    suggested: readBool(json['suggested']) ?? false,
+  );
+
+  final bool? hasThumbnail;
+  final String name;
+  final String resourceId;
+  final String resourceType;
+  final String? subtitle;
+  final bool suggested;
+
+  Map<String, Object?> toJson() => {
+    'has_thumbnail': hasThumbnail,
+    'name': name,
+    'resource_id': resourceId,
+    'resource_type': resourceType,
+    'subtitle': subtitle,
+    'suggested': suggested,
+  };
+}
+
 /// One page of a system's books matching the shelf filters (issue #221).
 class SystemBooksPage {
   const SystemBooksPage({this.books = const [], this.total = 0});
@@ -3469,6 +3865,349 @@ class SystemSummary {
   };
 }
 
+/// A tag's summary plus one page of the items carrying it directly.
+class TagItemsResponse {
+  const TagItemsResponse({
+    this.category = '',
+    this.counts = const {},
+    this.display = '',
+    this.folders = const [],
+    this.internal = '',
+    this.items = const [],
+    this.total = 0,
+  });
+
+  factory TagItemsResponse.fromJson(Map<String, Object?> json) => TagItemsResponse(
+    category: readString(json['category']) ?? '',
+    counts: readMap(json['counts'], (e) => readInt(e)) ?? const {},
+    display: readString(json['display']) ?? '',
+    folders: readList(json['folders'], (e) => readObject(e, TaggedFolder.fromJson)) ?? const [],
+    internal: readString(json['internal']) ?? '',
+    items: readList(json['items'], (e) => e) ?? const [],
+    total: readInt(json['total']) ?? 0,
+  );
+
+  final String category;
+  final Map<String, int> counts;
+  final String display;
+  final List<TaggedFolder> folders;
+  final String internal;
+  final List<Object?> items;
+  final int total;
+
+  Map<String, Object?> toJson() => {
+    'category': category,
+    'counts': counts,
+    'display': display,
+    'folders': folders.map((e) => e.toJson()).toList(),
+    'internal': internal,
+    'items': items.map((e) => e).toList(),
+    'total': total,
+  };
+}
+
+/// One row of the tags listing, after folder tags are merged in.
+///
+/// `category` comes from `tag_service.effective_category`, which always returns
+/// a string. A folder-only tag has no `Tag` row, so its entry is built from
+/// scratch by `_merge_folder_tags` — the same four keys either way, plus the
+/// `is_favorite` flag the handler stamps on every row before returning.
+class TagListItem {
+  const TagListItem({
+    this.category = '',
+    this.count = 0,
+    this.display = '',
+    this.internal = '',
+    this.isFavorite = false,
+  });
+
+  factory TagListItem.fromJson(Map<String, Object?> json) => TagListItem(
+    category: readString(json['category']) ?? '',
+    count: readInt(json['count']) ?? 0,
+    display: readString(json['display']) ?? '',
+    internal: readString(json['internal']) ?? '',
+    isFavorite: readBool(json['is_favorite']) ?? false,
+  );
+
+  final String category;
+  final int count;
+  final String display;
+  final String internal;
+  final bool isFavorite;
+
+  Map<String, Object?> toJson() => {
+    'category': category,
+    'count': count,
+    'display': display,
+    'internal': internal,
+    'is_favorite': isFavorite,
+  };
+}
+
+class TaggedAudioItem {
+  const TaggedAudioItem({
+    this.duration = 0,
+    this.fileSize,
+    this.filename = '',
+    this.hasArtwork = false,
+    this.itemId = '',
+    this.itemType = '',
+    this.title = '',
+  });
+
+  factory TaggedAudioItem.fromJson(Map<String, Object?> json) => TaggedAudioItem(
+    duration: readDouble(json['duration']) ?? 0,
+    fileSize: readInt(json['file_size']),
+    filename: readString(json['filename']) ?? '',
+    hasArtwork: readBool(json['has_artwork']) ?? false,
+    itemId: readString(json['item_id']) ?? '',
+    itemType: readString(json['item_type']) ?? '',
+    title: readString(json['title']) ?? '',
+  );
+
+  final double duration;
+  final int? fileSize;
+  final String filename;
+  final bool hasArtwork;
+  final String itemId;
+  final String itemType;
+  final String title;
+
+  Map<String, Object?> toJson() => {
+    'duration': duration,
+    'file_size': fileSize,
+    'filename': filename,
+    'has_artwork': hasArtwork,
+    'item_id': itemId,
+    'item_type': itemType,
+    'title': title,
+  };
+}
+
+class TaggedBookItem {
+  const TaggedBookItem({
+    this.category,
+    this.hasThumbnail,
+    this.indexFailed,
+    this.indexed,
+    this.itemId = '',
+    this.itemType = '',
+    this.pageCount,
+    this.title = '',
+  });
+
+  factory TaggedBookItem.fromJson(Map<String, Object?> json) => TaggedBookItem(
+    category: readString(json['category']),
+    hasThumbnail: readBool(json['has_thumbnail']),
+    indexFailed: readBool(json['index_failed']),
+    indexed: readBool(json['indexed']),
+    itemId: readString(json['item_id']) ?? '',
+    itemType: readString(json['item_type']) ?? '',
+    pageCount: readInt(json['page_count']),
+    title: readString(json['title']) ?? '',
+  );
+
+  final String? category;
+  final bool? hasThumbnail;
+  final bool? indexFailed;
+  final bool? indexed;
+  final String itemId;
+  final String itemType;
+  final int? pageCount;
+  final String title;
+
+  Map<String, Object?> toJson() => {
+    'category': category,
+    'has_thumbnail': hasThumbnail,
+    'index_failed': indexFailed,
+    'indexed': indexed,
+    'item_id': itemId,
+    'item_type': itemType,
+    'page_count': pageCount,
+    'title': title,
+  };
+}
+
+/// A folder carrying the tag, with how many items it holds.
+///
+/// The items come a page at a time from ``/tags/{internal}/folder-items``,
+/// addressed by ``key`` (the folder record's own path; ``path`` is for display).
+class TaggedFolder {
+  const TaggedFolder({this.count = 0, this.key = '', this.path = '', this.resourceType = ''});
+
+  factory TaggedFolder.fromJson(Map<String, Object?> json) => TaggedFolder(
+    count: readInt(json['count']) ?? 0,
+    key: readString(json['key']) ?? '',
+    path: readString(json['path']) ?? '',
+    resourceType: readString(json['resource_type']) ?? '',
+  );
+
+  final int count;
+  final String key;
+  final String path;
+  final String resourceType;
+
+  Map<String, Object?> toJson() => {
+    'count': count,
+    'key': key,
+    'path': path,
+    'resource_type': resourceType,
+  };
+}
+
+class TaggedMapItem {
+  const TaggedMapItem({
+    this.fileSize,
+    this.filename = '',
+    this.hasThumbnail,
+    this.itemId = '',
+    this.itemType = '',
+  });
+
+  factory TaggedMapItem.fromJson(Map<String, Object?> json) => TaggedMapItem(
+    fileSize: readInt(json['file_size']),
+    filename: readString(json['filename']) ?? '',
+    hasThumbnail: readBool(json['has_thumbnail']),
+    itemId: readString(json['item_id']) ?? '',
+    itemType: readString(json['item_type']) ?? '',
+  );
+
+  final int? fileSize;
+  final String filename;
+  final bool? hasThumbnail;
+  final String itemId;
+  final String itemType;
+
+  Map<String, Object?> toJson() => {
+    'file_size': fileSize,
+    'filename': filename,
+    'has_thumbnail': hasThumbnail,
+    'item_id': itemId,
+    'item_type': itemType,
+  };
+}
+
+class TaggedModelItem {
+  const TaggedModelItem({
+    this.fileSize,
+    this.filename = '',
+    this.hasThumbnail,
+    this.isPresupported = false,
+    this.isUnsupported = false,
+    this.itemId = '',
+    this.itemType = '',
+    this.triangleCount,
+  });
+
+  factory TaggedModelItem.fromJson(Map<String, Object?> json) => TaggedModelItem(
+    fileSize: readInt(json['file_size']),
+    filename: readString(json['filename']) ?? '',
+    hasThumbnail: readBool(json['has_thumbnail']),
+    isPresupported: readBool(json['is_presupported']) ?? false,
+    isUnsupported: readBool(json['is_unsupported']) ?? false,
+    itemId: readString(json['item_id']) ?? '',
+    itemType: readString(json['item_type']) ?? '',
+    triangleCount: readInt(json['triangle_count']),
+  );
+
+  final int? fileSize;
+  final String filename;
+  final bool? hasThumbnail;
+  final bool isPresupported;
+  final bool isUnsupported;
+  final String itemId;
+  final String itemType;
+  final int? triangleCount;
+
+  Map<String, Object?> toJson() => {
+    'file_size': fileSize,
+    'filename': filename,
+    'has_thumbnail': hasThumbnail,
+    'is_presupported': isPresupported,
+    'is_unsupported': isUnsupported,
+    'item_id': itemId,
+    'item_type': itemType,
+    'triangle_count': triangleCount,
+  };
+}
+
+class TaggedSystemItem {
+  const TaggedSystemItem({
+    this.coverBookId,
+    this.itemId = '',
+    this.itemType = '',
+    this.name = '',
+    this.publishers = const [],
+  });
+
+  factory TaggedSystemItem.fromJson(Map<String, Object?> json) => TaggedSystemItem(
+    coverBookId: readString(json['cover_book_id']),
+    itemId: readString(json['item_id']) ?? '',
+    itemType: readString(json['item_type']) ?? '',
+    name: readString(json['name']) ?? '',
+    publishers:
+        readList(json['publishers'], (e) => readObject(e, PublisherRef.fromJson)) ?? const [],
+  );
+
+  final String? coverBookId;
+  final String itemId;
+  final String itemType;
+  final String name;
+  final List<PublisherRef> publishers;
+
+  Map<String, Object?> toJson() => {
+    'cover_book_id': coverBookId,
+    'item_id': itemId,
+    'item_type': itemType,
+    'name': name,
+    'publishers': publishers.map((e) => e.toJson()).toList(),
+  };
+}
+
+class TaggedTokenItem {
+  const TaggedTokenItem({
+    this.fileSize,
+    this.filename = '',
+    this.hasThumbnail,
+    this.itemId = '',
+    this.itemType = '',
+  });
+
+  factory TaggedTokenItem.fromJson(Map<String, Object?> json) => TaggedTokenItem(
+    fileSize: readInt(json['file_size']),
+    filename: readString(json['filename']) ?? '',
+    hasThumbnail: readBool(json['has_thumbnail']),
+    itemId: readString(json['item_id']) ?? '',
+    itemType: readString(json['item_type']) ?? '',
+  );
+
+  final int? fileSize;
+  final String filename;
+  final bool? hasThumbnail;
+  final String itemId;
+  final String itemType;
+
+  Map<String, Object?> toJson() => {
+    'file_size': fileSize,
+    'filename': filename,
+    'has_thumbnail': hasThumbnail,
+    'item_id': itemId,
+    'item_type': itemType,
+  };
+}
+
+class TagsResponse {
+  const TagsResponse({this.tags = const []});
+
+  factory TagsResponse.fromJson(Map<String, Object?> json) => TagsResponse(
+    tags: readList(json['tags'], (e) => readObject(e, TagListItem.fromJson)) ?? const [],
+  );
+
+  final List<TagListItem> tags;
+
+  Map<String, Object?> toJson() => {'tags': tags.map((e) => e.toJson()).toList()};
+}
+
 /// One PDF outline node; `children` nests the levels below it.
 class TocEntry {
   const TocEntry({this.children = const [], this.level = 0, this.page = 0, this.title = ''});
@@ -3517,6 +4256,127 @@ class TransferCandidate {
   final String userId;
 
   Map<String, Object?> toJson() => {'name': name, 'user_id': userId};
+}
+
+/// The visibility subset any authenticated user may read.
+class UISettingsResponse {
+  const UISettingsResponse({
+    this.apiKeysEnabled = false,
+    this.campaignUploadMaxFileMb = 0,
+    this.campaignUploadMaxTotalMb = 0,
+    this.campaignUploadsDisabled = false,
+    this.guestAccessEnabled = false,
+    this.hideArmies = false,
+    this.hideArmory = false,
+    this.hideAudio = false,
+    this.hideCampaigns = false,
+    this.hideLeagues = false,
+    this.hideLibrary = false,
+    this.hideMaps = false,
+    this.hideModels = false,
+    this.hideTokens = false,
+    this.libraryWritable = false,
+    this.mcpEnabled = false,
+    this.shareLinksEnabled = false,
+    this.showStatAudio = false,
+    this.showStatBooks = false,
+    this.showStatLibrarySize = false,
+    this.showStatMaps = false,
+    this.showStatModels = false,
+    this.showStatPages = false,
+    this.showStatSize = false,
+    this.showStatSystems = false,
+    this.showStatTokens = false,
+    this.sidebarStats,
+  });
+
+  factory UISettingsResponse.fromJson(Map<String, Object?> json) => UISettingsResponse(
+    apiKeysEnabled: readBool(json['api_keys_enabled']) ?? false,
+    campaignUploadMaxFileMb: readInt(json['campaign_upload_max_file_mb']) ?? 0,
+    campaignUploadMaxTotalMb: readInt(json['campaign_upload_max_total_mb']) ?? 0,
+    campaignUploadsDisabled: readBool(json['campaign_uploads_disabled']) ?? false,
+    guestAccessEnabled: readBool(json['guest_access_enabled']) ?? false,
+    hideArmies: readBool(json['hide_armies']) ?? false,
+    hideArmory: readBool(json['hide_armory']) ?? false,
+    hideAudio: readBool(json['hide_audio']) ?? false,
+    hideCampaigns: readBool(json['hide_campaigns']) ?? false,
+    hideLeagues: readBool(json['hide_leagues']) ?? false,
+    hideLibrary: readBool(json['hide_library']) ?? false,
+    hideMaps: readBool(json['hide_maps']) ?? false,
+    hideModels: readBool(json['hide_models']) ?? false,
+    hideTokens: readBool(json['hide_tokens']) ?? false,
+    libraryWritable: readBool(json['library_writable']) ?? false,
+    mcpEnabled: readBool(json['mcp_enabled']) ?? false,
+    shareLinksEnabled: readBool(json['share_links_enabled']) ?? false,
+    showStatAudio: readBool(json['show_stat_audio']) ?? false,
+    showStatBooks: readBool(json['show_stat_books']) ?? false,
+    showStatLibrarySize: readBool(json['show_stat_library_size']) ?? false,
+    showStatMaps: readBool(json['show_stat_maps']) ?? false,
+    showStatModels: readBool(json['show_stat_models']) ?? false,
+    showStatPages: readBool(json['show_stat_pages']) ?? false,
+    showStatSize: readBool(json['show_stat_size']) ?? false,
+    showStatSystems: readBool(json['show_stat_systems']) ?? false,
+    showStatTokens: readBool(json['show_stat_tokens']) ?? false,
+    sidebarStats: readList(json['sidebar_stats'], (e) => readString(e)),
+  );
+
+  final bool apiKeysEnabled;
+  final int campaignUploadMaxFileMb;
+  final int campaignUploadMaxTotalMb;
+  final bool campaignUploadsDisabled;
+  final bool guestAccessEnabled;
+  final bool hideArmies;
+  final bool hideArmory;
+  final bool hideAudio;
+  final bool hideCampaigns;
+  final bool hideLeagues;
+  final bool hideLibrary;
+  final bool hideMaps;
+  final bool hideModels;
+  final bool hideTokens;
+  final bool libraryWritable;
+  final bool mcpEnabled;
+  final bool shareLinksEnabled;
+  final bool showStatAudio;
+  final bool showStatBooks;
+  final bool showStatLibrarySize;
+  final bool showStatMaps;
+  final bool showStatModels;
+  final bool showStatPages;
+  final bool showStatSize;
+  final bool showStatSystems;
+  final bool showStatTokens;
+  final List<String>? sidebarStats;
+
+  Map<String, Object?> toJson() => {
+    'api_keys_enabled': apiKeysEnabled,
+    'campaign_upload_max_file_mb': campaignUploadMaxFileMb,
+    'campaign_upload_max_total_mb': campaignUploadMaxTotalMb,
+    'campaign_uploads_disabled': campaignUploadsDisabled,
+    'guest_access_enabled': guestAccessEnabled,
+    'hide_armies': hideArmies,
+    'hide_armory': hideArmory,
+    'hide_audio': hideAudio,
+    'hide_campaigns': hideCampaigns,
+    'hide_leagues': hideLeagues,
+    'hide_library': hideLibrary,
+    'hide_maps': hideMaps,
+    'hide_models': hideModels,
+    'hide_tokens': hideTokens,
+    'library_writable': libraryWritable,
+    'mcp_enabled': mcpEnabled,
+    'share_links_enabled': shareLinksEnabled,
+    'show_stat_audio': showStatAudio,
+    'show_stat_books': showStatBooks,
+    'show_stat_library_size': showStatLibrarySize,
+    'show_stat_maps': showStatMaps,
+    'show_stat_models': showStatModels,
+    'show_stat_pages': showStatPages,
+    'show_stat_size': showStatSize,
+    'show_stat_systems': showStatSystems,
+    'show_stat_tokens': showStatTokens,
+    'sidebar_stats': sidebarStats?.map((e) => e).toList(),
+  };
 }
 
 class UserImporterInstalled {

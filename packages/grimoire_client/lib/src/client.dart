@@ -202,6 +202,27 @@ class GrimoireClient {
   Future<Uint8List> systemCover(String systemId, {String? version}) =>
       _bytes('/api/systems/${_seg(systemId)}/cover', query: {'v': version});
 
+  Future<Uint8List> mapThumbnail(String mapId) => _bytes('/api/maps/${_seg(mapId)}/thumbnail');
+
+  Future<Uint8List> tokenThumbnail(String tokenId) =>
+      _bytes('/api/tokens/${_seg(tokenId)}/thumbnail');
+
+  Future<Uint8List> audioArtwork(String audioId) => _bytes('/api/audio/${_seg(audioId)}/artwork');
+
+  /// A map drawn as an image: a PDF map's first page rendered, an image map as it is.
+  Future<Uint8List> mapImage(String mapId, {int width = 2400}) =>
+      _bytes('/api/maps/${_seg(mapId)}/page/1', query: {'width': '$width'});
+
+  /// A library file as it is stored: `map`, `token` or `audio` [type].
+  Future<Download> mediaFile(String type, String id) async {
+    final collection = switch (type) {
+      'map' => 'maps',
+      'token' => 'tokens',
+      _ => 'audio',
+    };
+    return Download._of(await _send('GET', '/api/$collection/${_seg(id)}/file', accept: '*/*'));
+  }
+
   // ---------------------------------------------------------- characters
 
   /// Characters the user can read: their own, and their parties' in campaigns.
@@ -414,7 +435,15 @@ class GrimoireClient {
       CampaignOut.fromJson(await _json('GET', '/api/campaigns/${_seg(campaignId)}'));
 
   Future<CampaignOut> createCampaign(CampaignCreate campaign) async => CampaignOut.fromJson(
-    await _json('POST', '/api/campaigns', body: _withoutNulls(campaign.toJson())),
+    await _json(
+      'POST',
+      '/api/campaigns',
+      body: {
+        ..._withoutNulls(campaign.toJson()),
+        if (campaign.resources != null)
+          'resources': [for (final r in campaign.resources!) _withoutNulls(r.toJson())],
+      },
+    ),
   );
 
   /// Changes the fields [update] sets; null leaves a field as it was and an
@@ -519,6 +548,199 @@ class GrimoireClient {
 
   Future<void> deleteCampaignMemberArt(String campaignId, String memberId) =>
       _send('DELETE', '/api/campaigns/${_seg(campaignId)}/members/${_seg(memberId)}/art');
+
+  /// Sets the banner from an image the server already holds: a library map,
+  /// token, book cover or audio artwork, or one of the campaign's own uploads
+  /// ([sourceType] `map`, `token`, `book`, `audio` or `campaign_file`).
+  Future<BannerUploadOut> setCampaignBannerFromSource(
+    String campaignId, {
+    required String sourceType,
+    required String sourceId,
+  }) async => BannerUploadOut.fromJson(
+    await _json(
+      'POST',
+      '/api/campaigns/${_seg(campaignId)}/banner/from-source',
+      body: BannerSourceIn(sourceType: sourceType, sourceId: sourceId).toJson(),
+    ),
+  );
+
+  // ------------------------------------------------------------ resources
+
+  /// The library items and files linked to a campaign that the user may see.
+  /// The GM's copy carries each private resource's share list.
+  Future<List<LinkedResourceOut>> campaignResources(String campaignId) async => _list(
+    await _jsonAny('GET', '/api/campaigns/${_seg(campaignId)}/resources'),
+    LinkedResourceOut.fromJson,
+  );
+
+  /// Links [resources] at once. Ones already linked, or that the user may not
+  /// link, are skipped; the answer holds the links that were made.
+  Future<List<LinkedResourceOut>> linkCampaignResources(
+    String campaignId,
+    List<ResourceAdd> resources,
+  ) async => _list(
+    _decode(
+      await _send(
+        'POST',
+        '/api/campaigns/${_seg(campaignId)}/resources/bulk',
+        body: {
+          'resources': [for (final r in resources) _withoutNulls(r.toJson())],
+        },
+      ),
+    ),
+    LinkedResourceOut.fromJson,
+  );
+
+  /// Changes a link's visibility, share list or category. A [ResourceUpdate]
+  /// with `categoryId: ''` puts it back in its type's group.
+  Future<LinkedResourceOut> updateCampaignResource(
+    String campaignId,
+    String resourceId,
+    ResourceUpdate update,
+  ) async => LinkedResourceOut.fromJson(
+    await _json(
+      'PATCH',
+      '/api/campaigns/${_seg(campaignId)}/resources/${_seg(resourceId)}',
+      body: _withoutNulls(update.toJson()),
+    ),
+  );
+
+  /// Puts the campaign's links in the order of [orderedIds].
+  Future<void> reorderCampaignResources(String campaignId, List<String> orderedIds) => _send(
+    'PUT',
+    '/api/campaigns/${_seg(campaignId)}/resources/reorder',
+    body: {'ordered_ids': orderedIds},
+  );
+
+  /// Unlinks a resource. An uploaded file is deleted with it.
+  Future<void> removeCampaignResource(String campaignId, String resourceId) =>
+      _send('DELETE', '/api/campaigns/${_seg(campaignId)}/resources/${_seg(resourceId)}');
+
+  /// Uploads a file for the campaign, linked GM-only.
+  Future<LinkedResourceOut> uploadCampaignFile(String campaignId, Upload file) async =>
+      LinkedResourceOut.fromJson(
+        await _json('POST', '/api/campaigns/${_seg(campaignId)}/files', body: file),
+      );
+
+  /// One of the campaign's uploaded files.
+  Future<Download> campaignFile(String campaignId, String fileId) async => Download._of(
+    await _send('GET', '/api/campaigns/${_seg(campaignId)}/files/${_seg(fileId)}', accept: '*/*'),
+  );
+
+  /// The library search behind the resource picker: one [resourceType]
+  /// (`book`, `map`, `token` or `audio`) at a time, matched on name and folder.
+  /// [systemId] narrows books to a system and the systems under it.
+  Future<List<ResourceSearchHit>> searchResources({
+    String query = '',
+    String? resourceType,
+    String? systemId,
+  }) async => _list(
+    await _jsonAny(
+      'GET',
+      '/api/campaigns/resources/search',
+      query: {
+        'q': query,
+        'resource_type': resourceType,
+        'system_id': (systemId ?? '').isEmpty ? null : systemId,
+      },
+    ),
+    ResourceSearchHit.fromJson,
+  );
+
+  /// A system's books for a new campaign, its core books flagged `suggested`.
+  Future<List<SuggestedResourceOut>> suggestedResources(String systemId) async => _list(
+    await _jsonAny('GET', '/api/campaigns/resources/suggested/${_seg(systemId)}'),
+    SuggestedResourceOut.fromJson,
+  );
+
+  /// The campaign's resource categories, in the GM's order.
+  Future<List<CampaignCategoryOut>> campaignCategories(String campaignId) async => _list(
+    await _jsonAny(
+      'GET',
+      '/api/campaigns/${_seg(campaignId)}/categories',
+      query: {'kind': 'resource'},
+    ),
+    CampaignCategoryOut.fromJson,
+  );
+
+  Future<CampaignCategoryOut> createCampaignCategory(String campaignId, String name) async =>
+      CampaignCategoryOut.fromJson(
+        await _json(
+          'POST',
+          '/api/campaigns/${_seg(campaignId)}/categories',
+          body: _withoutNulls(CategoryCreate(name: name, kind: 'resource').toJson()),
+        ),
+      );
+
+  Future<CampaignCategoryOut> renameCampaignCategory(
+    String campaignId,
+    String categoryId,
+    String name,
+  ) async => CampaignCategoryOut.fromJson(
+    await _json(
+      'PATCH',
+      '/api/campaigns/${_seg(campaignId)}/categories/${_seg(categoryId)}',
+      body: {'name': name},
+    ),
+  );
+
+  Future<void> reorderCampaignCategories(String campaignId, List<String> orderedIds) => _send(
+    'PUT',
+    '/api/campaigns/${_seg(campaignId)}/categories/reorder',
+    body: {'ordered_ids': orderedIds},
+  );
+
+  /// The order of the resource groups: `cat:<id>` and `type:<type>` keys.
+  /// The answer is the order as stored, unknown keys dropped.
+  Future<List<String>> setResourceGroupOrder(String campaignId, List<String> orderedKeys) async =>
+      ResourceGroupOrderOut.fromJson(
+        await _json(
+          'PUT',
+          '/api/campaigns/${_seg(campaignId)}/resource-group-order',
+          body: {'ordered_keys': orderedKeys},
+        ),
+      ).resourceGroupOrder;
+
+  /// Deletes a category. Its resources go back to their type's group, or,
+  /// with [unlinkItems], are unlinked too.
+  Future<void> deleteCampaignCategory(
+    String campaignId,
+    String categoryId, {
+    bool unlinkItems = false,
+  }) => _send(
+    'DELETE',
+    '/api/campaigns/${_seg(campaignId)}/categories/${_seg(categoryId)}',
+    query: {'mode': unlinkItems ? 'delete_items' : 'uncategorize'},
+  );
+
+  // ----------------------------------------------------------------- tags
+
+  Future<List<TagListItem>> tags() async =>
+      TagsResponse.fromJson(await _json('GET', '/api/tags')).tags;
+
+  /// Everything carrying tag [internal], every page of it. Items differ by
+  /// type, so each is the server's map: `item_type`, `item_id`, and a
+  /// `title` or `filename`.
+  Future<List<Map<String, Object?>>> taggedItems(String internal) async {
+    final out = <Map<String, Object?>>[];
+    for (var offset = 0; ; offset += 500) {
+      final page = TagItemsResponse.fromJson(
+        await _json(
+          'GET',
+          '/api/tags/${_seg(internal)}/items',
+          query: {'limit': '500', 'offset': '$offset'},
+        ),
+      );
+      out.addAll(page.items.whereType<Map<String, Object?>>());
+      if (page.items.isEmpty || out.length >= page.total) return out;
+    }
+  }
+
+  // ------------------------------------------------------------- settings
+
+  /// Settings every signed-in user reads: hidden sections, upload limits.
+  Future<UISettingsResponse> uiSettings() async =>
+      UISettingsResponse.fromJson(await _json('GET', '/api/settings/ui'));
 
   // ------------------------------------------------- schedule and calendar
 
@@ -886,6 +1108,46 @@ class GrimoireClient {
     }
     return response.reasonPhrase ?? 'HTTP ${response.statusCode}';
   }
+}
+
+/// A file fetched from the server, with the name it was sent under when the
+/// server gave one (`Content-Disposition`).
+class Download {
+  const Download(this.bytes, {this.filename});
+
+  factory Download._of(http.Response response) => Download(
+    response.bodyBytes,
+    filename: dispositionFilename(response.headers['content-disposition']),
+  );
+
+  final Uint8List bytes;
+  final String? filename;
+}
+
+/// The file name in a `Content-Disposition` header: the RFC 5987
+/// `filename*=UTF-8''…` form when there is one, else the plain `filename=`.
+String? dispositionFilename(String? header) {
+  if (header == null) return null;
+  final extended = RegExp(
+    r"filename\*\s*=\s*([^']*)'[^']*'([^;]+)",
+    caseSensitive: false,
+  ).firstMatch(header);
+  if (extended != null) {
+    try {
+      final name = Uri.decodeComponent(extended.group(2)!.trim());
+      if (name.isNotEmpty) return name;
+    } on ArgumentError {
+      // A malformed escape: fall back to the plain form.
+    } on FormatException {
+      // Likewise.
+    }
+  }
+  final plain = RegExp(
+    r'filename\s*=\s*("([^"]*)"|[^;]+)',
+    caseSensitive: false,
+  ).firstMatch(header);
+  final name = (plain?.group(2) ?? plain?.group(1))?.trim();
+  return name == null || name.isEmpty ? null : name;
 }
 
 /// A file to upload, sent as the multipart part `file`.

@@ -14,11 +14,12 @@ import 'campaign_editor.dart';
 import 'campaign_format.dart';
 import 'campaign_members.dart';
 import 'campaign_providers.dart';
+import 'campaign_resources.dart';
 import 'campaign_schedule.dart';
 import 'campaigns_view.dart' show CampaignBadge;
 
-/// One campaign's page: its banner and details, the people at the table, and
-/// the characters played there.
+/// One campaign's page: its banner and details, the people at the table, its
+/// schedule and resources, and the characters played there.
 class CampaignView extends ConsumerWidget {
   const CampaignView({super.key, required this.campaignId});
 
@@ -61,6 +62,7 @@ class CampaignView extends ConsumerWidget {
               const SizedBox(height: 20),
               CampaignSchedule(rights: rights),
             ],
+            CampaignResources(rights: rights),
             CampaignCharacters(rights: rights),
           ],
         );

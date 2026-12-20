@@ -6,6 +6,7 @@ import '../app/theme.dart';
 import '../sources/client_providers.dart';
 import '../widgets/async_body.dart';
 import '../widgets/pick_image.dart';
+import 'banner_source_picker.dart';
 import 'campaign_format.dart';
 import 'campaign_providers.dart';
 
@@ -215,6 +216,26 @@ class _BannerDialogState extends ConsumerState<_BannerDialog> {
             child: const Text('Remove', style: TextStyle(color: GrimoireColors.danger)),
           ),
         OutlinedButton(
+          key: const Key('banner-from-library'),
+          onPressed: _busy
+              ? null
+              : () async {
+                  final source = await showDialog<BannerSource>(
+                    context: context,
+                    builder: (_) => BannerSourcePicker(campaignId: widget.campaignId),
+                  );
+                  if (source == null) return;
+                  await _run(
+                    (client) => client.setCampaignBannerFromSource(
+                      widget.campaignId,
+                      sourceType: source.type,
+                      sourceId: source.id,
+                    ),
+                  );
+                },
+          child: const Text('From Grimoire…'),
+        ),
+        OutlinedButton(
           key: const Key('banner-upload'),
           onPressed: _busy
               ? null
@@ -223,7 +244,7 @@ class _BannerDialogState extends ConsumerState<_BannerDialog> {
                   if (picked == null) return;
                   await _run((client) => client.uploadCampaignBanner(widget.campaignId, picked));
                 },
-          child: Text(campaign?.hasBanner == true ? 'Replace…' : 'Choose a picture…'),
+          child: Text(campaign?.hasBanner == true ? 'Replace with a file…' : 'From a file…'),
         ),
         FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Done')),
       ],

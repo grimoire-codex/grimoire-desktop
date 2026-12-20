@@ -82,8 +82,12 @@ server that offers only SSO is signed in to with an API key.
      monthly, rotating or custom dates, with a preview of the next sessions), the
      availability chart (answering, the GM answering for players and cancelling
      sessions) and calendar links (an .ics download, and feed links to copy or add to
-     Calendar). Still to come: resources, guests, uploaded character sheets and tokens,
-     and the notes wiki.
+     Calendar), and resources (library books, maps, tokens and audio linked from a
+     picker that browses by folder, searches and adds by tag, with a new campaign's core
+     books ticked; uploaded files; the GM's categories and group order; who sees each one;
+     books open in the reader, pictures in a viewer, documents and sound in the Mac's own
+     apps), and a banner taken from a picture already in Grimoire. Still to come: guests,
+     uploaded character sheets and tokens, and the notes wiki.
    - Maps/tokens/audio, admin and settings, the GM screen, wargames (armies
      and leagues), library extras (compendium, metadata, bulk edits, favorites, tags,
      share links, duplicates), and the editors (VTT map editor, token creator).

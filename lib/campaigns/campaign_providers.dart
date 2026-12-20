@@ -50,6 +50,45 @@ final calendarSubscriptionProvider = FutureProvider.autoDispose
       (ref, campaignId) => campaignClient(ref).calendarSubscription(campaignId: campaignId),
     );
 
+/// The library items and files linked to a campaign that the user may see.
+final campaignResourcesProvider = FutureProvider.autoDispose
+    .family<List<LinkedResourceOut>, String>(
+      (ref, id) => campaignClient(ref).campaignResources(id),
+    );
+
+/// The GM's categories for a campaign's resources.
+final campaignCategoriesProvider = FutureProvider.autoDispose
+    .family<List<CampaignCategoryOut>, String>(
+      (ref, id) => campaignClient(ref).campaignCategories(id),
+    );
+
+/// Settings every user reads: which library sections are hidden, and
+/// whether campaign uploads are turned off.
+final uiSettingsProvider = FutureProvider.autoDispose<UISettingsResponse>(
+  (ref) => campaignClient(ref).uiSettings(),
+);
+
+/// The library's tags, for picking everything that carries one.
+final libraryTagsProvider = FutureProvider.autoDispose<List<TagListItem>>(
+  (ref) => campaignClient(ref).tags(),
+);
+
+/// One search of the resource picker: a type, a query, and for books a system.
+typedef ResourceQuery = ({String type, String query, String? systemId});
+
+final resourceSearchProvider = FutureProvider.autoDispose
+    .family<List<ResourceSearchHit>, ResourceQuery>(
+      (ref, q) =>
+          campaignClient(ref)
+              .searchResources(query: q.query, resourceType: q.type, systemId: q.systemId),
+    );
+
+/// A system's books for a new campaign, its core ones suggested.
+final suggestedResourcesProvider = FutureProvider.autoDispose
+    .family<List<SuggestedResourceOut>, String>(
+      (ref, systemId) => campaignClient(ref).suggestedResources(systemId),
+    );
+
 /// After a change to campaign [id]: its page, the lists that show it, and the
 /// character screens that name campaigns.
 void campaignChanged(WidgetRef ref, [String? id]) {
@@ -58,6 +97,8 @@ void campaignChanged(WidgetRef ref, [String? id]) {
     ref.invalidate(campaignCharactersProvider(id));
     ref.invalidate(campaignScheduleProvider(id));
     ref.invalidate(campaignAvailabilityProvider(id));
+    ref.invalidate(campaignResourcesProvider(id));
+    ref.invalidate(campaignCategoriesProvider(id));
   }
   ref.invalidate(campaignsProvider);
   ref.invalidate(placeableCampaignsProvider);

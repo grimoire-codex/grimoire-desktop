@@ -61,3 +61,26 @@ CalendarSubscriptionOut
 CatalogResponse
 ContentTypeListResponse
 ResolveResponse
+
+# Campaign resources
+LinkedResourceOut
+ResourceAdd
+ResourceBulkAdd
+ResourceUpdate
+ResourceReorder
+ResourceSearchHit
+SuggestedResourceOut
+CampaignCategoryOut
+CategoryCreate
+CategoryUpdate
+CategoryReorder
+ResourceGroupOrder
+ResourceGroupOrderOut
+BannerSourceIn
+
+# Settings
+UISettingsResponse
+
+# Tags
+TagsResponse
+TagItemsResponse
