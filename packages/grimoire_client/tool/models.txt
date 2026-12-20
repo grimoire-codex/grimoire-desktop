@@ -41,6 +41,14 @@ UserImporterInstalled
 
 # Campaigns
 CampaignOut
+CampaignCreate
+CampaignUpdate
+EligibleMemberOut
+MemberInviteOut
+MemberStatusOut
+BannerUploadOut
+BannerFocusOut
+MemberArtUploadOut
 
 # Content catalog
 CatalogResponse

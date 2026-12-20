@@ -4,7 +4,7 @@ import 'package:grimoire_client/grimoire_client.dart';
 import '../app/theme.dart';
 import '../widgets/async_body.dart';
 import '../widgets/grimoire_image.dart';
-import 'sheet/image_field.dart';
+import '../widgets/pick_image.dart';
 import 'sheet_controller.dart';
 
 /// A character's portrait image, framed the way the player chose (focus

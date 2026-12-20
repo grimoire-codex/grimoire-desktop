@@ -71,7 +71,15 @@ server that offers only SSO is signed in to with an API key.
      through a Dart port of Grimoire's formula engine (`grimoire_client`), checked against
      Grimoire's shared parity table and, with `tool/sheet_parity_check.dart`, against a
      real server on every community sheet.
-   - Campaigns, maps/tokens/audio, admin and settings, the GM screen, wargames (armies
+   - **Campaigns** (in progress). Done: the campaign list (invitations to accept or decline,
+     the tables you run, the ones you joined, personal and archived campaigns), new
+     campaigns (system, banner, group or personal), the campaign page (banner with its
+     focus, description in markdown, system, next session), editing, archiving,
+     converting a personal campaign to a group one, deleting and leaving, the roster
+     (inviting, character names, character art, removing players), and the characters
+     played there, grouped by player. Still to come: the schedule and availability,
+     resources, guests, uploaded character sheets and tokens, and the notes wiki.
+   - Maps/tokens/audio, admin and settings, the GM screen, wargames (armies
      and leagues), library extras (compendium, metadata, bulk edits, favorites, tags,
      share links, duplicates), and the editors (VTT map editor, token creator).
 4. **Shipping.** Developer ID signing and notarization, a DMG, and Sparkle updates.

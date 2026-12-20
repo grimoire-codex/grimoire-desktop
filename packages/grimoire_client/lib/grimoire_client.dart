@@ -5,6 +5,7 @@
 library;
 
 export 'src/client.dart' show GrimoireClient, Upload, refreshCookieName;
+export 'src/campaigns.dart';
 export 'src/characters.dart';
 export 'src/credentials.dart';
 export 'src/errors.dart';

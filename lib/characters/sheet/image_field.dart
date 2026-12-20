@@ -1,35 +1,12 @@
-import 'package:file_selector/file_selector.dart' as file_selector;
 import 'package:flutter/material.dart';
 import 'package:grimoire_client/grimoire_client.dart';
-import 'package:path/path.dart' as p;
 
 import '../../app/theme.dart';
 import '../../widgets/async_body.dart';
 import '../../widgets/grimoire_image.dart';
+import '../../widgets/pick_image.dart';
 import 'binding.dart';
 import 'sheet_scope.dart';
-
-const _imageTypes = file_selector.XTypeGroup(
-  label: 'Images',
-  extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'],
-);
-
-/// Asks for a picture file; null when cancelled.
-Future<Upload?> pickImage() async {
-  final file = await file_selector.openFile(acceptedTypeGroups: const [_imageTypes]);
-  if (file == null) return null;
-  final ext = p.extension(file.name).toLowerCase().replaceFirst('.', '');
-  return Upload(
-    await file.readAsBytes(),
-    filename: file.name,
-    contentType: switch (ext) {
-      'jpg' || 'jpeg' => 'image/jpeg',
-      'webp' => 'image/webp',
-      'gif' => 'image/gif',
-      _ => 'image/png',
-    },
-  );
-}
 
 /// An `image` field: the picture, and a way to set or remove it. Pictures
 /// upload straight to the character rather than through the edit queue.

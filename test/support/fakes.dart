@@ -12,6 +12,7 @@ import 'package:grimoire_desktop/sources/client_providers.dart';
 import 'package:grimoire_desktop/sources/source.dart';
 import 'package:grimoire_desktop/sources/source_store.dart';
 import 'package:grimoire_desktop/sources/sources_controller.dart';
+import 'package:grimoire_desktop/widgets/pick_image.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -64,6 +65,20 @@ class FakeGrimoire {
   /// Campaigns (CampaignOut JSON). A `has_gm` key decides what a character
   /// placed there reports as `campaign_has_gm`.
   final campaigns = <Map<String, Object?>>[];
+
+  /// Who `/api/auth/me` says is signed in.
+  Map<String, Object?> me = {
+    'id': 'u1',
+    'username': 'gm',
+    'role': 'admin',
+    'campaign_access': true,
+  };
+
+  /// The users a GM can invite (EligibleMemberOut JSON, `already_invited` kept up to date).
+  final eligible = <Map<String, Object?>>[];
+
+  /// Every campaign write, as `METHOD path`, with its JSON body when it has one.
+  final campaignWrites = <(String, Object?)>[];
 
   /// The importer listing (ImporterListResponse JSON).
   Map<String, Object?> importers = {'importers': <Object?>[], 'available': <Object?>[]};
@@ -165,7 +180,6 @@ class FakeGrimoire {
       final found = sheets[sheet.group(1)];
       return found == null ? json({'detail': 'Not found'}, 404) : json(found);
     }
-    if (path == '/api/campaigns') return json(campaigns);
     if (path == '/api/characters/importers') return json(importers);
     final importer = RegExp(r'^/api/(?:characters/importers|addons)/([^/]+)(/install)?$')
         .firstMatch(path);
@@ -232,7 +246,13 @@ class FakeGrimoire {
       return json(c);
     }
     if (path == '/api/characters' && r.method == 'GET') {
-      return json({'characters': characters.values.toList()});
+      final campaign = r.url.queryParameters['campaign_id'];
+      return json({
+        'characters': [
+          for (final c in characters.values)
+            if (campaign == null || c['campaign_id'] == campaign) c,
+        ],
+      });
     }
     if (path == '/api/characters' && r.method == 'POST') {
       final body = jsonDecode(r.body) as Map<String, Object?>;
@@ -288,6 +308,193 @@ class FakeGrimoire {
     return null;
   }
 
+  /// A campaign as the server sends it (CampaignOut JSON).
+  static Map<String, Object?> campaign(
+    String id, {
+    String? name,
+    String owner = 'u1',
+    String ownerName = 'gm',
+    bool group = true,
+    bool archived = false,
+    bool locked = false,
+    String? invitation,
+    String? description,
+    List<Map<String, Object?>> players = const [],
+  }) => {
+    'id': id,
+    'name': name ?? id,
+    'description': description,
+    'owner_id': owner,
+    'owner_display_name': ownerName,
+    'is_gm_campaign': group,
+    'gm_title': 'Game Master',
+    'system_display_name': '',
+    'has_schedule': false,
+    'has_banner': false,
+    'banner_focus_y': 50,
+    'resource_group_order': <String>[],
+    'is_archived': archived,
+    'locked': locked || archived,
+    'owner_has_campaign_access': true,
+    'has_gm': group,
+    'members': [
+      {'user_id': owner, 'username': ownerName, 'is_owner': true, 'status': 'accepted'},
+      // The signed-in test user (u1) is the one invited.
+      if (invitation != null) player('u1', status: invitation),
+      ...players,
+    ],
+    'created_at': '2026-01-01T00:00:00',
+    'updated_at': '2026-01-01T00:00:00',
+    'invitation_status': ?invitation,
+  };
+
+  /// A player row in a campaign's members.
+  static Map<String, Object?> player(
+    String userId, {
+    String status = 'accepted',
+    String? character,
+    bool guest = false,
+  }) => {
+    'user_id': userId,
+    'username': userId,
+    'id': 'm-$userId',
+    'status': status,
+    'character_name': ?character,
+    'is_owner': false,
+    'is_guest': guest,
+    'has_art': false,
+  };
+
+  static final _png = base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  );
+
+  http.Response? _campaigns(http.Request r) {
+    final path = r.url.path;
+    if (!path.startsWith('/api/campaigns')) return null;
+    Object? body() => r.body.isEmpty ? null : jsonDecode(r.body);
+    if (r.method != 'GET') {
+      campaignWrites.add((
+        '${r.method} $path',
+        r.headers['content-type']?.contains('json') == true ? body() : null,
+      ));
+    }
+    if (path == '/api/campaigns') {
+      if (r.method == 'POST') {
+        final b = body()! as Map<String, Object?>;
+        final made = campaign(
+          'new${campaigns.length + 1}',
+          name: b['name'] as String?,
+          owner: '${me['id']}',
+          ownerName: '${me['username']}',
+          group: b['is_gm_campaign'] == true,
+          description: b['description'] as String?,
+        )..['system_id'] = b['system_id'];
+        campaigns.add(made);
+        return json(made);
+      }
+      final archived = r.url.queryParameters['include_archived'] == 'true';
+      return json([
+        for (final c in campaigns)
+          if (archived || c['is_archived'] != true) c,
+      ]);
+    }
+    final m = RegExp(r'^/api/campaigns/([^/]+)(?:/(.*))?$').firstMatch(path)!;
+    final c = campaigns.where((k) => k['id'] == m.group(1)).firstOrNull;
+    if (c == null) return json({'detail': 'Campaign not found'}, 404);
+    final rest = m.group(2) ?? '';
+    final members = (c['members'] as List).cast<Map<String, Object?>>();
+    void touch() => c['updated_at'] = '2026-02-0${campaignWrites.length % 9 + 1}T00:00:00';
+    switch ((r.method, rest)) {
+      case ('GET', ''):
+        return json(c);
+      case ('PATCH', ''):
+        final b = body()! as Map<String, Object?>;
+        for (final k in ['name', 'description', 'gm_title']) {
+          if (b[k] != null) c[k] = b[k];
+        }
+        if (b['system_id'] != null) {
+          c['system_id'] = (b['system_id'] as String).isEmpty ? null : b['system_id'];
+        }
+        if (b['system_name'] != null) {
+          c['system_name'] = (b['system_name'] as String).isEmpty ? null : b['system_name'];
+        }
+        touch();
+        return json(c);
+      case ('DELETE', ''):
+        campaigns.remove(c);
+        return json({'ok': true});
+      case ('POST', 'convert-to-group'):
+        c['is_gm_campaign'] = true;
+        return json(c);
+      case ('PUT', 'archive'):
+        final archived = (body()! as Map)['archived'] == true;
+        c
+          ..['is_archived'] = archived
+          ..['locked'] = archived;
+        return json(c);
+      case ('GET', 'eligible-members'):
+        return json(eligible);
+      case ('POST', 'invite'):
+        final uid = (body()! as Map)['user_id'] as String;
+        members.add(player(uid, status: 'invited'));
+        for (final e in eligible) {
+          if (e['id'] == uid) e['already_invited'] = true;
+        }
+        return json({'user_id': uid, 'status': 'invited'});
+      case ('GET', 'banner'):
+        return http.Response.bytes(_png, 200, headers: {'content-type': 'image/png'});
+      case ('POST', 'banner'):
+        c['has_banner'] = true;
+        touch();
+        return json({'banner_path': 'banner.png'});
+      case ('DELETE', 'banner'):
+        c['has_banner'] = false;
+        touch();
+        return json({'ok': true});
+      case ('PUT', 'banner/focus'):
+        c['banner_focus_y'] = (body()! as Map)['focus_y'];
+        return json({'banner_focus_y': c['banner_focus_y']});
+    }
+    final member = RegExp(r'^members/([^/]+)(/art)?$').firstMatch(rest);
+    if (member != null) {
+      final key = member.group(1);
+      if (member.group(2) != null) {
+        final row = members.where((x) => x['id'] == key).first;
+        if (r.method == 'GET') {
+          return http.Response.bytes(_png, 200, headers: {'content-type': 'image/png'});
+        }
+        row['has_art'] = r.method == 'POST';
+        return json(r.method == 'POST' ? {'character_art_path': 'art.png'} : {'ok': true});
+      }
+      final row = members.where((x) => x['user_id'] == key).firstOrNull;
+      if (row == null) return json({'detail': 'Member not found'}, 404);
+      if (r.method == 'DELETE') {
+        members.remove(row);
+        // Leaving takes the campaign off the user's list.
+        if (key == me['id']) campaigns.remove(c);
+        return json({'ok': true});
+      }
+      final b = body()! as Map<String, Object?>;
+      if (b['status'] == 'declined') {
+        members.remove(row);
+        campaigns.remove(c);
+        return json({'user_id': key, 'status': 'declined'});
+      }
+      if (b['status'] == 'accepted') {
+        row['status'] = 'accepted';
+        c.remove('invitation_status');
+      }
+      if (b['character_name'] != null) row['character_name'] = b['character_name'];
+      return json({
+        'user_id': key,
+        'status': row['status'],
+        'character_name': row['character_name'],
+      });
+    }
+    return json({'detail': 'Not found'}, 404);
+  }
+
   bool _authorized(http.Request r) {
     final auth = r.headers['Authorization'];
     return r.headers['X-API-Key'] == 'good-key' ||
@@ -297,7 +504,7 @@ class FakeGrimoire {
   Future<http.Response> handle(http.Request r) async {
     requests.add(r);
     final path = r.url.path;
-    const user = {'id': 'u1', 'username': 'gm', 'role': 'admin'};
+    final user = me;
     switch (path) {
       case '/api/health':
         return json({
@@ -343,6 +550,8 @@ class FakeGrimoire {
     if (path == '/api/auth/me') return json(user);
     final contentReply = _content(r);
     if (contentReply != null) return contentReply;
+    final campaignReply = _campaigns(r);
+    if (campaignReply != null) return campaignReply;
     final characterReply = _characters(r);
     if (characterReply != null) return characterReply;
     if (path == '/api/systems') return json(systems);
@@ -402,6 +611,7 @@ Widget testApp({
   PdfReader? pdfReader,
   String? pickFolder,
   PickImportFile? pickImportFile,
+  PickImage? pickImage,
 }) {
   GrimoireClient factory(Uri url, Credentials credentials, CredentialsListener? onChanged) {
     return GrimoireClient(
@@ -426,6 +636,7 @@ Widget testApp({
       if (pdfReader != null) pdfReaderProvider.overrideWithValue(pdfReader),
       folderPickerProvider.overrideWithValue(() async => pickFolder),
       if (pickImportFile != null) importFilePickerProvider.overrideWithValue(pickImportFile),
+      if (pickImage != null) imagePickerProvider.overrideWithValue(pickImage),
     ],
     child: const GrimoireDesktopApp(),
   );

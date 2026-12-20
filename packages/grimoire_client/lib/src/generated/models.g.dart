@@ -215,6 +215,28 @@ class AvailableImporter {
   };
 }
 
+class BannerFocusOut {
+  const BannerFocusOut({this.bannerFocusY = 0});
+
+  factory BannerFocusOut.fromJson(Map<String, Object?> json) =>
+      BannerFocusOut(bannerFocusY: readInt(json['banner_focus_y']) ?? 0);
+
+  final int bannerFocusY;
+
+  Map<String, Object?> toJson() => {'banner_focus_y': bannerFocusY};
+}
+
+class BannerUploadOut {
+  const BannerUploadOut({this.bannerPath = ''});
+
+  factory BannerUploadOut.fromJson(Map<String, Object?> json) =>
+      BannerUploadOut(bannerPath: readString(json['banner_path']) ?? '');
+
+  final String bannerPath;
+
+  Map<String, Object?> toJson() => {'banner_path': bannerPath};
+}
+
 /// One book, as built by `core.get_book`.
 class BookDetail {
   const BookDetail({
@@ -844,6 +866,50 @@ class BookSystemRef {
   };
 }
 
+class CampaignCreate {
+  const CampaignCreate({
+    this.description = '',
+    this.gmTitle = 'Game Master',
+    this.isGmCampaign = false,
+    this.name = '',
+    this.parentCampaignId,
+    this.resources,
+    this.systemId,
+    this.systemName,
+  });
+
+  factory CampaignCreate.fromJson(Map<String, Object?> json) => CampaignCreate(
+    description: readString(json['description']) ?? '',
+    gmTitle: readString(json['gm_title']) ?? 'Game Master',
+    isGmCampaign: readBool(json['is_gm_campaign']) ?? false,
+    name: readString(json['name']) ?? '',
+    parentCampaignId: readString(json['parent_campaign_id']),
+    resources: readList(json['resources'], (e) => readObject(e, CampaignResourceInput.fromJson)),
+    systemId: readString(json['system_id']),
+    systemName: readString(json['system_name']),
+  );
+
+  final String description;
+  final String gmTitle;
+  final bool isGmCampaign;
+  final String name;
+  final String? parentCampaignId;
+  final List<CampaignResourceInput>? resources;
+  final String? systemId;
+  final String? systemName;
+
+  Map<String, Object?> toJson() => {
+    'description': description,
+    'gm_title': gmTitle,
+    'is_gm_campaign': isGmCampaign,
+    'name': name,
+    'parent_campaign_id': parentCampaignId,
+    'resources': resources?.map((e) => e.toJson()).toList(),
+    'system_id': systemId,
+    'system_name': systemName,
+  };
+}
+
 /// One row of ``_helpers.build_members`` / ``core._members``.
 ///
 /// Three shapes share this model: the GM owner row, a player row, and the
@@ -1047,6 +1113,34 @@ class CampaignOut {
   };
 }
 
+class CampaignResourceInput {
+  const CampaignResourceInput({
+    this.resourceId = '',
+    this.resourceType = '',
+    this.sharedUserIds,
+    this.visibility = 'gm',
+  });
+
+  factory CampaignResourceInput.fromJson(Map<String, Object?> json) => CampaignResourceInput(
+    resourceId: readString(json['resource_id']) ?? '',
+    resourceType: readString(json['resource_type']) ?? '',
+    sharedUserIds: readList(json['shared_user_ids'], (e) => readString(e)),
+    visibility: readString(json['visibility']) ?? 'gm',
+  );
+
+  final String resourceId;
+  final String resourceType;
+  final List<String>? sharedUserIds;
+  final String visibility;
+
+  Map<String, Object?> toJson() => {
+    'resource_id': resourceId,
+    'resource_type': resourceType,
+    'shared_user_ids': sharedUserIds?.map((e) => e).toList(),
+    'visibility': visibility,
+  };
+}
+
 /// The trimmed resource rows embedded in ``get_campaign``'s payload.
 class CampaignResourceRef {
   const CampaignResourceRef({
@@ -1077,6 +1171,42 @@ class CampaignResourceRef {
     'resource_id': resourceId,
     'resource_type': resourceType,
     'visibility': visibility,
+  };
+}
+
+class CampaignUpdate {
+  const CampaignUpdate({
+    this.description,
+    this.gmTitle,
+    this.name,
+    this.parentCampaignId,
+    this.systemId,
+    this.systemName,
+  });
+
+  factory CampaignUpdate.fromJson(Map<String, Object?> json) => CampaignUpdate(
+    description: readString(json['description']),
+    gmTitle: readString(json['gm_title']),
+    name: readString(json['name']),
+    parentCampaignId: readString(json['parent_campaign_id']),
+    systemId: readString(json['system_id']),
+    systemName: readString(json['system_name']),
+  );
+
+  final String? description;
+  final String? gmTitle;
+  final String? name;
+  final String? parentCampaignId;
+  final String? systemId;
+  final String? systemName;
+
+  Map<String, Object?> toJson() => {
+    'description': description,
+    'gm_title': gmTitle,
+    'name': name,
+    'parent_campaign_id': parentCampaignId,
+    'system_id': systemId,
+    'system_name': systemName,
   };
 }
 
@@ -1584,6 +1714,43 @@ class ContentTypeSummary {
   };
 }
 
+/// One invitable user from ``eligible_members``.
+class EligibleMemberOut {
+  const EligibleMemberOut({
+    this.alreadyInvited = false,
+    this.campaignAccess = false,
+    this.displayName,
+    this.id = '',
+    this.role,
+    this.username = '',
+  });
+
+  factory EligibleMemberOut.fromJson(Map<String, Object?> json) => EligibleMemberOut(
+    alreadyInvited: readBool(json['already_invited']) ?? false,
+    campaignAccess: readBool(json['campaign_access']) ?? false,
+    displayName: readString(json['display_name']),
+    id: readString(json['id']) ?? '',
+    role: readString(json['role']),
+    username: readString(json['username']) ?? '',
+  );
+
+  final bool alreadyInvited;
+  final bool campaignAccess;
+  final String? displayName;
+  final String id;
+  final String? role;
+  final String username;
+
+  Map<String, Object?> toJson() => {
+    'already_invited': alreadyInvited,
+    'campaign_access': campaignAccess,
+    'display_name': displayName,
+    'id': id,
+    'role': role,
+    'username': username,
+  };
+}
+
 /// Another tool's character: a file's text, or a link to it.
 ///
 /// ``importer_id`` is optional - the importer that recognises the file or
@@ -2088,6 +2255,61 @@ class LoginUser {
     'role': role,
     'share_links_allowed': shareLinksAllowed,
     'username': username,
+  };
+}
+
+class MemberArtUploadOut {
+  const MemberArtUploadOut({this.characterArtPath = ''});
+
+  factory MemberArtUploadOut.fromJson(Map<String, Object?> json) =>
+      MemberArtUploadOut(characterArtPath: readString(json['character_art_path']) ?? '');
+
+  final String characterArtPath;
+
+  Map<String, Object?> toJson() => {'character_art_path': characterArtPath};
+}
+
+/// ``invite_member`` — literal ``{"user_id", "status"}``.
+class MemberInviteOut {
+  const MemberInviteOut({this.status = '', this.userId = ''});
+
+  factory MemberInviteOut.fromJson(Map<String, Object?> json) => MemberInviteOut(
+    status: readString(json['status']) ?? '',
+    userId: readString(json['user_id']) ?? '',
+  );
+
+  final String status;
+  final String userId;
+
+  Map<String, Object?> toJson() => {'status': status, 'user_id': userId};
+}
+
+/// ``update_member_status`` — the member's post-update state.
+class MemberStatusOut {
+  const MemberStatusOut({
+    this.characterName,
+    this.characterSheetUrl,
+    this.status,
+    this.userId = '',
+  });
+
+  factory MemberStatusOut.fromJson(Map<String, Object?> json) => MemberStatusOut(
+    characterName: readString(json['character_name']),
+    characterSheetUrl: readString(json['character_sheet_url']),
+    status: readString(json['status']),
+    userId: readString(json['user_id']) ?? '',
+  );
+
+  final String? characterName;
+  final String? characterSheetUrl;
+  final String? status;
+  final String userId;
+
+  Map<String, Object?> toJson() => {
+    'character_name': characterName,
+    'character_sheet_url': characterSheetUrl,
+    'status': status,
+    'user_id': userId,
   };
 }
 

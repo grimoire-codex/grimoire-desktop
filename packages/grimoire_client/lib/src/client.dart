@@ -98,16 +98,24 @@ class GrimoireClient {
   // ------------------------------------------------------------- library
 
   /// The top-level game systems, or one container's children with [parentId].
+  /// With [includeChildren], every container's children are listed as well.
   Future<List<SystemSummary>> systems({
     String? parentId,
     String sort = 'name',
     String order = 'asc',
     String? gameType,
+    bool includeChildren = false,
   }) async {
     final body = await _jsonAny(
       'GET',
       '/api/systems',
-      query: {'parent_id': parentId, 'sort': sort, 'order': order, 'game_type': gameType},
+      query: {
+        'parent_id': parentId,
+        'sort': sort,
+        'order': order,
+        'game_type': gameType,
+        if (includeChildren) 'include_children': 'true',
+      },
     );
     return _list(body, SystemSummary.fromJson);
   }
@@ -402,6 +410,116 @@ class GrimoireClient {
     ];
   }
 
+  Future<CampaignOut> campaign(String campaignId) async =>
+      CampaignOut.fromJson(await _json('GET', '/api/campaigns/${_seg(campaignId)}'));
+
+  Future<CampaignOut> createCampaign(CampaignCreate campaign) async => CampaignOut.fromJson(
+    await _json('POST', '/api/campaigns', body: _withoutNulls(campaign.toJson())),
+  );
+
+  /// Changes the fields [update] sets; null leaves a field as it was and an
+  /// empty string clears it.
+  Future<CampaignOut> updateCampaign(String campaignId, CampaignUpdate update) async =>
+      CampaignOut.fromJson(
+        await _json(
+          'PATCH',
+          '/api/campaigns/${_seg(campaignId)}',
+          body: _withoutNulls(update.toJson()),
+        ),
+      );
+
+  Future<void> deleteCampaign(String campaignId) =>
+      _send('DELETE', '/api/campaigns/${_seg(campaignId)}');
+
+  /// Makes a personal campaign one a GM runs for players. One-way.
+  Future<CampaignOut> convertCampaignToGroup(String campaignId) async => CampaignOut.fromJson(
+    await _json('POST', '/api/campaigns/${_seg(campaignId)}/convert-to-group', body: const {}),
+  );
+
+  Future<CampaignOut> archiveCampaign(String campaignId, {required bool archived}) async =>
+      CampaignOut.fromJson(
+        await _json(
+          'PUT',
+          '/api/campaigns/${_seg(campaignId)}/archive',
+          body: {'archived': archived},
+        ),
+      );
+
+  /// The users the campaign's GM can invite, with those already invited marked.
+  Future<List<EligibleMemberOut>> eligibleCampaignMembers(String campaignId) async => _list(
+    await _jsonAny('GET', '/api/campaigns/${_seg(campaignId)}/eligible-members'),
+    EligibleMemberOut.fromJson,
+  );
+
+  Future<MemberInviteOut> inviteToCampaign(String campaignId, String userId) async =>
+      MemberInviteOut.fromJson(
+        await _json('POST', '/api/campaigns/${_seg(campaignId)}/invite', body: {'user_id': userId}),
+      );
+
+  /// Answers an invitation ([status] `accepted` or `declined`, the invitee's
+  /// own call; declining after joining is leaving), or sets a member's
+  /// character name.
+  Future<MemberStatusOut> updateCampaignMember(
+    String campaignId,
+    String userId, {
+    String? status,
+    String? characterName,
+  }) async => MemberStatusOut.fromJson(
+    await _json(
+      'PATCH',
+      '/api/campaigns/${_seg(campaignId)}/members/${_seg(userId)}',
+      body: {'status': ?status, 'character_name': ?characterName},
+    ),
+  );
+
+  /// Removes a player, or, for the user themselves, leaves the campaign.
+  Future<void> removeCampaignMember(String campaignId, String userId) =>
+      _send('DELETE', '/api/campaigns/${_seg(campaignId)}/members/${_seg(userId)}');
+
+  /// The banner; [version] (the campaign's `updated_at`) keeps a replaced one fresh.
+  Future<Uint8List> campaignBanner(String campaignId, {String? version}) =>
+      _bytes('/api/campaigns/${_seg(campaignId)}/banner', query: {'v': version});
+
+  Future<BannerUploadOut> uploadCampaignBanner(String campaignId, Upload image) async =>
+      BannerUploadOut.fromJson(
+        await _json('POST', '/api/campaigns/${_seg(campaignId)}/banner', body: image),
+      );
+
+  Future<void> deleteCampaignBanner(String campaignId) =>
+      _send('DELETE', '/api/campaigns/${_seg(campaignId)}/banner');
+
+  /// Which slice of a banner stays in frame: 0 shows its top, 100 its bottom.
+  Future<BannerFocusOut> setCampaignBannerFocus(String campaignId, int focusY) async =>
+      BannerFocusOut.fromJson(
+        await _json(
+          'PUT',
+          '/api/campaigns/${_seg(campaignId)}/banner/focus',
+          body: {'focus_y': focusY},
+        ),
+      );
+
+  /// A member's character art; [memberId] is the membership's id, not the user's.
+  Future<Uint8List> campaignMemberArt(String campaignId, String memberId, {String? version}) =>
+      _bytes(
+        '/api/campaigns/${_seg(campaignId)}/members/${_seg(memberId)}/art',
+        query: {'v': version},
+      );
+
+  Future<MemberArtUploadOut> uploadCampaignMemberArt(
+    String campaignId,
+    String memberId,
+    Upload image,
+  ) async => MemberArtUploadOut.fromJson(
+    await _json(
+      'POST',
+      '/api/campaigns/${_seg(campaignId)}/members/${_seg(memberId)}/art',
+      body: image,
+    ),
+  );
+
+  Future<void> deleteCampaignMemberArt(String campaignId, String memberId) =>
+      _send('DELETE', '/api/campaigns/${_seg(campaignId)}/members/${_seg(memberId)}/art');
+
   // ------------------------------------------------------ content catalog
 
   /// The content types the user's copy of sheet [schemaId] declares.
@@ -642,6 +760,12 @@ class GrimoireClient {
       statusCode: response.statusCode,
     );
   }
+
+  /// [json] without its null fields, so a body only says what it sets.
+  static Map<String, Object?> _withoutNulls(Map<String, Object?> json) => {
+    for (final e in json.entries)
+      if (e.value != null) e.key: e.value,
+  };
 
   static List<T> _list<T>(Object? body, T Function(Map<String, Object?>) parse) => [
     if (body is List)

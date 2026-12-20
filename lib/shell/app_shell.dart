@@ -79,6 +79,13 @@ class _Sidebar extends ConsumerWidget {
             ),
             if (source?.kind == SourceKind.remote)
               _NavItem(
+                icon: Icons.history_edu,
+                label: 'Campaigns',
+                selected: path.startsWith('/campaigns'),
+                onTap: () => context.go('/campaigns'),
+              ),
+            if (source?.kind == SourceKind.remote)
+              _NavItem(
                 icon: Icons.person_outline,
                 label: 'Characters',
                 selected: path.startsWith('/characters'),
