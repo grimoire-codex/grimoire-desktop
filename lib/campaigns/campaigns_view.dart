@@ -11,6 +11,7 @@ import '../widgets/markdown_view.dart';
 import 'campaign_editor.dart';
 import 'campaign_format.dart';
 import 'campaign_providers.dart';
+import 'calendar_menu.dart';
 
 /// The user's campaigns: invitations to answer, the tables they run, the ones
 /// they joined, their personal ones, and - when asked for - the archived ones.
@@ -57,6 +58,8 @@ class _CampaignsViewState extends ConsumerState<CampaignsView> {
             children: [
               Text('Campaigns', style: text.headlineSmall),
               const Spacer(),
+              const CalendarMenu(),
+              const SizedBox(width: 8),
               FilterChip(
                 key: const Key('show-archived'),
                 label: const Text('Show archived'),

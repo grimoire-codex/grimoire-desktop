@@ -154,6 +154,118 @@ class AuthStatusResponse {
   };
 }
 
+/// One member's answer for one date. Both keys are null/False when they have
+/// not responded (the handler substitutes ``{"status": None, ...}``).
+class AvailabilityCell {
+  const AvailabilityCell({this.isCancelled, this.status});
+
+  factory AvailabilityCell.fromJson(Map<String, Object?> json) => AvailabilityCell(
+    isCancelled: readBool(json['is_cancelled']),
+    status: readString(json['status']),
+  );
+
+  final bool? isCancelled;
+  final String? status;
+
+  Map<String, Object?> toJson() => {'is_cancelled': isCancelled, 'status': status};
+}
+
+class AvailabilityOut {
+  const AvailabilityOut({
+    this.cancelledDates = const [],
+    this.nextSessions = const [],
+    this.rows = const [],
+  });
+
+  factory AvailabilityOut.fromJson(Map<String, Object?> json) => AvailabilityOut(
+    cancelledDates: readList(json['cancelled_dates'], (e) => readString(e)) ?? const [],
+    nextSessions: readList(json['next_sessions'], (e) => readString(e)) ?? const [],
+    rows: readList(json['rows'], (e) => readObject(e, AvailabilityRow.fromJson)) ?? const [],
+  );
+
+  final List<String> cancelledDates;
+  final List<String> nextSessions;
+  final List<AvailabilityRow> rows;
+
+  Map<String, Object?> toJson() => {
+    'cancelled_dates': cancelledDates.map((e) => e).toList(),
+    'next_sessions': nextSessions.map((e) => e).toList(),
+    'rows': rows.map((e) => e.toJson()).toList(),
+  };
+}
+
+class AvailabilityRow {
+  const AvailabilityRow({
+    this.dates = const {},
+    this.displayName,
+    this.isOwner = false,
+    this.userId = '',
+    this.username = '',
+  });
+
+  factory AvailabilityRow.fromJson(Map<String, Object?> json) => AvailabilityRow(
+    dates: readMap(json['dates'], (e) => readObject(e, AvailabilityCell.fromJson)) ?? const {},
+    displayName: readString(json['display_name']),
+    isOwner: readBool(json['is_owner']) ?? false,
+    userId: readString(json['user_id']) ?? '',
+    username: readString(json['username']) ?? '',
+  );
+
+  final Map<String, AvailabilityCell> dates;
+  final String? displayName;
+  final bool isOwner;
+  final String userId;
+  final String username;
+
+  Map<String, Object?> toJson() => {
+    'dates': dates,
+    'display_name': displayName,
+    'is_owner': isOwner,
+    'user_id': userId,
+    'username': username,
+  };
+}
+
+class AvailabilitySetOut {
+  const AvailabilitySetOut({this.isCancelled, this.sessionDate = '', this.status});
+
+  factory AvailabilitySetOut.fromJson(Map<String, Object?> json) => AvailabilitySetOut(
+    isCancelled: readBool(json['is_cancelled']),
+    sessionDate: readString(json['session_date']) ?? '',
+    status: readString(json['status']),
+  );
+
+  final bool? isCancelled;
+  final String sessionDate;
+  final String? status;
+
+  Map<String, Object?> toJson() => {
+    'is_cancelled': isCancelled,
+    'session_date': sessionDate,
+    'status': status,
+  };
+}
+
+class AvailabilityUpdate {
+  const AvailabilityUpdate({this.isCancelled, this.status = '', this.userId});
+
+  factory AvailabilityUpdate.fromJson(Map<String, Object?> json) => AvailabilityUpdate(
+    isCancelled: readBool(json['is_cancelled']),
+    status: readString(json['status']) ?? '',
+    userId: readString(json['user_id']),
+  );
+
+  final bool? isCancelled;
+  final String status;
+  final String? userId;
+
+  Map<String, Object?> toJson() => {
+    'is_cancelled': isCancelled,
+    'status': status,
+    'user_id': userId,
+  };
+}
+
 /// An importer the catalogue offers that the caller does not have.
 class AvailableImporter {
   const AvailableImporter({
@@ -863,6 +975,43 @@ class BookSystemRef {
     'is_system_agnostic': isSystemAgnostic,
     'name': name,
     'slug': slug,
+  };
+}
+
+/// The caller's ICS subscription state.
+///
+/// Every URL is null unless the user has minted a token *and* BASE_URL names a
+/// real public origin — a feed URL built from the localhost default would be
+/// unreachable from the calendar app that has to poll it.
+class CalendarSubscriptionOut {
+  const CalendarSubscriptionOut({
+    this.baseUrlConfigured = false,
+    this.campaignFeedUrl,
+    this.feedUrl,
+    this.hasToken = false,
+    this.webcalUrl,
+  });
+
+  factory CalendarSubscriptionOut.fromJson(Map<String, Object?> json) => CalendarSubscriptionOut(
+    baseUrlConfigured: readBool(json['base_url_configured']) ?? false,
+    campaignFeedUrl: readString(json['campaign_feed_url']),
+    feedUrl: readString(json['feed_url']),
+    hasToken: readBool(json['has_token']) ?? false,
+    webcalUrl: readString(json['webcal_url']),
+  );
+
+  final bool baseUrlConfigured;
+  final String? campaignFeedUrl;
+  final String? feedUrl;
+  final bool hasToken;
+  final String? webcalUrl;
+
+  Map<String, Object?> toJson() => {
+    'base_url_configured': baseUrlConfigured,
+    'campaign_feed_url': campaignFeedUrl,
+    'feed_url': feedUrl,
+    'has_token': hasToken,
+    'webcal_url': webcalUrl,
   };
 }
 
@@ -2422,6 +2571,84 @@ class ResolvedEntry {
   };
 }
 
+/// The campaign schedule. ``definition`` is a free-form JSON column, and is
+/// null when no schedule row exists.
+class ScheduleOut {
+  const ScheduleOut({this.definition, this.enabled = false, this.nextSessions = const []});
+
+  factory ScheduleOut.fromJson(Map<String, Object?> json) => ScheduleOut(
+    definition: readMap(json['definition'], (e) => e),
+    enabled: readBool(json['enabled']) ?? false,
+    nextSessions: readList(json['next_sessions'], (e) => readString(e)) ?? const [],
+  );
+
+  final Map<String, Object?>? definition;
+  final bool enabled;
+  final List<String> nextSessions;
+
+  Map<String, Object?> toJson() => {
+    'definition': definition,
+    'enabled': enabled,
+    'next_sessions': nextSessions.map((e) => e).toList(),
+  };
+}
+
+class ScheduleUpsert {
+  const ScheduleUpsert({
+    this.biweeklyReference,
+    this.customDates,
+    this.days = const [],
+    this.enabled = true,
+    this.frequency = 'weekly',
+    this.monthlyWeek,
+    this.rotation,
+    this.rotationReference,
+    this.timeLocal,
+    this.timeUtc,
+    this.timezone,
+  });
+
+  factory ScheduleUpsert.fromJson(Map<String, Object?> json) => ScheduleUpsert(
+    biweeklyReference: readString(json['biweekly_reference']),
+    customDates: readList(json['custom_dates'], (e) => readString(e)),
+    days: readList(json['days'], (e) => readInt(e)) ?? const [],
+    enabled: readBool(json['enabled']) ?? true,
+    frequency: readString(json['frequency']) ?? 'weekly',
+    monthlyWeek: readInt(json['monthly_week']),
+    rotation: readList(json['rotation'], (e) => readList(e, (e) => readInt(e))),
+    rotationReference: readString(json['rotation_reference']),
+    timeLocal: readString(json['time_local']),
+    timeUtc: readString(json['time_utc']),
+    timezone: readString(json['timezone']),
+  );
+
+  final String? biweeklyReference;
+  final List<String>? customDates;
+  final List<int> days;
+  final bool enabled;
+  final String frequency;
+  final int? monthlyWeek;
+  final List<List<int>>? rotation;
+  final String? rotationReference;
+  final String? timeLocal;
+  final String? timeUtc;
+  final String? timezone;
+
+  Map<String, Object?> toJson() => {
+    'biweekly_reference': biweeklyReference,
+    'custom_dates': customDates?.map((e) => e).toList(),
+    'days': days.map((e) => e).toList(),
+    'enabled': enabled,
+    'frequency': frequency,
+    'monthly_week': monthlyWeek,
+    'rotation': rotation?.map((e) => e.map((e) => e).toList()).toList(),
+    'rotation_reference': rotationReference,
+    'time_local': timeLocal,
+    'time_utc': timeUtc,
+    'timezone': timezone,
+  };
+}
+
 /// A schema with its validated document, for rendering a sheet.
 class SchemaDetail {
   const SchemaDetail({
@@ -2857,6 +3084,20 @@ class SearchTokenHit {
     'relative_path': relativePath,
     'tags': tags.map((e) => e).toList(),
   };
+}
+
+class SessionDateCancelOut {
+  const SessionDateCancelOut({this.isCancelled, this.sessionDate = ''});
+
+  factory SessionDateCancelOut.fromJson(Map<String, Object?> json) => SessionDateCancelOut(
+    isCancelled: readBool(json['is_cancelled']),
+    sessionDate: readString(json['session_date']) ?? '',
+  );
+
+  final bool? isCancelled;
+  final String sessionDate;
+
+  Map<String, Object?> toJson() => {'is_cancelled': isCancelled, 'session_date': sessionDate};
 }
 
 class SetupRequest {

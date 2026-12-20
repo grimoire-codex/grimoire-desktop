@@ -124,6 +124,18 @@ class CampaignRights {
 
   bool canRemove(CampaignMemberOut member) =>
       canManage && member.userId != userId && member.isOwner != true;
+
+  /// Setting up, pausing or removing the schedule. Only group campaigns keep one.
+  bool get canEditSchedule => canManage && isGroup;
+
+  /// Calling a session off, or back on: the GM's, like the schedule.
+  bool get canCancelSessions => canManage && isGroup;
+
+  /// Whether the user may answer for [rowUserId] on the availability chart:
+  /// for themselves, or, as the GM, for anyone at the table. An admin who
+  /// joined is a player here too.
+  bool canAnswerFor(String rowUserId) =>
+      !campaign.locked && !isArchived && (rowUserId == userId || isOwner);
 }
 
 /// The members a campaign's page lists, GM apart from the players and guests.

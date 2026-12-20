@@ -375,6 +375,8 @@ void main() {
         'd': character('d', 'Spare', userId: 'u1', campaignId: 'k2'),
       });
     await openCampaigns(tester, s);
+    // Tall enough to show the characters below the members and schedule.
+    tester.view.physicalSize = const Size(1400, 1600);
     await tester.tap(find.text('Tomb of Dust'));
     await tester.pumpAndSettle();
 

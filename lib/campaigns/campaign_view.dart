@@ -14,6 +14,7 @@ import 'campaign_editor.dart';
 import 'campaign_format.dart';
 import 'campaign_members.dart';
 import 'campaign_providers.dart';
+import 'campaign_schedule.dart';
 import 'campaigns_view.dart' show CampaignBadge;
 
 /// One campaign's page: its banner and details, the people at the table, and
@@ -55,7 +56,11 @@ class CampaignView extends ConsumerWidget {
             const SizedBox(height: 12),
             _Header(rights: rights),
             const SizedBox(height: 24),
-            if (rights.isGroup) ...[CampaignMembers(rights: rights), const SizedBox(height: 20)],
+            if (rights.isGroup) ...[
+              CampaignMembers(rights: rights),
+              const SizedBox(height: 20),
+              CampaignSchedule(rights: rights),
+            ],
             CampaignCharacters(rights: rights),
           ],
         );
@@ -217,6 +222,13 @@ class _HeaderState extends ConsumerState<_Header> {
     final text = Theme.of(context).textTheme;
     final muted = text.bodyMedium?.copyWith(color: GrimoireColors.textMuted);
     final dim = text.bodyMedium?.copyWith(color: GrimoireColors.textDim);
+    // Only group campaigns keep a schedule; a paused one is not worth a line.
+    final saved = r.isGroup ? ref.watch(campaignScheduleProvider(c.id)).value : null;
+    final schedule = saved != null && saved.enabled ? scheduleDraftOf(saved) : null;
+    // The server's next session can be one the GM has called off; say so.
+    final chart = schedule != null ? ref.watch(campaignAvailabilityProvider(c.id)).value : null;
+    final next = c.nextSession ?? '';
+    final nextCancelled = chart != null && next.isNotEmpty && isCancelledDate(chart, next);
     final menu = <PopupMenuEntry<VoidCallback>>[
       if (r.canManage && !r.isGroup)
         PopupMenuItem(
@@ -296,6 +308,15 @@ class _HeaderState extends ConsumerState<_Header> {
                   ],
                 ),
               ),
+            if (schedule != null)
+              Text.rich(
+                key: const Key('header-schedule'),
+                TextSpan(
+                  text: 'Schedule: ',
+                  style: muted,
+                  children: [TextSpan(text: scheduleLine(context, schedule), style: dim)],
+                ),
+              ),
             if ((c.nextSession ?? '').isNotEmpty)
               Text.rich(
                 TextSpan(
@@ -306,6 +327,11 @@ class _HeaderState extends ConsumerState<_Header> {
                       text: sessionDate(c.nextSession),
                       style: dim?.copyWith(color: GrimoireColors.accent),
                     ),
+                    if (nextCancelled)
+                      TextSpan(
+                        text: ' (cancelled)',
+                        style: dim?.copyWith(color: GrimoireColors.danger),
+                      ),
                   ],
                 ),
               ),

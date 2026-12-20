@@ -40,7 +40,8 @@ Local libraries:
 - The same screens as for a server: systems, shelves, the reader (pages rendered on the
   Mac), and full-text search with highlighted matches.
 - Local libraries cover the library itself: browsing, reading and search. Campaigns,
-  characters, add-ons and admin are server features.
+  characters, add-ons and admin are server features, and anything shared with other
+  people (invites, availability, calendar feeds) will stay one.
 
 Single sign-on isn't supported yet, because it needs a redirect back into the app. A
 server that offers only SSO is signed in to with an API key.
@@ -77,8 +78,12 @@ server that offers only SSO is signed in to with an API key.
      focus, description in markdown, system, next session), editing, archiving,
      converting a personal campaign to a group one, deleting and leaving, the roster
      (inviting, character names, character art, removing players), and the characters
-     played there, grouped by player. Still to come: the schedule and availability,
-     resources, guests, uploaded character sheets and tokens, and the notes wiki.
+     played there, grouped by player, and the schedule (weekly, every other week,
+     monthly, rotating or custom dates, with a preview of the next sessions), the
+     availability chart (answering, the GM answering for players and cancelling
+     sessions) and calendar links (an .ics download, and feed links to copy or add to
+     Calendar). Still to come: resources, guests, uploaded character sheets and tokens,
+     and the notes wiki.
    - Maps/tokens/audio, admin and settings, the GM screen, wargames (armies
      and leagues), library extras (compendium, metadata, bulk edits, favorites, tags,
      share links, duplicates), and the editors (VTT map editor, token creator).

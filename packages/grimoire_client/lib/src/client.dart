@@ -520,6 +520,91 @@ class GrimoireClient {
   Future<void> deleteCampaignMemberArt(String campaignId, String memberId) =>
       _send('DELETE', '/api/campaigns/${_seg(campaignId)}/members/${_seg(memberId)}/art');
 
+  // ------------------------------------------------- schedule and calendar
+
+  /// The campaign's schedule and its next ten sessions; no definition when it
+  /// has none.
+  Future<ScheduleOut> campaignSchedule(String campaignId) async =>
+      ScheduleOut.fromJson(await _json('GET', '/api/campaigns/${_seg(campaignId)}/schedule'));
+
+  /// Saves the schedule of a group campaign, replacing any it had.
+  Future<ScheduleOut> saveCampaignSchedule(String campaignId, ScheduleUpsert schedule) async =>
+      ScheduleOut.fromJson(
+        await _json(
+          'PUT',
+          '/api/campaigns/${_seg(campaignId)}/schedule',
+          body: _withoutNulls(schedule.toJson()),
+        ),
+      );
+
+  Future<void> deleteCampaignSchedule(String campaignId) =>
+      _send('DELETE', '/api/campaigns/${_seg(campaignId)}/schedule');
+
+  /// Everyone's answers for the next sessions, the GM's row first.
+  Future<AvailabilityOut> campaignAvailability(String campaignId) async => AvailabilityOut.fromJson(
+    await _json('GET', '/api/campaigns/${_seg(campaignId)}/availability'),
+  );
+
+  /// Answers for session [date] (`YYYY-MM-DD`): for the user, or, from the GM,
+  /// for player [userId].
+  Future<AvailabilitySetOut> setCampaignAvailability(
+    String campaignId,
+    String date, {
+    required String status,
+    String? userId,
+  }) async => AvailabilitySetOut.fromJson(
+    await _json(
+      'PUT',
+      '/api/campaigns/${_seg(campaignId)}/availability/${_seg(date)}',
+      body: {'status': status, 'user_id': ?userId},
+    ),
+  );
+
+  /// Calls session [date] off, or back on when it was off. The GM's alone.
+  Future<SessionDateCancelOut> toggleCampaignSessionCancelled(
+    String campaignId,
+    String date,
+  ) async => SessionDateCancelOut.fromJson(
+    await _json(
+      'PUT',
+      '/api/campaigns/${_seg(campaignId)}/availability/${_seg(date)}/cancel',
+      body: const {},
+    ),
+  );
+
+  /// The campaign's upcoming sessions as an .ics file.
+  Future<Uint8List> campaignCalendarFile(String campaignId) async => (await _send(
+    'GET',
+    '/api/campaigns/${_seg(campaignId)}/calendar.ics',
+    accept: 'text/calendar,*/*',
+  )).bodyBytes;
+
+  /// The user's calendar feed links, with campaign [campaignId]'s own when named.
+  Future<CalendarSubscriptionOut> calendarSubscription({String? campaignId}) async =>
+      CalendarSubscriptionOut.fromJson(
+        await _json(
+          'GET',
+          '/api/campaigns/calendar/subscription',
+          query: {'campaign_id': campaignId},
+        ),
+      );
+
+  /// Makes the user's calendar feed links, replacing (and so breaking) any old ones.
+  Future<CalendarSubscriptionOut> createCalendarLinks({String? campaignId}) async =>
+      CalendarSubscriptionOut.fromJson(
+        await _json(
+          'POST',
+          '/api/campaigns/calendar/subscription',
+          query: {'campaign_id': campaignId},
+          body: const {},
+        ),
+      );
+
+  /// Stops every feed link the user has handed to a calendar app.
+  Future<CalendarSubscriptionOut> revokeCalendarLinks() async => CalendarSubscriptionOut.fromJson(
+    await _json('DELETE', '/api/campaigns/calendar/subscription'),
+  );
+
   // ------------------------------------------------------ content catalog
 
   /// The content types the user's copy of sheet [schemaId] declares.

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grimoire_client/grimoire_client.dart';
 import 'package:grimoire_desktop/app/app.dart';
+import 'package:grimoire_desktop/campaigns/time_zone.dart';
 import 'package:grimoire_desktop/characters/import/import_dialog.dart';
 import 'package:grimoire_desktop/local/local_providers.dart';
 import 'package:grimoire_desktop/local/pdf_reader.dart';
@@ -12,7 +13,9 @@ import 'package:grimoire_desktop/sources/client_providers.dart';
 import 'package:grimoire_desktop/sources/source.dart';
 import 'package:grimoire_desktop/sources/source_store.dart';
 import 'package:grimoire_desktop/sources/sources_controller.dart';
+import 'package:grimoire_desktop/widgets/open_url.dart';
 import 'package:grimoire_desktop/widgets/pick_image.dart';
+import 'package:grimoire_desktop/widgets/save_file.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -79,6 +82,21 @@ class FakeGrimoire {
 
   /// Every campaign write, as `METHOD path`, with its JSON body when it has one.
   final campaignWrites = <(String, Object?)>[];
+
+  /// Schedules by campaign id (ScheduleOut JSON). A saved one lists its next
+  /// four dates counted from [scheduleToday].
+  final schedules = <String, Map<String, Object?>>{};
+  DateTime scheduleToday = DateTime(2027, 1, 1);
+
+  /// Availability answers: campaign id -> date -> user id -> status.
+  final answers = <String, Map<String, Map<String, String>>>{};
+
+  /// Called-off session dates by campaign id.
+  final cancelled = <String, Set<String>>{};
+
+  /// Calendar subscriptions: whether BASE_URL is set, and the user's feed token.
+  bool calendarBaseUrl = true;
+  String? calendarToken;
 
   /// The importer listing (ImporterListResponse JSON).
   Map<String, Object?> importers = {'importers': <Object?>[], 'available': <Object?>[]};
@@ -399,6 +417,21 @@ class FakeGrimoire {
           if (archived || c['is_archived'] != true) c,
       ]);
     }
+    if (path == '/api/campaigns/calendar/subscription') {
+      if (r.method == 'POST') calendarToken = 'tok${campaignWrites.length}';
+      if (r.method == 'DELETE') calendarToken = null;
+      final campaignId = r.method == 'DELETE' ? null : r.url.queryParameters['campaign_id'];
+      final feed = calendarToken == null || !calendarBaseUrl
+          ? null
+          : 'https://grimoire.example/api/campaigns/calendar/$calendarToken';
+      return json({
+        'has_token': calendarToken != null,
+        'base_url_configured': calendarBaseUrl,
+        'feed_url': feed == null ? null : '$feed/all.ics',
+        'webcal_url': feed == null ? null : '$feed/all.ics'.replaceFirst('https:', 'webcal:'),
+        'campaign_feed_url': feed == null || campaignId == null ? null : '$feed/$campaignId.ics',
+      });
+    }
     final m = RegExp(r'^/api/campaigns/([^/]+)(?:/(.*))?$').firstMatch(path)!;
     final c = campaigns.where((k) => k['id'] == m.group(1)).firstOrNull;
     if (c == null) return json({'detail': 'Campaign not found'}, 404);
@@ -452,9 +485,75 @@ class FakeGrimoire {
         c['has_banner'] = false;
         touch();
         return json({'ok': true});
+      case ('GET', 'schedule'):
+        return json(
+          schedules[c['id']] ?? {'definition': null, 'enabled': false, 'next_sessions': <String>[]},
+        );
+      case ('PUT', 'schedule'):
+        final b = Map<String, Object?>.of(body()! as Map<String, Object?>);
+        final enabled = b.remove('enabled') != false;
+        final saved = {
+          'definition': {...b, 'time_model': 'local'},
+          'enabled': enabled,
+          'next_sessions': enabled
+              ? ScheduleDraft.fromDefinition(b).nextDates(today: scheduleToday, count: 4)
+              : <String>[],
+        };
+        schedules['${c['id']}'] = saved;
+        final next = saved['next_sessions']! as List;
+        c['next_session'] = next.isEmpty ? null : next.first;
+        return json(saved);
+      case ('DELETE', 'schedule'):
+        schedules.remove(c['id']);
+        c['next_session'] = null;
+        return http.Response('', 204);
+      case ('GET', 'availability'):
+        final schedule = schedules[c['id']];
+        final dates = schedule?['enabled'] == true
+            ? (schedule!['next_sessions']! as List).cast<String>()
+            : <String>[];
+        final given = answers[c['id']] ?? const {};
+        final off = cancelled[c['id']] ?? const {};
+        return json({
+          'next_sessions': dates,
+          'cancelled_dates': [...off.where(dates.contains)],
+          'rows': [
+            for (final row in members)
+              if (row['status'] == 'accepted')
+                {
+                  'user_id': row['user_id'],
+                  'username': row['username'],
+                  'is_owner': row['is_owner'] == true,
+                  'dates': {
+                    for (final d in dates)
+                      d: {'status': given[d]?[row['user_id']], 'is_cancelled': off.contains(d)},
+                  },
+                },
+          ],
+        });
+      case ('GET', 'calendar.ics'):
+        return http.Response(
+          'BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n',
+          200,
+          headers: {'content-type': 'text/calendar; charset=utf-8'},
+        );
       case ('PUT', 'banner/focus'):
         c['banner_focus_y'] = (body()! as Map)['focus_y'];
         return json({'banner_focus_y': c['banner_focus_y']});
+    }
+    final avail = RegExp(r'^availability/([^/]+)(/cancel)?$').firstMatch(rest);
+    if (avail != null && r.method == 'PUT') {
+      final date = avail.group(1)!;
+      if (avail.group(2) != null) {
+        final off = cancelled.putIfAbsent('${c['id']}', () => {});
+        if (!off.remove(date)) off.add(date);
+        return json({'session_date': date, 'is_cancelled': off.contains(date)});
+      }
+      final b = body()! as Map<String, Object?>;
+      final who = (b['user_id'] ?? me['id'])! as String;
+      answers.putIfAbsent('${c['id']}', () => {}).putIfAbsent(date, () => {})[who] =
+          b['status']! as String;
+      return json({'session_date': date, 'status': b['status'], 'is_cancelled': false});
     }
     final member = RegExp(r'^members/([^/]+)(/art)?$').firstMatch(rest);
     if (member != null) {
@@ -612,6 +711,9 @@ Widget testApp({
   String? pickFolder,
   PickImportFile? pickImportFile,
   PickImage? pickImage,
+  SaveBytes? saveBytes,
+  OpenUrl? openUrl,
+  String? timeZone = 'America/Vancouver',
 }) {
   GrimoireClient factory(Uri url, Credentials credentials, CredentialsListener? onChanged) {
     return GrimoireClient(
@@ -637,6 +739,9 @@ Widget testApp({
       folderPickerProvider.overrideWithValue(() async => pickFolder),
       if (pickImportFile != null) importFilePickerProvider.overrideWithValue(pickImportFile),
       if (pickImage != null) imagePickerProvider.overrideWithValue(pickImage),
+      if (saveBytes != null) saveBytesProvider.overrideWithValue(saveBytes),
+      if (openUrl != null) openUrlProvider.overrideWithValue(openUrl),
+      localTimeZoneProvider.overrideWithValue(timeZone),
     ],
     child: const GrimoireDesktopApp(),
   );

@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:grimoire_client/grimoire_client.dart';
 
 import '../widgets/grimoire_image.dart';
@@ -7,12 +8,31 @@ const _months = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', //
 ];
 
-/// A session date (`YYYY-MM-DD`) as "Fri, Jan 3"; the raw text if it is not a date.
-String sessionDate(String? date) {
+/// A session date (`YYYY-MM-DD`) as "Fri, Jan 3", with the year when
+/// [withYear]; the raw text if it is not a date.
+String sessionDate(String? date, {bool withYear = false}) {
   if (date == null || date.isEmpty) return '';
   final d = DateTime.tryParse(date);
   if (d == null) return date;
-  return '${_weekdays[d.weekday - 1]}, ${_months[d.month - 1]} ${d.day}';
+  final day = '${_weekdays[d.weekday - 1]}, ${_months[d.month - 1]} ${d.day}';
+  return withYear ? '$day, ${d.year}' : day;
+}
+
+/// A schedule's `HH:MM` as the computer shows times ("7:30 PM" or "19:30").
+String? sessionTime(BuildContext context, String? clock) {
+  final c = parseClock(clock);
+  if (c == null) return null;
+  return MaterialLocalizations.of(context).formatTimeOfDay(
+    TimeOfDay(hour: c.hour, minute: c.minute),
+    alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+  );
+}
+
+/// A schedule in one line: "Weekly - Friday · 7:30 PM (America/Vancouver)".
+String scheduleLine(BuildContext context, ScheduleDraft schedule) {
+  final time = sessionTime(context, schedule.timeLocal);
+  final zone = (schedule.timezone ?? '').isEmpty ? '' : ' (${schedule.timezone})';
+  return time == null ? schedule.description : '${schedule.description} · $time$zone';
 }
 
 /// The campaign's banner, keyed on `updated_at` so a replaced one is fetched again.

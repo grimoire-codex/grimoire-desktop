@@ -34,12 +34,30 @@ final eligibleMembersProvider = FutureProvider.autoDispose.family<List<EligibleM
   (ref, id) => campaignClient(ref).eligibleCampaignMembers(id),
 );
 
+/// The campaign's schedule and its next ten sessions.
+final campaignScheduleProvider = FutureProvider.autoDispose.family<ScheduleOut, String>(
+  (ref, id) => campaignClient(ref).campaignSchedule(id),
+);
+
+/// Everyone's answers for the next sessions.
+final campaignAvailabilityProvider = FutureProvider.autoDispose.family<AvailabilityOut, String>(
+  (ref, id) => campaignClient(ref).campaignAvailability(id),
+);
+
+/// The user's calendar feed links; with a campaign id, that campaign's too.
+final calendarSubscriptionProvider = FutureProvider.autoDispose
+    .family<CalendarSubscriptionOut, String?>(
+      (ref, campaignId) => campaignClient(ref).calendarSubscription(campaignId: campaignId),
+    );
+
 /// After a change to campaign [id]: its page, the lists that show it, and the
 /// character screens that name campaigns.
 void campaignChanged(WidgetRef ref, [String? id]) {
   if (id != null) {
     ref.invalidate(campaignProvider(id));
     ref.invalidate(campaignCharactersProvider(id));
+    ref.invalidate(campaignScheduleProvider(id));
+    ref.invalidate(campaignAvailabilityProvider(id));
   }
   ref.invalidate(campaignsProvider);
   ref.invalidate(placeableCampaignsProvider);

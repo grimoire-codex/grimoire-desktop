@@ -49,6 +49,13 @@ MemberStatusOut
 BannerUploadOut
 BannerFocusOut
 MemberArtUploadOut
+ScheduleOut
+ScheduleUpsert
+AvailabilityOut
+AvailabilityUpdate
+AvailabilitySetOut
+SessionDateCancelOut
+CalendarSubscriptionOut
 
 # Content catalog
 CatalogResponse
