@@ -121,7 +121,11 @@ server that offers only SSO is signed in to with an API key.
      devices with the others signed out at once, deleting the account), preferences
      (explicit content, the sidebar's stats) and connections (an OPDS feed for e-readers,
      and API keys with an expiry and a level per permission, shown once with curl and MCP
-     examples, and the apps connected with one).
+     examples, and the apps connected with one); and for an admin, People: every
+     account with its role, permissions and when it was last active, new accounts,
+     roles, permissions, email and passwords changed, the campaigns each one runs,
+     deleting, library access grants that let a GM see admin-only systems and books,
+     and the guests GMs invited, converted to accounts, merged or deleted.
    - The GM screen, wargames (armies
      and leagues), library extras (compendium, metadata, bulk edits, favorites, tags,
      share links, duplicates, the file manager), and the editors (VTT map editor, token creator).

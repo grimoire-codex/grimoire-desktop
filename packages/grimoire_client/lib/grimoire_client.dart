@@ -31,6 +31,7 @@ export 'src/expressions/values.dart' show ExpressionError, toNumber, toText, tru
 export 'src/generated/models.g.dart';
 export 'src/guests.dart';
 export 'src/media.dart';
+export 'src/people.dart';
 export 'src/resources.dart';
 export 'src/schedule.dart';
 export 'src/server_url.dart';

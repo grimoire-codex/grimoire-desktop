@@ -29,6 +29,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import 'fake_account.dart';
+import 'fake_people.dart';
 import 'fake_maps.dart';
 import 'fake_player.dart';
 import 'fake_wiki.dart';
@@ -103,6 +104,9 @@ class FakeGrimoire {
 
   /// The signed-in user's own settings: devices, OPDS feed, API keys.
   final account = FakeAccount();
+
+  /// The accounts an admin manages: users, guests, access grants.
+  final people = FakePeople();
 
   /// A tiny PNG, for files that must draw.
   static List<int> get png => _png;
@@ -1193,6 +1197,11 @@ class FakeGrimoire {
     if (path == '/api/auth/me') return json(user);
     final accountReply = account.handle(r, me);
     if (accountReply != null) return accountReply;
+    people
+      ..systems = systems
+      ..passwords = passwordAuth;
+    final peopleReply = people.handle(r, me);
+    if (peopleReply != null) return peopleReply;
     final contentReply = _content(r);
     if (contentReply != null) return contentReply;
     final campaignReply = _campaigns(r);

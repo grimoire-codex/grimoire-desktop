@@ -12,7 +12,9 @@ class SettingsDirty extends Notifier<Set<String>> {
   Set<String> build() => const {};
 
   void mark(String id, bool dirty) {
-    if (dirty == state.contains(id)) return;
+    // A closing editor clears its mark after the frame, when Settings (or the
+    // whole app) may already be gone.
+    if (!ref.mounted || dirty == state.contains(id)) return;
     state = dirty ? {...state, id} : ({...state}..remove(id));
   }
 
@@ -151,6 +153,10 @@ class SettingsSection extends StatelessWidget {
     ),
   );
 }
+
+/// [child] with a tooltip saying [message], or as it is when there is none.
+Widget maybeTooltip(String? message, Widget child) =>
+    message == null ? child : Tooltip(message: message, child: child);
 
 /// An error line under a form, or nothing.
 class SettingsError extends StatelessWidget {

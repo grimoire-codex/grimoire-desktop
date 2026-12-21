@@ -8,6 +8,8 @@ import '../campaigns/campaign_providers.dart';
 import '../sources/current_user.dart';
 import 'account_sections.dart';
 import 'connection_sections.dart';
+import 'guest_sections.dart';
+import 'people_sections.dart';
 import 'preference_sections.dart';
 import 'settings_common.dart';
 
@@ -86,6 +88,25 @@ final settingsAreas = <SettingsArea>[
       const OpdsSection(),
       if ((ui?.apiKeysEnabled ?? false) && me.apiKeysAllowed) const ApiKeysSection(),
     ],
+  ),
+  SettingsArea(
+    id: 'people',
+    title: 'People',
+    description:
+        'Accounts on this server, their roles and permissions, and the guests GMs have invited.',
+    icon: Icons.group_outlined,
+    server: true,
+    entries: const [
+      (
+        id: 'users',
+        title: 'Users',
+        keywords:
+            'accounts, add user, roles, admin, gm, player, permissions, password, email, '
+            'delete, access grants, restricted, campaigns, api keys, share links, explicit, activity',
+      ),
+      (id: 'guests', title: 'Guests', keywords: 'guest accounts, convert, merge, invite code'),
+    ],
+    build: (me, ui) => const [UsersSection(), GuestsSection()],
   ),
 ];
 

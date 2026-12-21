@@ -159,3 +159,16 @@ ApiKeyCreate
 ApiKeyUpdate
 ApiKeyWithSecret
 ApiKeyPermissionOut
+
+# Settings: people (admin)
+UserOut
+UserCreate
+UserUpdate
+UserUpdateResponse
+backend__routers__users___schemas__GuestOut as GuestAccountOut
+GuestConvert
+GuestMerge
+GuestMergeResponse
+AccessGrantCreate
+AccessGrantOut
+AdminCampaignOut

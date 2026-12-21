@@ -73,9 +73,14 @@ def load_schema(path: str | None) -> dict:
     return json.loads(out)
 
 
+# Class names given in tool/models.txt (`<schema> as <Name>`), for schemas whose
+# own names would clash with another of a different shape.
+RENAMES: dict[str, str] = {}
+
+
 def class_name(schema_name: str) -> str:
     """`backend__routers__systems___schemas__FactionRef` -> `FactionRef`."""
-    return schema_name.split("__")[-1]
+    return RENAMES.get(schema_name) or schema_name.split("__")[-1]
 
 
 def field_name(json_name: str) -> str:
@@ -278,7 +283,15 @@ def dedupe_same_shape(schemas: dict, names: list[str]) -> list[str]:
 def generate(spec: dict) -> str:
     schemas = spec["components"]["schemas"]
     with open(ROOTS_FILE, encoding="utf-8") as fh:
-        roots = [ln.strip() for ln in fh if ln.strip() and not ln.startswith("#")]
+        roots = []
+        for line in fh:
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            name, _, rename = line.partition(" as ")
+            roots.append(name.strip())
+            if rename:
+                RENAMES[name.strip()] = rename.strip()
     names = dedupe_same_shape(schemas, collect(schemas, roots))
     body = "\n\n".join(render_class(n, schemas[n]) for n in sorted(names, key=class_name))
     return HEADER + "\n" + body + "\n"

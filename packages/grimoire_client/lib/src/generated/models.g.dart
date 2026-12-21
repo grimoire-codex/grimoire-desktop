@@ -6,6 +6,96 @@
 
 import '../json.dart';
 
+/// Grant a user access to one restricted system or book (issue #258).
+class AccessGrantCreate {
+  const AccessGrantCreate({this.level = 'gm', this.scopeId = '', this.scopeType = ''});
+
+  factory AccessGrantCreate.fromJson(Map<String, Object?> json) => AccessGrantCreate(
+    level: readString(json['level']) ?? 'gm',
+    scopeId: readString(json['scope_id']) ?? '',
+    scopeType: readString(json['scope_type']) ?? '',
+  );
+
+  final String level;
+  final String scopeId;
+  final String scopeType;
+
+  Map<String, Object?> toJson() => {'level': level, 'scope_id': scopeId, 'scope_type': scopeType};
+}
+
+class AccessGrantOut {
+  const AccessGrantOut({
+    this.id = '',
+    this.level = '',
+    this.scopeId = '',
+    this.scopeName = '',
+    this.scopeType = '',
+    this.userId = '',
+  });
+
+  factory AccessGrantOut.fromJson(Map<String, Object?> json) => AccessGrantOut(
+    id: readString(json['id']) ?? '',
+    level: readString(json['level']) ?? '',
+    scopeId: readString(json['scope_id']) ?? '',
+    scopeName: readString(json['scope_name']) ?? '',
+    scopeType: readString(json['scope_type']) ?? '',
+    userId: readString(json['user_id']) ?? '',
+  );
+
+  final String id;
+  final String level;
+  final String scopeId;
+  final String scopeName;
+  final String scopeType;
+  final String userId;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'level': level,
+    'scope_id': scopeId,
+    'scope_name': scopeName,
+    'scope_type': scopeType,
+    'user_id': userId,
+  };
+}
+
+/// The minimal read-only campaign view for the admin user page.
+class AdminCampaignOut {
+  const AdminCampaignOut({
+    this.description,
+    this.id = '',
+    this.isGmCampaign,
+    this.name = '',
+    this.systemId,
+    this.systemName,
+  });
+
+  factory AdminCampaignOut.fromJson(Map<String, Object?> json) => AdminCampaignOut(
+    description: readString(json['description']),
+    id: readString(json['id']) ?? '',
+    isGmCampaign: readBool(json['is_gm_campaign']),
+    name: readString(json['name']) ?? '',
+    systemId: readString(json['system_id']),
+    systemName: readString(json['system_name']),
+  );
+
+  final String? description;
+  final String id;
+  final bool? isGmCampaign;
+  final String name;
+  final String? systemId;
+  final String? systemName;
+
+  Map<String, Object?> toJson() => {
+    'description': description,
+    'id': id,
+    'is_gm_campaign': isGmCampaign,
+    'name': name,
+    'system_id': systemId,
+    'system_name': systemName,
+  };
+}
+
 class ApiKeyCreate {
   const ApiKeyCreate({this.expiresAt, this.name = '', this.permissions});
 
@@ -2818,6 +2908,73 @@ class FolderTagsUpdate {
   Map<String, Object?> toJson() => {'path': path, 'tags': tags.map((e) => e).toList()};
 }
 
+/// One guest account, with the campaign it is scoped to and its inviter.
+class GuestAccountOut {
+  const GuestAccountOut({
+    this.campaignId,
+    this.campaignName,
+    this.createdAt,
+    this.displayName,
+    this.guestScope = 'ttrpg',
+    this.id = '',
+    this.invitedBy,
+    this.leagueId,
+    this.leagueName,
+  });
+
+  factory GuestAccountOut.fromJson(Map<String, Object?> json) => GuestAccountOut(
+    campaignId: readString(json['campaign_id']),
+    campaignName: readString(json['campaign_name']),
+    createdAt: readString(json['created_at']),
+    displayName: readString(json['display_name']),
+    guestScope: readString(json['guest_scope']) ?? 'ttrpg',
+    id: readString(json['id']) ?? '',
+    invitedBy: readString(json['invited_by']),
+    leagueId: readString(json['league_id']),
+    leagueName: readString(json['league_name']),
+  );
+
+  final String? campaignId;
+  final String? campaignName;
+  final String? createdAt;
+  final String? displayName;
+  final String guestScope;
+  final String id;
+  final String? invitedBy;
+  final String? leagueId;
+  final String? leagueName;
+
+  Map<String, Object?> toJson() => {
+    'campaign_id': campaignId,
+    'campaign_name': campaignName,
+    'created_at': createdAt,
+    'display_name': displayName,
+    'guest_scope': guestScope,
+    'id': id,
+    'invited_by': invitedBy,
+    'league_id': leagueId,
+    'league_name': leagueName,
+  };
+}
+
+/// Promote a guest to a permanent account. Password is optional because it's
+/// only applied when password auth is enabled (validated in the handler).
+class GuestConvert {
+  const GuestConvert({this.password, this.role = 'player', this.username = ''});
+
+  factory GuestConvert.fromJson(Map<String, Object?> json) => GuestConvert(
+    password: readString(json['password']),
+    role: readString(json['role']) ?? 'player',
+    username: readString(json['username']) ?? '',
+  );
+
+  final String? password;
+  final String role;
+  final String username;
+
+  Map<String, Object?> toJson() => {'password': password, 'role': role, 'username': username};
+}
+
 class GuestCreate {
   const GuestCreate({this.nickname = ''});
 
@@ -2868,6 +3025,50 @@ class GuestLoginResponse {
     'league_id': leagueId,
     'token': token,
     'user': user.toJson(),
+  };
+}
+
+/// Fold one or more guest accounts into a single target account.
+///
+/// The same person invited to several campaigns ends up with one guest account
+/// per campaign; this collapses them so they have a single login.
+class GuestMerge {
+  const GuestMerge({this.sourceIds = const []});
+
+  factory GuestMerge.fromJson(Map<String, Object?> json) =>
+      GuestMerge(sourceIds: readList(json['source_ids'], (e) => readString(e)) ?? const []);
+
+  final List<String> sourceIds;
+
+  Map<String, Object?> toJson() => {'source_ids': sourceIds.map((e) => e).toList()};
+}
+
+/// The surviving account plus what the merge moved and removed.
+class GuestMergeResponse {
+  const GuestMergeResponse({
+    this.displayName,
+    this.id = '',
+    this.membershipsMoved = 0,
+    this.mergedIds = const [],
+  });
+
+  factory GuestMergeResponse.fromJson(Map<String, Object?> json) => GuestMergeResponse(
+    displayName: readString(json['display_name']),
+    id: readString(json['id']) ?? '',
+    membershipsMoved: readInt(json['memberships_moved']) ?? 0,
+    mergedIds: readList(json['merged_ids'], (e) => readString(e)) ?? const [],
+  );
+
+  final String? displayName;
+  final String id;
+  final int membershipsMoved;
+  final List<String> mergedIds;
+
+  Map<String, Object?> toJson() => {
+    'display_name': displayName,
+    'id': id,
+    'memberships_moved': membershipsMoved,
+    'merged_ids': mergedIds.map((e) => e).toList(),
   };
 }
 
@@ -6127,6 +6328,50 @@ class UISettingsResponse {
   };
 }
 
+class UserCreate {
+  const UserCreate({
+    this.allowExplicit,
+    this.apiKeysEnabled,
+    this.campaignAccess,
+    this.email,
+    this.password,
+    this.role = 'player',
+    this.shareLinks,
+    this.username = '',
+  });
+
+  factory UserCreate.fromJson(Map<String, Object?> json) => UserCreate(
+    allowExplicit: readBool(json['allow_explicit']),
+    apiKeysEnabled: readBool(json['api_keys_enabled']),
+    campaignAccess: readBool(json['campaign_access']),
+    email: readString(json['email']),
+    password: readString(json['password']),
+    role: readString(json['role']) ?? 'player',
+    shareLinks: readString(json['share_links']),
+    username: readString(json['username']) ?? '',
+  );
+
+  final bool? allowExplicit;
+  final bool? apiKeysEnabled;
+  final bool? campaignAccess;
+  final String? email;
+  final String? password;
+  final String role;
+  final String? shareLinks;
+  final String username;
+
+  Map<String, Object?> toJson() => {
+    'allow_explicit': allowExplicit,
+    'api_keys_enabled': apiKeysEnabled,
+    'campaign_access': campaignAccess,
+    'email': email,
+    'password': password,
+    'role': role,
+    'share_links': shareLinks,
+    'username': username,
+  };
+}
+
 class UserImporterInstalled {
   const UserImporterInstalled({this.id = '', this.name = '', this.version = ''});
 
@@ -6141,6 +6386,184 @@ class UserImporterInstalled {
   final String version;
 
   Map<String, Object?> toJson() => {'id': id, 'name': name, 'version': version};
+}
+
+/// A user row in the admin list, and the body returned by create/convert.
+///
+/// The three handlers emit slightly different subsets of these keys — the admin
+/// list and `convert_guest` include `display_name`/`created_at`, `create_user`
+/// does not — so every key that is not in all of them is Optional.
+class UserOut {
+  const UserOut({
+    this.allowExplicit = false,
+    this.apiKeysEnabled = false,
+    this.campaignAccess = false,
+    this.campaignCount = 0,
+    this.createdAt,
+    this.displayName,
+    this.email,
+    this.explicitLocked = false,
+    this.id = '',
+    this.lastActiveAt,
+    this.lastLoginAt,
+    this.oidcLinked = false,
+    this.role,
+    this.shareLinks = 'role',
+    this.shareLinksAllowed = false,
+    this.shareLinksSource = 'role',
+    this.username = '',
+  });
+
+  factory UserOut.fromJson(Map<String, Object?> json) => UserOut(
+    allowExplicit: readBool(json['allow_explicit']) ?? false,
+    apiKeysEnabled: readBool(json['api_keys_enabled']) ?? false,
+    campaignAccess: readBool(json['campaign_access']) ?? false,
+    campaignCount: readInt(json['campaign_count']) ?? 0,
+    createdAt: readString(json['created_at']),
+    displayName: readString(json['display_name']),
+    email: readString(json['email']),
+    explicitLocked: readBool(json['explicit_locked']) ?? false,
+    id: readString(json['id']) ?? '',
+    lastActiveAt: readString(json['last_active_at']),
+    lastLoginAt: readString(json['last_login_at']),
+    oidcLinked: readBool(json['oidc_linked']) ?? false,
+    role: readString(json['role']),
+    shareLinks: readString(json['share_links']) ?? 'role',
+    shareLinksAllowed: readBool(json['share_links_allowed']) ?? false,
+    shareLinksSource: readString(json['share_links_source']) ?? 'role',
+    username: readString(json['username']) ?? '',
+  );
+
+  final bool allowExplicit;
+  final bool apiKeysEnabled;
+  final bool campaignAccess;
+  final int campaignCount;
+  final String? createdAt;
+  final String? displayName;
+  final String? email;
+  final bool explicitLocked;
+  final String id;
+  final String? lastActiveAt;
+  final String? lastLoginAt;
+  final bool oidcLinked;
+  final String? role;
+  final String shareLinks;
+  final bool shareLinksAllowed;
+  final String shareLinksSource;
+  final String username;
+
+  Map<String, Object?> toJson() => {
+    'allow_explicit': allowExplicit,
+    'api_keys_enabled': apiKeysEnabled,
+    'campaign_access': campaignAccess,
+    'campaign_count': campaignCount,
+    'created_at': createdAt,
+    'display_name': displayName,
+    'email': email,
+    'explicit_locked': explicitLocked,
+    'id': id,
+    'last_active_at': lastActiveAt,
+    'last_login_at': lastLoginAt,
+    'oidc_linked': oidcLinked,
+    'role': role,
+    'share_links': shareLinks,
+    'share_links_allowed': shareLinksAllowed,
+    'share_links_source': shareLinksSource,
+    'username': username,
+  };
+}
+
+class UserUpdate {
+  const UserUpdate({
+    this.allowExplicit,
+    this.apiKeysEnabled,
+    this.campaignAccess,
+    this.email,
+    this.password,
+    this.role,
+    this.shareLinks,
+  });
+
+  factory UserUpdate.fromJson(Map<String, Object?> json) => UserUpdate(
+    allowExplicit: readBool(json['allow_explicit']),
+    apiKeysEnabled: readBool(json['api_keys_enabled']),
+    campaignAccess: readBool(json['campaign_access']),
+    email: readString(json['email']),
+    password: readString(json['password']),
+    role: readString(json['role']),
+    shareLinks: readString(json['share_links']),
+  );
+
+  final bool? allowExplicit;
+  final bool? apiKeysEnabled;
+  final bool? campaignAccess;
+  final String? email;
+  final String? password;
+  final String? role;
+  final String? shareLinks;
+
+  Map<String, Object?> toJson() => {
+    'allow_explicit': allowExplicit,
+    'api_keys_enabled': apiKeysEnabled,
+    'campaign_access': campaignAccess,
+    'email': email,
+    'password': password,
+    'role': role,
+    'share_links': shareLinks,
+  };
+}
+
+/// `update_user` returns a deliberately narrower body than `UserOut`.
+class UserUpdateResponse {
+  const UserUpdateResponse({
+    this.allowExplicit = false,
+    this.apiKeysEnabled = false,
+    this.campaignAccess = false,
+    this.email,
+    this.id = '',
+    this.role,
+    this.shareLinks = 'role',
+    this.shareLinksAllowed = false,
+    this.shareLinksSource = 'role',
+    this.username = '',
+  });
+
+  factory UserUpdateResponse.fromJson(Map<String, Object?> json) => UserUpdateResponse(
+    allowExplicit: readBool(json['allow_explicit']) ?? false,
+    apiKeysEnabled: readBool(json['api_keys_enabled']) ?? false,
+    campaignAccess: readBool(json['campaign_access']) ?? false,
+    email: readString(json['email']),
+    id: readString(json['id']) ?? '',
+    role: readString(json['role']),
+    shareLinks: readString(json['share_links']) ?? 'role',
+    shareLinksAllowed: readBool(json['share_links_allowed']) ?? false,
+    shareLinksSource: readString(json['share_links_source']) ?? 'role',
+    username: readString(json['username']) ?? '',
+  );
+
+  final bool allowExplicit;
+  final bool apiKeysEnabled;
+  final bool campaignAccess;
+  final String? email;
+  final String id;
+  final String? role;
+  final String shareLinks;
+  final bool shareLinksAllowed;
+  final String shareLinksSource;
+  final String username;
+
+  Map<String, Object?> toJson() => {
+    'allow_explicit': allowExplicit,
+    'api_keys_enabled': apiKeysEnabled,
+    'campaign_access': campaignAccess,
+    'email': email,
+    'id': id,
+    'role': role,
+    'share_links': shareLinks,
+    'share_links_allowed': shareLinksAllowed,
+    'share_links_source': shareLinksSource,
+    'username': username,
+  };
 }
 
 /// One schema validator that fired against a character.

@@ -175,6 +175,78 @@ class GrimoireClient {
 
   Future<void> revokeApiKey(String keyId) => _send('DELETE', '/api/api-keys/${_seg(keyId)}');
 
+  // ------------------------------------------------------------ people
+
+  /// Every permanent account (admins only); guests are listed by [guestAccounts].
+  Future<List<UserOut>> users() async =>
+      _list(await _jsonAny('GET', '/api/users'), UserOut.fromJson);
+
+  Future<UserOut> createUser(UserCreate user) async =>
+      UserOut.fromJson(await _json('POST', '/api/users', body: _withoutNulls(user.toJson())));
+
+  /// Changes what [changes] sets on account [userId]; an empty email clears it.
+  Future<UserUpdateResponse> updateUser(String userId, UserUpdate changes) async =>
+      UserUpdateResponse.fromJson(
+        await _json('PATCH', '/api/users/${_seg(userId)}', body: _withoutNulls(changes.toJson())),
+      );
+
+  Future<void> deleteUser(String userId) => _send('DELETE', '/api/users/${_seg(userId)}');
+
+  /// The code-only accounts GMs invited, with their campaign or league.
+  Future<List<GuestAccountOut>> guestAccounts() async =>
+      _list(await _jsonAny('GET', '/api/users/guests'), GuestAccountOut.fromJson);
+
+  /// Makes guest [userId] a permanent account, keeping what it belongs to.
+  Future<UserOut> convertGuest(String userId, GuestConvert account) async => UserOut.fromJson(
+    await _json(
+      'POST',
+      '/api/users/${_seg(userId)}/convert',
+      body: _withoutNulls(account.toJson()),
+    ),
+  );
+
+  /// Folds guests [sourceIds] into account [targetId], deleting them.
+  Future<GuestMergeResponse> mergeGuests(String targetId, List<String> sourceIds) async =>
+      GuestMergeResponse.fromJson(
+        await _json(
+          'POST',
+          '/api/users/${_seg(targetId)}/merge',
+          body: GuestMerge(sourceIds: sourceIds).toJson(),
+        ),
+      );
+
+  /// The restricted systems and books GM [userId] may see anyway.
+  Future<List<AccessGrantOut>> accessGrants(String userId) async => _list(
+    await _jsonAny('GET', '/api/users/${_seg(userId)}/access-grants'),
+    AccessGrantOut.fromJson,
+  );
+
+  /// Lets GM [userId] past one restriction; granting it again changes the level.
+  Future<AccessGrantOut> grantAccess(String userId, AccessGrantCreate grant) async =>
+      AccessGrantOut.fromJson(
+        await _json('POST', '/api/users/${_seg(userId)}/access-grants', body: grant.toJson()),
+      );
+
+  Future<void> revokeAccessGrant(String userId, String grantId) =>
+      _send('DELETE', '/api/users/${_seg(userId)}/access-grants/${_seg(grantId)}');
+
+  /// Every restricted book, read 500 at a time: the list can't be filtered by
+  /// restriction, and a library may hold thousands.
+  Future<List<BookListItem>> restrictedBooks() async {
+    final found = <BookListItem>[];
+    for (var offset = 0; ; offset += 500) {
+      final page = await books(limit: 500, offset: offset);
+      found.addAll(page.books.where((b) => b.effectiveAccessLevel.isNotEmpty));
+      if (page.books.isEmpty || offset + page.books.length >= page.total) return found;
+    }
+  }
+
+  /// The campaigns account [userId] owns (admins only).
+  Future<List<AdminCampaignOut>> userCampaigns(String userId) async => _list(
+    await _jsonAny('GET', '/api/campaigns/admin/by-user/${_seg(userId)}'),
+    AdminCampaignOut.fromJson,
+  );
+
   /// Revokes the session on the server (best effort) and forgets the credentials.
   Future<void> logout() async {
     final refresh = _credentials.refreshToken;
