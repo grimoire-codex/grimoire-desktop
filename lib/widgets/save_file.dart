@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart' as file_selector;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:grimoire_client/grimoire_client.dart';
 
 /// Asks where to save [bytes] as [suggestedName] and writes them there.
 /// Returns the path, or null when cancelled.
@@ -23,3 +24,33 @@ String safeFileName(String name, {String fallback = 'file'}) {
 
 /// How screens save a file. Tests swap in one that keeps the bytes.
 final saveBytesProvider = Provider<SaveBytes>((ref) => saveBytes);
+
+/// Asks where to save a file named [suggestedName], then opens it with [open]
+/// and writes it there as it arrives. Returns the path, or null when cancelled.
+/// A download that breaks off leaves no partial file behind.
+typedef SaveStream = Future<String?> Function(
+  String suggestedName,
+  Future<StreamedDownload> Function() open,
+);
+
+Future<String?> saveStream(String suggestedName, Future<StreamedDownload> Function() open) async {
+  final location = await file_selector.getSaveLocation(suggestedName: suggestedName);
+  if (location == null) return null;
+  final file = File(location.path);
+  try {
+    final download = await open();
+    final sink = file.openWrite();
+    try {
+      await sink.addStream(download.bytes);
+    } finally {
+      await sink.close();
+    }
+  } on Object {
+    if (await file.exists()) await file.delete();
+    rethrow;
+  }
+  return location.path;
+}
+
+/// How screens save a file fetched as it arrives. Tests swap in their own.
+final saveStreamProvider = Provider<SaveStream>((ref) => saveStream);

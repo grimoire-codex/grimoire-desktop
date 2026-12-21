@@ -12,6 +12,8 @@ import '../connect/connect_view.dart';
 import '../connect/welcome_view.dart';
 import '../library/library_view.dart';
 import '../library/system_view.dart';
+import '../media/map_view.dart';
+import '../media/maps.dart';
 import '../reader/reader_view.dart';
 import '../search/search_view.dart';
 import '../shell/app_shell.dart';
@@ -63,6 +65,17 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
           ),
           GoRoute(
+            path: '/maps',
+            builder: (_, state) => MapsView(folder: state.uri.queryParameters['folder'] ?? ''),
+          ),
+          GoRoute(
+            path: '/maps/:mapId',
+            builder: (_, state) => MapView(
+              key: ValueKey(state.pathParameters['mapId']),
+              mapId: state.pathParameters['mapId']!,
+            ),
+          ),
+          GoRoute(
             path: '/search',
             builder: (_, state) => SearchView(initialQuery: state.uri.queryParameters['q'] ?? ''),
           ),
@@ -104,7 +117,11 @@ final routerProvider = Provider<GoRouter>((ref) {
 });
 
 /// Whether a guest is kept from [path]. A campaign's guest has no library,
-/// armory or search: only their campaigns, their characters, and the books
-/// their GM shares with them, which open in the reader.
+/// armory, galleries or search: only their campaigns, their characters, and
+/// what their GM shares with them (books in the reader, a map on its page).
 bool guestBarred(String path) =>
-    path == '/library' || path == '/armory' || path == '/search' || path.startsWith('/system/');
+    path == '/library' ||
+    path == '/armory' ||
+    path == '/maps' ||
+    path == '/search' ||
+    path.startsWith('/system/');

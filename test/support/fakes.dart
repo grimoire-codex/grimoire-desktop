@@ -26,6 +26,7 @@ import 'package:grimoire_desktop/widgets/save_file.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'fake_maps.dart';
 import 'fake_wiki.dart';
 
 /// Sources kept in memory instead of preferences and the Keychain.
@@ -83,6 +84,9 @@ class FakeGrimoire {
 
   /// Library maps whose picture and thumbnail are served, as a tiny PNG.
   final mapImages = <String>{};
+
+  /// The library's maps, for the Maps gallery and a map's page.
+  late final mapLibrary = FakeMaps(_png);
 
   /// A tiny PNG, for files that must draw.
   static List<int> get png => _png;
@@ -1118,6 +1122,8 @@ class FakeGrimoire {
         ...uiSettings,
       });
     }
+    final mapsReply = mapLibrary.handle(r, '${me['role'] ?? 'admin'}');
+    if (mapsReply != null) return mapsReply;
     if (path == '/api/tags') return json({'tags': tags});
     final tagItems = RegExp(r'^/api/tags/([^/]+)/items$').firstMatch(path);
     if (tagItems != null) {
@@ -1203,6 +1209,7 @@ Widget testApp({
   PickImportFile? pickImportFile,
   PickImage? pickImage,
   SaveBytes? saveBytes,
+  SaveStream? saveStream,
   OpenUrl? openUrl,
   OpenFile? openFile,
   PickUploadFile? pickUploadFile,
@@ -1239,6 +1246,7 @@ Widget testApp({
       if (pickImportFile != null) importFilePickerProvider.overrideWithValue(pickImportFile),
       if (pickImage != null) imagePickerProvider.overrideWithValue(pickImage),
       if (saveBytes != null) saveBytesProvider.overrideWithValue(saveBytes),
+      if (saveStream != null) saveStreamProvider.overrideWithValue(saveStream),
       if (openUrl != null) openUrlProvider.overrideWithValue(openUrl),
       if (openFile != null) openFileProvider.overrideWithValue(openFile),
       if (pickUploadFile != null) uploadFilePickerProvider.overrideWithValue(pickUploadFile),

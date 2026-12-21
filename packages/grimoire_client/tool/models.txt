@@ -119,3 +119,12 @@ WikiTemplateDetailOut
 WikiTemplateInput
 WikiTemplateUpdate
 WikiTemplateBrowseOut
+
+# Maps
+MapListResponse
+MapDetailResponse
+MapUpdate
+MapFoldersResponse
+FolderTagsUpdate
+FolderGroupsResponse
+VttDataResponse

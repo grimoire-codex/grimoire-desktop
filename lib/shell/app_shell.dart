@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:grimoire_client/grimoire_client.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app/theme.dart';
+import '../campaigns/campaign_providers.dart';
 import '../sources/client_providers.dart';
 import '../sources/source.dart';
 import 'library_switcher.dart';
@@ -59,6 +61,10 @@ class _Sidebar extends ConsumerWidget {
     final inLibrary = path == '/library' || path.startsWith('/system/');
     // A campaign's guest has only their campaigns and characters.
     final guest = source?.guest == true;
+    // Sections the server's admin has hidden.
+    final hidden = source?.kind == SourceKind.remote && !guest
+        ? ref.watch(uiSettingsProvider).value ?? const UISettingsResponse()
+        : const UISettingsResponse();
     return ColoredBox(
       color: GrimoireColors.sidebar,
       child: Padding(
@@ -81,6 +87,14 @@ class _Sidebar extends ConsumerWidget {
                 selected: path == '/armory',
                 onTap: () => context.go('/armory'),
               ),
+              // The galleries are the server's; a local library holds books.
+              if (source?.kind == SourceKind.remote && !hidden.hideMaps)
+                _NavItem(
+                  icon: Icons.map_outlined,
+                  label: 'Maps',
+                  selected: path.startsWith('/maps'),
+                  onTap: () => context.go('/maps'),
+                ),
             ],
             if (source?.kind == SourceKind.remote)
               _NavItem(

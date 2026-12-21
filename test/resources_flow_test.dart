@@ -329,6 +329,7 @@ void main() {
       );
     s.files['f1'] = ('notes.pdf', [1, 2, 3]);
     s.files['f2'] = ('setup.sh', [4]);
+    s.mapLibrary.add('Crypts/crypt.png', id: 'm1');
     for (final item in <Map<String, Object?>>[
       {'resource_type': 'book', 'resource_id': 'b1', 'name': 'Rules', 'visibility': 'public'},
       {'resource_type': 'map', 'resource_id': 'm1', 'name': 'crypt.png', 'visibility': 'public'},
@@ -381,12 +382,14 @@ void main() {
     expect(saved.single.$1, 'setup.sh');
     expect(find.text('Saved to /saved/setup.sh'), findsOneWidget);
 
-    // Maps open in the viewer, with a copy to save.
-    await tapKey(tester, 'resource-name-res2-c1');
-    expect(find.byKey(const Key('resource-viewer')), findsOneWidget);
-    await tapKey(tester, 'viewer-save');
-    expect(saved.last.$1, 'm1');
-    await tapKey(tester, 'viewer-close');
+    // Maps open on their own page; back returns to the campaign.
+    await tester.tap(find.byKey(const Key('resource-name-res2-c1')));
+    await tester.pump();
+    await settleIo(tester, () => find.byKey(const Key('map-title')).evaluate().isNotEmpty);
+    await tester.pumpAndSettle();
+    expect(find.text('crypt.png'), findsWidgets);
+    await tapKey(tester, 'map-back');
+    expect(find.byKey(const Key('map-title')), findsNothing);
 
     // A file's menu saves it too.
     await menu(tester, 'res3-c1', 'resource-save');

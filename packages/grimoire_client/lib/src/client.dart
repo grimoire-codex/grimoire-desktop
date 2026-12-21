@@ -8,6 +8,7 @@ import 'package:http_parser/http_parser.dart' show MediaType;
 import 'credentials.dart';
 import 'errors.dart';
 import 'generated/models.g.dart';
+import 'media.dart';
 
 /// Name of the HttpOnly cookie carrying the refresh token (`backend/sessions.py`).
 const refreshCookieName = 'grimoire_refresh';
@@ -229,14 +230,99 @@ class GrimoireClient {
       _bytes('/api/maps/${_seg(mapId)}/page/1', query: {'width': '$width'});
 
   /// A library file as it is stored: `map`, `token` or `audio` [type].
-  Future<Download> mediaFile(String type, String id) async {
-    final collection = switch (type) {
-      'map' => 'maps',
-      'token' => 'tokens',
-      _ => 'audio',
-    };
-    return Download._of(await _send('GET', '/api/$collection/${_seg(id)}/file', accept: '*/*'));
+  Future<Download> mediaFile(String type, String id) async =>
+      Download._of(await _send('GET', '/api/${_collection(type)}/${_seg(id)}/file', accept: '*/*'));
+
+  // ---------------------------------------------------------------- maps
+
+  /// A page of the library's maps matching [filter]: one folder's when
+  /// [folder] is given (`''` for the collection's root), else all of them.
+  Future<MapListResponse> maps(
+    MediaFilter filter, {
+    String? folder,
+    int limit = 100,
+    int offset = 0,
+  }) async => MapListResponse.fromJson(
+    await _json(
+      'GET',
+      '/api/maps',
+      query: {...filter.toQuery(), 'folder': folder, 'limit': '$limit', 'offset': '$offset'},
+    ),
+  );
+
+  /// Every folder holding maps that match [filter], with how many each holds
+  /// directly.
+  Future<FolderGroupsResponse> mapGroups(MediaFilter filter) async => FolderGroupsResponse.fromJson(
+    await _json('GET', '/api/maps/groups', query: filter.toQuery(sorted: false)),
+  );
+
+  /// The map folders that carry tags, with their tags.
+  Future<MapFoldersResponse> mapFolders() async =>
+      MapFoldersResponse.fromJson(await _json('GET', '/api/map-folders'));
+
+  /// Replaces the tags of map folder [path]; everything beneath it inherits them.
+  Future<void> setMapFolderTags(String path, List<String> tags) => _send(
+    'PATCH',
+    '/api/map-folders',
+    body: FolderTagsUpdate(path: path, tags: tags).toJson(),
+  );
+
+  Future<MapDetailResponse> map(String mapId) async =>
+      MapDetailResponse.fromJson(await _json('GET', '/api/maps/${_seg(mapId)}'));
+
+  /// Saves the fields [changes] sets. A grid field sent as 0 goes back to the
+  /// detected grid. Answers the server's warning when the saved grid makes
+  /// cells that aren't square, null when there is none.
+  Future<Map<String, Object?>?> updateMap(String mapId, MapUpdate changes) async {
+    final out = await _json(
+      'PATCH',
+      '/api/maps/${_seg(mapId)}',
+      body: _withoutNulls(changes.toJson()),
+    );
+    final warning = out['grid_warning'];
+    return warning is Map ? warning.cast<String, Object?>() : null;
   }
+
+  /// Page [page] of map [mapId], drawn [width] pixels wide (at most 3000): a
+  /// PDF map's page rendered, an image map scaled down.
+  Future<Uint8List> mapPage(String mapId, int page, {int width = 2000}) =>
+      _bytes('/api/maps/${_seg(mapId)}/page/$page', query: {'width': '$width'});
+
+  /// The picture inside a Universal VTT (.uvtt, .dd2vtt) map.
+  Future<Uint8List> mapVttImage(String mapId) => _bytes('/api/maps/${_seg(mapId)}/vtt/image');
+
+  /// What a Universal VTT map holds: its grid, walls, doors and lights.
+  Future<VttDataResponse> mapVttData(String mapId) async =>
+      VttDataResponse.fromJson(await _json('GET', '/api/maps/${_seg(mapId)}/vtt/data'));
+
+  /// Tags used by the library's [type] items (`map`, `token`, `audio`),
+  /// folder tags included.
+  Future<List<TagListItem>> tagsInUse(String type) async =>
+      TagsResponse.fromJson(await _json('GET', '/api/tags', query: {'in_use_by': type})).tags;
+
+  /// A library file as stored, read as it arrives rather than held in memory:
+  /// `map`, `token` or `audio` [type].
+  Future<StreamedDownload> streamMediaFile(String type, String id) =>
+      _stream('/api/${_collection(type)}/${_seg(id)}/file');
+
+  /// Map [mapId] with its grid, as a Universal VTT (.uvtt) file.
+  Future<StreamedDownload> streamMapUvtt(String mapId) =>
+      _stream('/api/maps/${_seg(mapId)}/export.uvtt');
+
+  /// Every file in folder [folder] of a collection (`map_folder`,
+  /// `token_folder`, `audio_folder` [type]) as one archive: [format] `zip`,
+  /// `tar`, `tar.gz` or `tar.bz2`.
+  Future<StreamedDownload> streamFolderArchive(
+    String type,
+    String folder, {
+    String format = 'zip',
+  }) => _stream('/api/downloads/archive', query: {'type': type, 'folder': folder, 'fmt': format});
+
+  static String _collection(String type) => switch (type) {
+    'map' => 'maps',
+    'token' => 'tokens',
+    _ => 'audio',
+  };
 
   // ---------------------------------------------------------- characters
 
@@ -1370,6 +1456,58 @@ class GrimoireClient {
     );
   }
 
+  /// A GET whose body is handed over as it arrives: for files too big to
+  /// hold in memory. Retried once after a token refresh, like [_send].
+  Future<StreamedDownload> _stream(String path, {Map<String, String?>? query}) async {
+    final url = resolve(path, query);
+    var sentWith = _credentials;
+    var response = await _streamOnce(url);
+    if (response.statusCode == 401 && _credentials.canRefresh) {
+      await response.stream.drain<void>();
+      if (await _refresh(sentWith)) {
+        sentWith = _credentials;
+        response = await _streamOnce(url);
+      }
+    }
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return StreamedDownload(
+        response.stream,
+        filename: dispositionFilename(response.headers['content-disposition']),
+        length: response.contentLength,
+      );
+    }
+    final full = await http.Response.fromStream(response);
+    if (full.statusCode == 401 && sentWith == _credentials && sentWith.isSignedIn) {
+      _setCredentials(Credentials.none);
+    }
+    throw GrimoireException(
+      _errorMessage(full),
+      statusCode: full.statusCode,
+      detail: _errorDetail(full),
+    );
+  }
+
+  Future<http.StreamedResponse> _streamOnce(Uri url) async {
+    final request = http.Request('GET', url)
+      ..followRedirects = true
+      ..headers['Accept'] = '*/*';
+    if (userAgent != null) request.headers['User-Agent'] = userAgent!;
+    final c = _credentials;
+    if (c.usesApiKey) {
+      request.headers['X-API-Key'] = c.apiKey!;
+    } else if (c.accessToken != null) {
+      request.headers['Authorization'] = 'Bearer ${c.accessToken}';
+    }
+    try {
+      // Only the answer's start is timed: a big file takes as long as it takes.
+      return await _http.send(request).timeout(timeout);
+    } on TimeoutException {
+      throw GrimoireException('${url.host} did not answer in time');
+    } on http.ClientException catch (e) {
+      throw GrimoireException('Could not reach ${url.host}: ${e.message}');
+    }
+  }
+
   Future<http.Response> _once(
     String method,
     Uri url,
@@ -1552,6 +1690,16 @@ class Download {
 
   final Uint8List bytes;
   final String? filename;
+}
+
+/// A file fetched from the server as it arrives, with the name it was sent
+/// under and its size, when the server gave them.
+class StreamedDownload {
+  const StreamedDownload(this.bytes, {this.filename, this.length});
+
+  final Stream<List<int>> bytes;
+  final String? filename;
+  final int? length;
 }
 
 /// The file name in a `Content-Disposition` header: the RFC 5987

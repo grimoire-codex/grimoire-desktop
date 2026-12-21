@@ -101,7 +101,15 @@ server that offers only SSO is signed in to with an API key.
      from the community catalogue, that start a page; and import from Markdown, a folder of
      it, a Grimoire bundle or LegendKeeper, and export as Markdown or JSON). Making tokens
      in a token editor comes with the editors below.
-   - Maps/tokens/audio, admin and settings, the GM screen, wargames (armies
+   - **Maps, tokens and audio** (in progress). Done: the Maps gallery (folders that load
+     as they are opened, or the whole collection paging in as it scrolls; opening a
+     folder on its own; search, sort, filters by tag and by recently added; cards, compact
+     or a list; folder tags; a folder downloaded as one zip) and a map's page (pan and zoom,
+     a PDF map a page at a time, a Universal VTT's picture and contents, archives and
+     animated maps, previous and next in its folder, versions, downloads including as a
+     Universal VTT, the grid corrected, map and folder tags, and adding it to a campaign).
+     Tokens and audio come next.
+   - Admin and settings, the GM screen, wargames (armies
      and leagues), library extras (compendium, metadata, bulk edits, favorites, tags,
      share links, duplicates), and the editors (VTT map editor, token creator).
 4. **Shipping.** Developer ID signing and notarization, a DMG, and Sparkle updates.

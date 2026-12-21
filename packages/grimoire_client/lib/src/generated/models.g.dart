@@ -2151,6 +2151,69 @@ class FilterOption {
   Map<String, Object?> toJson() => {'count': count, 'value': value};
 }
 
+/// One folder holding matching items.
+class FolderGroup {
+  const FolderGroup({this.count = 0, this.path = ''});
+
+  factory FolderGroup.fromJson(Map<String, Object?> json) =>
+      FolderGroup(count: readInt(json['count']) ?? 0, path: readString(json['path']) ?? '');
+
+  final int count;
+  final String path;
+
+  Map<String, Object?> toJson() => {'count': count, 'path': path};
+}
+
+/// Every folder holding items that match the filters, with counts.
+class FolderGroupsResponse {
+  const FolderGroupsResponse({this.groups = const [], this.total = 0});
+
+  factory FolderGroupsResponse.fromJson(Map<String, Object?> json) => FolderGroupsResponse(
+    groups: readList(json['groups'], (e) => readObject(e, FolderGroup.fromJson)) ?? const [],
+    total: readInt(json['total']) ?? 0,
+  );
+
+  final List<FolderGroup> groups;
+  final int total;
+
+  Map<String, Object?> toJson() => {
+    'groups': groups.map((e) => e.toJson()).toList(),
+    'total': total,
+  };
+}
+
+/// One folder path and its tags.
+///
+/// Note the list/update endpoints differ: `GET /map-folders` returns display
+/// tags, while the PATCH/bulk writes echo back the stored internal keys.
+class FolderTagsOut {
+  const FolderTagsOut({this.path = '', this.tags = const []});
+
+  factory FolderTagsOut.fromJson(Map<String, Object?> json) => FolderTagsOut(
+    path: readString(json['path']) ?? '',
+    tags: readList(json['tags'], (e) => readString(e)) ?? const [],
+  );
+
+  final String path;
+  final List<String> tags;
+
+  Map<String, Object?> toJson() => {'path': path, 'tags': tags.map((e) => e).toList()};
+}
+
+class FolderTagsUpdate {
+  const FolderTagsUpdate({this.path = '', this.tags = const []});
+
+  factory FolderTagsUpdate.fromJson(Map<String, Object?> json) => FolderTagsUpdate(
+    path: readString(json['path']) ?? '',
+    tags: readList(json['tags'], (e) => readString(e)) ?? const [],
+  );
+
+  final String path;
+  final List<String> tags;
+
+  Map<String, Object?> toJson() => {'path': path, 'tags': tags.map((e) => e).toList()};
+}
+
 class GuestCreate {
   const GuestCreate({this.nickname = ''});
 
@@ -2783,6 +2846,319 @@ class LoginUser {
     'role': role,
     'share_links_allowed': shareLinksAllowed,
     'username': username,
+  };
+}
+
+/// `GET /maps/{id}` — map metadata, folder context, and image info.
+///
+/// Everything from `map_image_info` is nullable by construction: the dict is
+/// seeded with `None`s and only filled in when the file could be measured
+/// (archives, unreadable files, and PDFs all leave some or all of it None).
+class MapDetailResponse {
+  const MapDetailResponse({
+    this.description,
+    this.dpi,
+    this.fileSize,
+    this.filename = '',
+    this.folderPath = '',
+    this.folderTags = const [],
+    this.grid,
+    this.gridHeight,
+    this.gridPx,
+    this.gridSize,
+    this.gridWidth,
+    this.hasThumbnail,
+    this.id = '',
+    this.isArchive = false,
+    this.isMissing = false,
+    this.isPdf = false,
+    this.mapType,
+    this.mediaKind = 'image',
+    this.pageCount,
+    this.pixelHeight,
+    this.pixelWidth,
+    this.relativePath = '',
+    this.sourceSystemId,
+    this.tags = const [],
+    this.variantKind = '',
+    this.variantLabel = '',
+    this.variantMainFilename = '',
+    this.variantMainId,
+    this.variantMainKind = '',
+    this.variantMainLabel = '',
+    this.variantParentId,
+    this.variants = const [],
+  });
+
+  factory MapDetailResponse.fromJson(Map<String, Object?> json) => MapDetailResponse(
+    description: readString(json['description']),
+    dpi: readInt(json['dpi']),
+    fileSize: readInt(json['file_size']),
+    filename: readString(json['filename']) ?? '',
+    folderPath: readString(json['folder_path']) ?? '',
+    folderTags: readList(json['folder_tags'], (e) => readString(e)) ?? const [],
+    grid: readObject(json['grid'], MapGrid.fromJson),
+    gridHeight: readDouble(json['grid_height']),
+    gridPx: readDouble(json['grid_px']),
+    gridSize: readString(json['grid_size']),
+    gridWidth: readDouble(json['grid_width']),
+    hasThumbnail: readBool(json['has_thumbnail']),
+    id: readString(json['id']) ?? '',
+    isArchive: readBool(json['is_archive']) ?? false,
+    isMissing: readBool(json['is_missing']) ?? false,
+    isPdf: readBool(json['is_pdf']) ?? false,
+    mapType: readString(json['map_type']),
+    mediaKind: readString(json['media_kind']) ?? 'image',
+    pageCount: readInt(json['page_count']),
+    pixelHeight: readInt(json['pixel_height']),
+    pixelWidth: readInt(json['pixel_width']),
+    relativePath: readString(json['relative_path']) ?? '',
+    sourceSystemId: readString(json['source_system_id']),
+    tags: readList(json['tags'], (e) => readString(e)) ?? const [],
+    variantKind: readString(json['variant_kind']) ?? '',
+    variantLabel: readString(json['variant_label']) ?? '',
+    variantMainFilename: readString(json['variant_main_filename']) ?? '',
+    variantMainId: readString(json['variant_main_id']),
+    variantMainKind: readString(json['variant_main_kind']) ?? '',
+    variantMainLabel: readString(json['variant_main_label']) ?? '',
+    variantParentId: readString(json['variant_parent_id']),
+    variants: readList(json['variants'], (e) => readObject(e, VariantEntry.fromJson)) ?? const [],
+  );
+
+  final String? description;
+  final int? dpi;
+  final int? fileSize;
+  final String filename;
+  final String folderPath;
+  final List<String> folderTags;
+  final MapGrid? grid;
+  final double? gridHeight;
+  final double? gridPx;
+  final String? gridSize;
+  final double? gridWidth;
+  final bool? hasThumbnail;
+  final String id;
+  final bool isArchive;
+  final bool isMissing;
+  final bool isPdf;
+  final String? mapType;
+  final String mediaKind;
+  final int? pageCount;
+  final int? pixelHeight;
+  final int? pixelWidth;
+  final String relativePath;
+  final String? sourceSystemId;
+  final List<String> tags;
+  final String variantKind;
+  final String variantLabel;
+  final String variantMainFilename;
+  final String? variantMainId;
+  final String variantMainKind;
+  final String variantMainLabel;
+  final String? variantParentId;
+  final List<VariantEntry> variants;
+
+  Map<String, Object?> toJson() => {
+    'description': description,
+    'dpi': dpi,
+    'file_size': fileSize,
+    'filename': filename,
+    'folder_path': folderPath,
+    'folder_tags': folderTags.map((e) => e).toList(),
+    'grid': grid?.toJson(),
+    'grid_height': gridHeight,
+    'grid_px': gridPx,
+    'grid_size': gridSize,
+    'grid_width': gridWidth,
+    'has_thumbnail': hasThumbnail,
+    'id': id,
+    'is_archive': isArchive,
+    'is_missing': isMissing,
+    'is_pdf': isPdf,
+    'map_type': mapType,
+    'media_kind': mediaKind,
+    'page_count': pageCount,
+    'pixel_height': pixelHeight,
+    'pixel_width': pixelWidth,
+    'relative_path': relativePath,
+    'source_system_id': sourceSystemId,
+    'tags': tags.map((e) => e).toList(),
+    'variant_kind': variantKind,
+    'variant_label': variantLabel,
+    'variant_main_filename': variantMainFilename,
+    'variant_main_id': variantMainId,
+    'variant_main_kind': variantMainKind,
+    'variant_main_label': variantMainLabel,
+    'variant_parent_id': variantParentId,
+    'variants': variants.map((e) => e.toJson()).toList(),
+  };
+}
+
+class MapFoldersResponse {
+  const MapFoldersResponse({this.folders = const []});
+
+  factory MapFoldersResponse.fromJson(Map<String, Object?> json) => MapFoldersResponse(
+    folders: readList(json['folders'], (e) => readObject(e, FolderTagsOut.fromJson)) ?? const [],
+  );
+
+  final List<FolderTagsOut> folders;
+
+  Map<String, Object?> toJson() => {'folders': folders.map((e) => e.toJson()).toList()};
+}
+
+/// Detected grid dimensions for a map (see `services.media.maps.map_image_info`).
+///
+/// `cell_px` is only present on the DPI/computed branches — the filename branch
+/// omits it, and PDF maps have it stripped — so it is Optional.
+///
+/// Floats rather than ints: a manual override may carry a fractional cell count
+/// for a map that bleeds part of a cell past its grid (issue #125). Inferred
+/// grids still come back whole.
+class MapGrid {
+  const MapGrid({this.cellPx, this.height = 0, this.source = '', this.width = 0});
+
+  factory MapGrid.fromJson(Map<String, Object?> json) => MapGrid(
+    cellPx: readDouble(json['cell_px']),
+    height: readDouble(json['height']) ?? 0,
+    source: readString(json['source']) ?? '',
+    width: readDouble(json['width']) ?? 0,
+  );
+
+  final double? cellPx;
+  final double height;
+  final String source;
+  final double width;
+
+  Map<String, Object?> toJson() => {
+    'cell_px': cellPx,
+    'height': height,
+    'source': source,
+    'width': width,
+  };
+}
+
+class MapListResponse {
+  const MapListResponse({this.maps = const [], this.total = 0});
+
+  factory MapListResponse.fromJson(Map<String, Object?> json) => MapListResponse(
+    maps: readList(json['maps'], (e) => readObject(e, MapOut.fromJson)) ?? const [],
+    total: readInt(json['total']) ?? 0,
+  );
+
+  final List<MapOut> maps;
+  final int total;
+
+  Map<String, Object?> toJson() => {'maps': maps.map((e) => e.toJson()).toList(), 'total': total};
+}
+
+/// One map, as returned by the list endpoint.
+///
+/// `description`/`map_type`/`file_size`/`has_thumbnail` are declared
+/// `default=...` on `GenericMap` rather than NOT NULL, so NULL is still
+/// representable (the default applies at insert only, and rows predating a
+/// column migration keep NULL) — hence Optional. `is_missing`/`is_archive` are
+/// coalesced with `bool(...)` by the handler and stay required.
+class MapOut {
+  const MapOut({
+    this.addedAt,
+    this.description,
+    this.fileSize,
+    this.filename = '',
+    this.hasThumbnail,
+    this.id = '',
+    this.isArchive = false,
+    this.isMissing = false,
+    this.mapType,
+    this.relativePath = '',
+    this.tags = const [],
+    this.variantCount = 0,
+    this.variantKinds,
+  });
+
+  factory MapOut.fromJson(Map<String, Object?> json) => MapOut(
+    addedAt: readString(json['added_at']),
+    description: readString(json['description']),
+    fileSize: readInt(json['file_size']),
+    filename: readString(json['filename']) ?? '',
+    hasThumbnail: readBool(json['has_thumbnail']),
+    id: readString(json['id']) ?? '',
+    isArchive: readBool(json['is_archive']) ?? false,
+    isMissing: readBool(json['is_missing']) ?? false,
+    mapType: readString(json['map_type']),
+    relativePath: readString(json['relative_path']) ?? '',
+    tags: readList(json['tags'], (e) => readString(e)) ?? const [],
+    variantCount: readInt(json['variant_count']) ?? 0,
+    variantKinds: readList(json['variant_kinds'], (e) => readString(e)),
+  );
+
+  final String? addedAt;
+  final String? description;
+  final int? fileSize;
+  final String filename;
+  final bool? hasThumbnail;
+  final String id;
+  final bool isArchive;
+  final bool isMissing;
+  final String? mapType;
+  final String relativePath;
+  final List<String> tags;
+  final int variantCount;
+  final List<String>? variantKinds;
+
+  Map<String, Object?> toJson() => {
+    'added_at': addedAt,
+    'description': description,
+    'file_size': fileSize,
+    'filename': filename,
+    'has_thumbnail': hasThumbnail,
+    'id': id,
+    'is_archive': isArchive,
+    'is_missing': isMissing,
+    'map_type': mapType,
+    'relative_path': relativePath,
+    'tags': tags.map((e) => e).toList(),
+    'variant_count': variantCount,
+    'variant_kinds': variantKinds?.map((e) => e).toList(),
+  };
+}
+
+class MapUpdate {
+  const MapUpdate({
+    this.description,
+    this.gridHeight,
+    this.gridPx,
+    this.gridSize,
+    this.gridWidth,
+    this.mapType,
+    this.tags,
+  });
+
+  factory MapUpdate.fromJson(Map<String, Object?> json) => MapUpdate(
+    description: readString(json['description']),
+    gridHeight: readDouble(json['grid_height']),
+    gridPx: readDouble(json['grid_px']),
+    gridSize: readString(json['grid_size']),
+    gridWidth: readDouble(json['grid_width']),
+    mapType: readString(json['map_type']),
+    tags: readList(json['tags'], (e) => readString(e)),
+  );
+
+  final String? description;
+  final double? gridHeight;
+  final double? gridPx;
+  final String? gridSize;
+  final double? gridWidth;
+  final String? mapType;
+  final List<String>? tags;
+
+  Map<String, Object?> toJson() => {
+    'description': description,
+    'grid_height': gridHeight,
+    'grid_px': gridPx,
+    'grid_size': gridSize,
+    'grid_width': gridWidth,
+    'map_type': mapType,
+    'tags': tags?.map((e) => e).toList(),
   };
 }
 
@@ -4755,6 +5131,58 @@ class VariantEntry {
     'page_count': pageCount,
     'relative_path': relativePath,
     'title': title,
+  };
+}
+
+/// Parsed Universal VTT metadata (`GET /maps/{id}/vtt/data`).
+///
+/// Every field is Optional/defaulted: exporters differ in which keys they write,
+/// and a file may legitimately have no lights, portals, or walls.
+class VttDataResponse {
+  const VttDataResponse({
+    this.format,
+    this.gridHeight,
+    this.gridWidth,
+    this.hasImage = false,
+    this.lightCount = 0,
+    this.objectWallCount = 0,
+    this.pixelsPerGrid,
+    this.portalCount = 0,
+    this.wallCount = 0,
+  });
+
+  factory VttDataResponse.fromJson(Map<String, Object?> json) => VttDataResponse(
+    format: readDouble(json['format']),
+    gridHeight: readDouble(json['grid_height']),
+    gridWidth: readDouble(json['grid_width']),
+    hasImage: readBool(json['has_image']) ?? false,
+    lightCount: readInt(json['light_count']) ?? 0,
+    objectWallCount: readInt(json['object_wall_count']) ?? 0,
+    pixelsPerGrid: readInt(json['pixels_per_grid']),
+    portalCount: readInt(json['portal_count']) ?? 0,
+    wallCount: readInt(json['wall_count']) ?? 0,
+  );
+
+  final double? format;
+  final double? gridHeight;
+  final double? gridWidth;
+  final bool hasImage;
+  final int lightCount;
+  final int objectWallCount;
+  final int? pixelsPerGrid;
+  final int portalCount;
+  final int wallCount;
+
+  Map<String, Object?> toJson() => {
+    'format': format,
+    'grid_height': gridHeight,
+    'grid_width': gridWidth,
+    'has_image': hasImage,
+    'light_count': lightCount,
+    'object_wall_count': objectWallCount,
+    'pixels_per_grid': pixelsPerGrid,
+    'portal_count': portalCount,
+    'wall_count': wallCount,
   };
 }
 

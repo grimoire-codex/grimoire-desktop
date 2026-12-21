@@ -5,7 +5,7 @@
 library;
 
 export 'src/client.dart'
-    show Download, GrimoireClient, Upload, dispositionFilename, refreshCookieName;
+    show Download, GrimoireClient, StreamedDownload, Upload, dispositionFilename, refreshCookieName;
 export 'src/campaigns.dart';
 export 'src/characters.dart';
 export 'src/credentials.dart';
@@ -22,6 +22,7 @@ export 'src/expressions/sheet_prompts.dart';
 export 'src/expressions/values.dart' show ExpressionError, toNumber, toText, truthy, valuesEqual;
 export 'src/generated/models.g.dart';
 export 'src/guests.dart';
+export 'src/media.dart';
 export 'src/resources.dart';
 export 'src/schedule.dart';
 export 'src/server_url.dart';
