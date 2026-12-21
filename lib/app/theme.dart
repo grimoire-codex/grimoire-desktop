@@ -16,6 +16,8 @@ abstract final class GrimoireColors {
   static const textDim = Color(0xFFB8AB9B);
   static const textMuted = Color(0xFF968879);
   static const danger = Color(0xFFE07070);
+  static const success = Color(0xFF62A362);
+  static const warning = Color(0xFFD98324);
   static const mark = Color(0x55C9A84C);
 }
 

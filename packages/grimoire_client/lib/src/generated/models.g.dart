@@ -1690,6 +1690,155 @@ class BookSystemRef {
   };
 }
 
+/// One row in a folder listing — a folder or an indexed/unindexed file.
+class BrowseEntry {
+  const BrowseEntry({
+    this.acceptsContainerKind = false,
+    this.acceptsFramesMarker = false,
+    this.brokenLink = false,
+    this.categoryHost = false,
+    this.childCount,
+    this.collection,
+    this.containerKind,
+    this.framesContainer = false,
+    this.hasThumbnail = false,
+    this.isDir = false,
+    this.isMissing = false,
+    this.linkTarget,
+    this.linked = false,
+    this.name = '',
+    this.nsfw = false,
+    this.path = '',
+    this.recordId,
+    this.size,
+    this.title,
+    this.unreadableName = false,
+  });
+
+  factory BrowseEntry.fromJson(Map<String, Object?> json) => BrowseEntry(
+    acceptsContainerKind: readBool(json['accepts_container_kind']) ?? false,
+    acceptsFramesMarker: readBool(json['accepts_frames_marker']) ?? false,
+    brokenLink: readBool(json['broken_link']) ?? false,
+    categoryHost: readBool(json['category_host']) ?? false,
+    childCount: readInt(json['child_count']),
+    collection: readString(json['collection']),
+    containerKind: readString(json['container_kind']),
+    framesContainer: readBool(json['frames_container']) ?? false,
+    hasThumbnail: readBool(json['has_thumbnail']) ?? false,
+    isDir: readBool(json['is_dir']) ?? false,
+    isMissing: readBool(json['is_missing']) ?? false,
+    linkTarget: readString(json['link_target']),
+    linked: readBool(json['linked']) ?? false,
+    name: readString(json['name']) ?? '',
+    nsfw: readBool(json['nsfw']) ?? false,
+    path: readString(json['path']) ?? '',
+    recordId: readString(json['record_id']),
+    size: readInt(json['size']),
+    title: readString(json['title']),
+    unreadableName: readBool(json['unreadable_name']) ?? false,
+  );
+
+  final bool acceptsContainerKind;
+  final bool acceptsFramesMarker;
+  final bool brokenLink;
+  final bool categoryHost;
+  final int? childCount;
+  final String? collection;
+  final String? containerKind;
+  final bool framesContainer;
+  final bool hasThumbnail;
+  final bool isDir;
+  final bool isMissing;
+  final String? linkTarget;
+  final bool linked;
+  final String name;
+  final bool nsfw;
+  final String path;
+  final String? recordId;
+  final int? size;
+  final String? title;
+  final bool unreadableName;
+
+  Map<String, Object?> toJson() => {
+    'accepts_container_kind': acceptsContainerKind,
+    'accepts_frames_marker': acceptsFramesMarker,
+    'broken_link': brokenLink,
+    'category_host': categoryHost,
+    'child_count': childCount,
+    'collection': collection,
+    'container_kind': containerKind,
+    'frames_container': framesContainer,
+    'has_thumbnail': hasThumbnail,
+    'is_dir': isDir,
+    'is_missing': isMissing,
+    'link_target': linkTarget,
+    'linked': linked,
+    'name': name,
+    'nsfw': nsfw,
+    'path': path,
+    'record_id': recordId,
+    'size': size,
+    'title': title,
+    'unreadable_name': unreadableName,
+  };
+}
+
+class BrowseResponse {
+  const BrowseResponse({
+    this.categoryHost = false,
+    this.childrenAcceptContainerKind = false,
+    this.childrenAcceptFramesMarker = false,
+    this.entries = const [],
+    this.linked = false,
+    this.parent,
+    this.path = '',
+    this.singletonsTaken,
+    this.total = 0,
+    this.truncated = false,
+    this.writable = false,
+  });
+
+  factory BrowseResponse.fromJson(Map<String, Object?> json) => BrowseResponse(
+    categoryHost: readBool(json['category_host']) ?? false,
+    childrenAcceptContainerKind: readBool(json['children_accept_container_kind']) ?? false,
+    childrenAcceptFramesMarker: readBool(json['children_accept_frames_marker']) ?? false,
+    entries: readList(json['entries'], (e) => readObject(e, BrowseEntry.fromJson)) ?? const [],
+    linked: readBool(json['linked']) ?? false,
+    parent: readString(json['parent']),
+    path: readString(json['path']) ?? '',
+    singletonsTaken: readMap(json['singletons_taken'], (e) => readString(e)),
+    total: readInt(json['total']) ?? 0,
+    truncated: readBool(json['truncated']) ?? false,
+    writable: readBool(json['writable']) ?? false,
+  );
+
+  final bool categoryHost;
+  final bool childrenAcceptContainerKind;
+  final bool childrenAcceptFramesMarker;
+  final List<BrowseEntry> entries;
+  final bool linked;
+  final String? parent;
+  final String path;
+  final Map<String, String>? singletonsTaken;
+  final int total;
+  final bool truncated;
+  final bool writable;
+
+  Map<String, Object?> toJson() => {
+    'category_host': categoryHost,
+    'children_accept_container_kind': childrenAcceptContainerKind,
+    'children_accept_frames_marker': childrenAcceptFramesMarker,
+    'entries': entries.map((e) => e.toJson()).toList(),
+    'linked': linked,
+    'parent': parent,
+    'path': path,
+    'singletons_taken': singletonsTaken,
+    'total': total,
+    'truncated': truncated,
+    'writable': writable,
+  };
+}
+
 /// The caller's ICS subscription state.
 ///
 /// Every URL is null unless the user has minted a token *and* BASE_URL names a
@@ -2739,6 +2888,68 @@ class ContentTypeSummary {
   };
 }
 
+class DiscoverRequest {
+  const DiscoverRequest({this.issuerUrl = ''});
+
+  factory DiscoverRequest.fromJson(Map<String, Object?> json) =>
+      DiscoverRequest(issuerUrl: readString(json['issuer_url']) ?? '');
+
+  final String issuerUrl;
+
+  Map<String, Object?> toJson() => {'issuer_url': issuerUrl};
+}
+
+/// The endpoint URLs pulled out of the IdP's discovery document.
+///
+/// The handler defaults each key to `""` / `[]` when absent, but the document
+/// itself is untrusted third-party JSON: an IdP that emits an explicit
+/// `"userinfo_endpoint": null` would pass that null straight through, so every
+/// field is Optional rather than a strict `str`.
+class DiscoverResponse {
+  const DiscoverResponse({
+    this.authorizationEndpoint,
+    this.endSessionEndpoint,
+    this.idTokenSigningAlgValuesSupported,
+    this.issuer,
+    this.jwksUri,
+    this.tokenEndpoint,
+    this.userinfoEndpoint,
+  });
+
+  factory DiscoverResponse.fromJson(Map<String, Object?> json) => DiscoverResponse(
+    authorizationEndpoint: readString(json['authorization_endpoint']),
+    endSessionEndpoint: readString(json['end_session_endpoint']),
+    idTokenSigningAlgValuesSupported: readList(
+      json['id_token_signing_alg_values_supported'],
+      (e) => readString(e),
+    ),
+    issuer: readString(json['issuer']),
+    jwksUri: readString(json['jwks_uri']),
+    tokenEndpoint: readString(json['token_endpoint']),
+    userinfoEndpoint: readString(json['userinfo_endpoint']),
+  );
+
+  final String? authorizationEndpoint;
+  final String? endSessionEndpoint;
+  final List<String>? idTokenSigningAlgValuesSupported;
+  final String? issuer;
+  final String? jwksUri;
+  final String? tokenEndpoint;
+  final String? userinfoEndpoint;
+
+  Map<String, Object?> toJson() => {
+    'authorization_endpoint': authorizationEndpoint,
+    'end_session_endpoint': endSessionEndpoint,
+    'id_token_signing_alg_values_supported': idTokenSigningAlgValuesSupported
+        ?.map((e) => e)
+        .toList(),
+    'issuer': issuer,
+    'jwks_uri': jwksUri,
+    'token_endpoint': tokenEndpoint,
+    'userinfo_endpoint': userinfoEndpoint,
+  };
+}
+
 /// One invitable user from ``eligible_members``.
 class EligibleMemberOut {
   const EligibleMemberOut({
@@ -2843,6 +3054,53 @@ class FilterOption {
   final Object? value;
 
   Map<String, Object?> toJson() => {'count': count, 'value': value};
+}
+
+/// Restrict every book beneath a library folder (issue #772).
+class FolderAccessRuleIn {
+  const FolderAccessRuleIn({this.level = '', this.path = ''});
+
+  factory FolderAccessRuleIn.fromJson(Map<String, Object?> json) => FolderAccessRuleIn(
+    level: readString(json['level']) ?? '',
+    path: readString(json['path']) ?? '',
+  );
+
+  final String level;
+  final String path;
+
+  Map<String, Object?> toJson() => {'level': level, 'path': path};
+}
+
+class FolderAccessRuleOut {
+  const FolderAccessRuleOut({this.books = 0, this.exists = false, this.level = '', this.path = ''});
+
+  factory FolderAccessRuleOut.fromJson(Map<String, Object?> json) => FolderAccessRuleOut(
+    books: readInt(json['books']) ?? 0,
+    exists: readBool(json['exists']) ?? false,
+    level: readString(json['level']) ?? '',
+    path: readString(json['path']) ?? '',
+  );
+
+  final int books;
+  final bool exists;
+  final String level;
+  final String path;
+
+  Map<String, Object?> toJson() => {'books': books, 'exists': exists, 'level': level, 'path': path};
+}
+
+class FolderAccessRulesResponse {
+  const FolderAccessRulesResponse({this.rules = const []});
+
+  factory FolderAccessRulesResponse.fromJson(Map<String, Object?> json) =>
+      FolderAccessRulesResponse(
+        rules:
+            readList(json['rules'], (e) => readObject(e, FolderAccessRuleOut.fromJson)) ?? const [],
+      );
+
+  final List<FolderAccessRuleOut> rules;
+
+  Map<String, Object?> toJson() => {'rules': rules.map((e) => e.toJson()).toList()};
 }
 
 /// One folder holding matching items.
@@ -3489,6 +3747,20 @@ class LayoutIn {
   Map<String, Object?> toJson() => {'cols': cols, 'rows': rows};
 }
 
+class LibraryWatchState {
+  const LibraryWatchState({this.detail = '', this.state = ''});
+
+  factory LibraryWatchState.fromJson(Map<String, Object?> json) => LibraryWatchState(
+    detail: readString(json['detail']) ?? '',
+    state: readString(json['state']) ?? '',
+  );
+
+  final String detail;
+  final String state;
+
+  Map<String, Object?> toJson() => {'detail': detail, 'state': state};
+}
+
 /// A labeled link as returned, with any non-http(s) URL blanked.
 class LinkRef {
   const LinkRef({this.label = '', this.url = ''});
@@ -3591,6 +3863,18 @@ class LinkedSystemRef {
     'is_one_page': isOnePage,
     'name': name,
   };
+}
+
+/// How many OIDC links a link action kept or cleared.
+class LinksResponse {
+  const LinksResponse({this.links = 0});
+
+  factory LinksResponse.fromJson(Map<String, Object?> json) =>
+      LinksResponse(links: readInt(json['links']) ?? 0);
+
+  final int links;
+
+  Map<String, Object?> toJson() => {'links': links};
 }
 
 class LoginRequest {
@@ -5122,6 +5406,423 @@ class SetEntryOut {
     'has_artwork': hasArtwork,
     'loop': loop,
     'title': title,
+  };
+}
+
+/// The full admin settings payload, as built by `services.app_settings.to_typed`.
+///
+/// Every field is derived from the string-valued `app_settings` table through
+/// `_DEFAULTS`, so each one is always present and already coerced to its final
+/// type — none can come back null. The `*_env_locked` booleans say whether the
+/// matching field is pinned by an environment variable and so read-only in the
+/// admin UI.
+class SettingsResponse {
+  const SettingsResponse({
+    this.bookFolderMediaInGalleries = false,
+    this.bookFolderMediaInGalleriesEnvLocked = false,
+    this.cleanupOnRescan = false,
+    this.customLoginMessage = '',
+    this.customLoginMessageEnabled = false,
+    this.disableFolderCategoryInference = false,
+    this.disableFolderCategoryInferenceEnvLocked = false,
+    this.guestAccessEnabled = false,
+    this.guestAccessEnvLocked = false,
+    this.hideArmies = false,
+    this.hideArmory = false,
+    this.hideAudio = false,
+    this.hideCampaigns = false,
+    this.hideLeagues = false,
+    this.hideLibrary = false,
+    this.hideMaps = false,
+    this.hideModels = false,
+    this.hideTokens = false,
+    this.libraryWatchEnabled = false,
+    this.libraryWatchEnvLocked = false,
+    this.libraryWatchMode = '',
+    this.libraryWatchModeEnvLocked = false,
+    this.libraryWatchPollInterval = 0,
+    this.libraryWatchState = const LibraryWatchState(),
+    this.oidcAdminGroup = '',
+    this.oidcAdminGroupEnvLocked = false,
+    this.oidcAuthorizationEndpoint = '',
+    this.oidcAuthorizationEndpointEnvLocked = false,
+    this.oidcAutoLaunch = false,
+    this.oidcAutoLaunchEnvLocked = false,
+    this.oidcAutoRegister = false,
+    this.oidcAutoRegisterEnvLocked = false,
+    this.oidcButtonBgColor = '',
+    this.oidcButtonBgColorEnvLocked = false,
+    this.oidcButtonBorderColor = '',
+    this.oidcButtonBorderColorEnvLocked = false,
+    this.oidcButtonIconEnvLocked = false,
+    this.oidcButtonIconUrl = '',
+    this.oidcButtonRadius = '',
+    this.oidcButtonRadiusEnvLocked = false,
+    this.oidcButtonText = '',
+    this.oidcButtonTextColor = '',
+    this.oidcButtonTextColorEnvLocked = false,
+    this.oidcButtonTextEnvLocked = false,
+    this.oidcClientId = '',
+    this.oidcClientIdEnvLocked = false,
+    this.oidcClientSecretEnvLocked = false,
+    this.oidcClientSecretLength = 0,
+    this.oidcClientSecretSet = false,
+    this.oidcConfigured = false,
+    this.oidcEnabled = false,
+    this.oidcEnabledEnvLocked = false,
+    this.oidcEndSessionEndpoint = '',
+    this.oidcEndSessionEndpointEnvLocked = false,
+    this.oidcGmGroup = '',
+    this.oidcGmGroupEnvLocked = false,
+    this.oidcGroupsClaim = '',
+    this.oidcGroupsClaimEnvLocked = false,
+    this.oidcIssuerUrl = '',
+    this.oidcIssuerUrlEnvLocked = false,
+    this.oidcJwksUri = '',
+    this.oidcJwksUriEnvLocked = false,
+    this.oidcMatchBy = '',
+    this.oidcMatchByEnvLocked = false,
+    this.oidcPermissionsClaim = '',
+    this.oidcPermissionsClaimEnvLocked = false,
+    this.oidcPlayerGroup = '',
+    this.oidcPlayerGroupEnvLocked = false,
+    this.oidcRedirectUri = '',
+    this.oidcSigningAlg = '',
+    this.oidcSigningAlgEnvLocked = false,
+    this.oidcTokenEndpoint = '',
+    this.oidcTokenEndpointEnvLocked = false,
+    this.oidcTokenIssuer = '',
+    this.oidcTokenIssuerEnvLocked = false,
+    this.oidcUserinfoEndpoint = '',
+    this.oidcUserinfoEndpointEnvLocked = false,
+    this.passwordAuthEnabled = false,
+    this.passwordAuthEnvLocked = false,
+    this.rescanScheduleEnabled = false,
+    this.rescanScheduleHour = 0,
+    this.rescanScheduleInterval = '',
+    this.rescanScheduleMinute = 0,
+    this.rescanScheduleWeekday = 0,
+    this.restrictedCategories = const {},
+    this.shareLinksEnabled = false,
+    this.shareLinksRoleGm = false,
+    this.shareLinksRolePlayer = false,
+    this.showStatAudio = false,
+    this.showStatBooks = false,
+    this.showStatLibrarySize = false,
+    this.showStatMaps = false,
+    this.showStatModels = false,
+    this.showStatPages = false,
+    this.showStatSize = false,
+    this.showStatSystems = false,
+    this.showStatTokens = false,
+    this.sidebarStats,
+  });
+
+  factory SettingsResponse.fromJson(Map<String, Object?> json) => SettingsResponse(
+    bookFolderMediaInGalleries: readBool(json['book_folder_media_in_galleries']) ?? false,
+    bookFolderMediaInGalleriesEnvLocked:
+        readBool(json['book_folder_media_in_galleries_env_locked']) ?? false,
+    cleanupOnRescan: readBool(json['cleanup_on_rescan']) ?? false,
+    customLoginMessage: readString(json['custom_login_message']) ?? '',
+    customLoginMessageEnabled: readBool(json['custom_login_message_enabled']) ?? false,
+    disableFolderCategoryInference: readBool(json['disable_folder_category_inference']) ?? false,
+    disableFolderCategoryInferenceEnvLocked:
+        readBool(json['disable_folder_category_inference_env_locked']) ?? false,
+    guestAccessEnabled: readBool(json['guest_access_enabled']) ?? false,
+    guestAccessEnvLocked: readBool(json['guest_access_env_locked']) ?? false,
+    hideArmies: readBool(json['hide_armies']) ?? false,
+    hideArmory: readBool(json['hide_armory']) ?? false,
+    hideAudio: readBool(json['hide_audio']) ?? false,
+    hideCampaigns: readBool(json['hide_campaigns']) ?? false,
+    hideLeagues: readBool(json['hide_leagues']) ?? false,
+    hideLibrary: readBool(json['hide_library']) ?? false,
+    hideMaps: readBool(json['hide_maps']) ?? false,
+    hideModels: readBool(json['hide_models']) ?? false,
+    hideTokens: readBool(json['hide_tokens']) ?? false,
+    libraryWatchEnabled: readBool(json['library_watch_enabled']) ?? false,
+    libraryWatchEnvLocked: readBool(json['library_watch_env_locked']) ?? false,
+    libraryWatchMode: readString(json['library_watch_mode']) ?? '',
+    libraryWatchModeEnvLocked: readBool(json['library_watch_mode_env_locked']) ?? false,
+    libraryWatchPollInterval: readInt(json['library_watch_poll_interval']) ?? 0,
+    libraryWatchState:
+        readObject(json['library_watch_state'], LibraryWatchState.fromJson) ??
+        const LibraryWatchState(),
+    oidcAdminGroup: readString(json['oidc_admin_group']) ?? '',
+    oidcAdminGroupEnvLocked: readBool(json['oidc_admin_group_env_locked']) ?? false,
+    oidcAuthorizationEndpoint: readString(json['oidc_authorization_endpoint']) ?? '',
+    oidcAuthorizationEndpointEnvLocked:
+        readBool(json['oidc_authorization_endpoint_env_locked']) ?? false,
+    oidcAutoLaunch: readBool(json['oidc_auto_launch']) ?? false,
+    oidcAutoLaunchEnvLocked: readBool(json['oidc_auto_launch_env_locked']) ?? false,
+    oidcAutoRegister: readBool(json['oidc_auto_register']) ?? false,
+    oidcAutoRegisterEnvLocked: readBool(json['oidc_auto_register_env_locked']) ?? false,
+    oidcButtonBgColor: readString(json['oidc_button_bg_color']) ?? '',
+    oidcButtonBgColorEnvLocked: readBool(json['oidc_button_bg_color_env_locked']) ?? false,
+    oidcButtonBorderColor: readString(json['oidc_button_border_color']) ?? '',
+    oidcButtonBorderColorEnvLocked: readBool(json['oidc_button_border_color_env_locked']) ?? false,
+    oidcButtonIconEnvLocked: readBool(json['oidc_button_icon_env_locked']) ?? false,
+    oidcButtonIconUrl: readString(json['oidc_button_icon_url']) ?? '',
+    oidcButtonRadius: readString(json['oidc_button_radius']) ?? '',
+    oidcButtonRadiusEnvLocked: readBool(json['oidc_button_radius_env_locked']) ?? false,
+    oidcButtonText: readString(json['oidc_button_text']) ?? '',
+    oidcButtonTextColor: readString(json['oidc_button_text_color']) ?? '',
+    oidcButtonTextColorEnvLocked: readBool(json['oidc_button_text_color_env_locked']) ?? false,
+    oidcButtonTextEnvLocked: readBool(json['oidc_button_text_env_locked']) ?? false,
+    oidcClientId: readString(json['oidc_client_id']) ?? '',
+    oidcClientIdEnvLocked: readBool(json['oidc_client_id_env_locked']) ?? false,
+    oidcClientSecretEnvLocked: readBool(json['oidc_client_secret_env_locked']) ?? false,
+    oidcClientSecretLength: readInt(json['oidc_client_secret_length']) ?? 0,
+    oidcClientSecretSet: readBool(json['oidc_client_secret_set']) ?? false,
+    oidcConfigured: readBool(json['oidc_configured']) ?? false,
+    oidcEnabled: readBool(json['oidc_enabled']) ?? false,
+    oidcEnabledEnvLocked: readBool(json['oidc_enabled_env_locked']) ?? false,
+    oidcEndSessionEndpoint: readString(json['oidc_end_session_endpoint']) ?? '',
+    oidcEndSessionEndpointEnvLocked:
+        readBool(json['oidc_end_session_endpoint_env_locked']) ?? false,
+    oidcGmGroup: readString(json['oidc_gm_group']) ?? '',
+    oidcGmGroupEnvLocked: readBool(json['oidc_gm_group_env_locked']) ?? false,
+    oidcGroupsClaim: readString(json['oidc_groups_claim']) ?? '',
+    oidcGroupsClaimEnvLocked: readBool(json['oidc_groups_claim_env_locked']) ?? false,
+    oidcIssuerUrl: readString(json['oidc_issuer_url']) ?? '',
+    oidcIssuerUrlEnvLocked: readBool(json['oidc_issuer_url_env_locked']) ?? false,
+    oidcJwksUri: readString(json['oidc_jwks_uri']) ?? '',
+    oidcJwksUriEnvLocked: readBool(json['oidc_jwks_uri_env_locked']) ?? false,
+    oidcMatchBy: readString(json['oidc_match_by']) ?? '',
+    oidcMatchByEnvLocked: readBool(json['oidc_match_by_env_locked']) ?? false,
+    oidcPermissionsClaim: readString(json['oidc_permissions_claim']) ?? '',
+    oidcPermissionsClaimEnvLocked: readBool(json['oidc_permissions_claim_env_locked']) ?? false,
+    oidcPlayerGroup: readString(json['oidc_player_group']) ?? '',
+    oidcPlayerGroupEnvLocked: readBool(json['oidc_player_group_env_locked']) ?? false,
+    oidcRedirectUri: readString(json['oidc_redirect_uri']) ?? '',
+    oidcSigningAlg: readString(json['oidc_signing_alg']) ?? '',
+    oidcSigningAlgEnvLocked: readBool(json['oidc_signing_alg_env_locked']) ?? false,
+    oidcTokenEndpoint: readString(json['oidc_token_endpoint']) ?? '',
+    oidcTokenEndpointEnvLocked: readBool(json['oidc_token_endpoint_env_locked']) ?? false,
+    oidcTokenIssuer: readString(json['oidc_token_issuer']) ?? '',
+    oidcTokenIssuerEnvLocked: readBool(json['oidc_token_issuer_env_locked']) ?? false,
+    oidcUserinfoEndpoint: readString(json['oidc_userinfo_endpoint']) ?? '',
+    oidcUserinfoEndpointEnvLocked: readBool(json['oidc_userinfo_endpoint_env_locked']) ?? false,
+    passwordAuthEnabled: readBool(json['password_auth_enabled']) ?? false,
+    passwordAuthEnvLocked: readBool(json['password_auth_env_locked']) ?? false,
+    rescanScheduleEnabled: readBool(json['rescan_schedule_enabled']) ?? false,
+    rescanScheduleHour: readInt(json['rescan_schedule_hour']) ?? 0,
+    rescanScheduleInterval: readString(json['rescan_schedule_interval']) ?? '',
+    rescanScheduleMinute: readInt(json['rescan_schedule_minute']) ?? 0,
+    rescanScheduleWeekday: readInt(json['rescan_schedule_weekday']) ?? 0,
+    restrictedCategories: readMap(json['restricted_categories'], (e) => e) ?? const {},
+    shareLinksEnabled: readBool(json['share_links_enabled']) ?? false,
+    shareLinksRoleGm: readBool(json['share_links_role_gm']) ?? false,
+    shareLinksRolePlayer: readBool(json['share_links_role_player']) ?? false,
+    showStatAudio: readBool(json['show_stat_audio']) ?? false,
+    showStatBooks: readBool(json['show_stat_books']) ?? false,
+    showStatLibrarySize: readBool(json['show_stat_library_size']) ?? false,
+    showStatMaps: readBool(json['show_stat_maps']) ?? false,
+    showStatModels: readBool(json['show_stat_models']) ?? false,
+    showStatPages: readBool(json['show_stat_pages']) ?? false,
+    showStatSize: readBool(json['show_stat_size']) ?? false,
+    showStatSystems: readBool(json['show_stat_systems']) ?? false,
+    showStatTokens: readBool(json['show_stat_tokens']) ?? false,
+    sidebarStats: readList(json['sidebar_stats'], (e) => readString(e)),
+  );
+
+  final bool bookFolderMediaInGalleries;
+  final bool bookFolderMediaInGalleriesEnvLocked;
+  final bool cleanupOnRescan;
+  final String customLoginMessage;
+  final bool customLoginMessageEnabled;
+  final bool disableFolderCategoryInference;
+  final bool disableFolderCategoryInferenceEnvLocked;
+  final bool guestAccessEnabled;
+  final bool guestAccessEnvLocked;
+  final bool hideArmies;
+  final bool hideArmory;
+  final bool hideAudio;
+  final bool hideCampaigns;
+  final bool hideLeagues;
+  final bool hideLibrary;
+  final bool hideMaps;
+  final bool hideModels;
+  final bool hideTokens;
+  final bool libraryWatchEnabled;
+  final bool libraryWatchEnvLocked;
+  final String libraryWatchMode;
+  final bool libraryWatchModeEnvLocked;
+  final int libraryWatchPollInterval;
+  final LibraryWatchState libraryWatchState;
+  final String oidcAdminGroup;
+  final bool oidcAdminGroupEnvLocked;
+  final String oidcAuthorizationEndpoint;
+  final bool oidcAuthorizationEndpointEnvLocked;
+  final bool oidcAutoLaunch;
+  final bool oidcAutoLaunchEnvLocked;
+  final bool oidcAutoRegister;
+  final bool oidcAutoRegisterEnvLocked;
+  final String oidcButtonBgColor;
+  final bool oidcButtonBgColorEnvLocked;
+  final String oidcButtonBorderColor;
+  final bool oidcButtonBorderColorEnvLocked;
+  final bool oidcButtonIconEnvLocked;
+  final String oidcButtonIconUrl;
+  final String oidcButtonRadius;
+  final bool oidcButtonRadiusEnvLocked;
+  final String oidcButtonText;
+  final String oidcButtonTextColor;
+  final bool oidcButtonTextColorEnvLocked;
+  final bool oidcButtonTextEnvLocked;
+  final String oidcClientId;
+  final bool oidcClientIdEnvLocked;
+  final bool oidcClientSecretEnvLocked;
+  final int oidcClientSecretLength;
+  final bool oidcClientSecretSet;
+  final bool oidcConfigured;
+  final bool oidcEnabled;
+  final bool oidcEnabledEnvLocked;
+  final String oidcEndSessionEndpoint;
+  final bool oidcEndSessionEndpointEnvLocked;
+  final String oidcGmGroup;
+  final bool oidcGmGroupEnvLocked;
+  final String oidcGroupsClaim;
+  final bool oidcGroupsClaimEnvLocked;
+  final String oidcIssuerUrl;
+  final bool oidcIssuerUrlEnvLocked;
+  final String oidcJwksUri;
+  final bool oidcJwksUriEnvLocked;
+  final String oidcMatchBy;
+  final bool oidcMatchByEnvLocked;
+  final String oidcPermissionsClaim;
+  final bool oidcPermissionsClaimEnvLocked;
+  final String oidcPlayerGroup;
+  final bool oidcPlayerGroupEnvLocked;
+  final String oidcRedirectUri;
+  final String oidcSigningAlg;
+  final bool oidcSigningAlgEnvLocked;
+  final String oidcTokenEndpoint;
+  final bool oidcTokenEndpointEnvLocked;
+  final String oidcTokenIssuer;
+  final bool oidcTokenIssuerEnvLocked;
+  final String oidcUserinfoEndpoint;
+  final bool oidcUserinfoEndpointEnvLocked;
+  final bool passwordAuthEnabled;
+  final bool passwordAuthEnvLocked;
+  final bool rescanScheduleEnabled;
+  final int rescanScheduleHour;
+  final String rescanScheduleInterval;
+  final int rescanScheduleMinute;
+  final int rescanScheduleWeekday;
+  final Map<String, Object?> restrictedCategories;
+  final bool shareLinksEnabled;
+  final bool shareLinksRoleGm;
+  final bool shareLinksRolePlayer;
+  final bool showStatAudio;
+  final bool showStatBooks;
+  final bool showStatLibrarySize;
+  final bool showStatMaps;
+  final bool showStatModels;
+  final bool showStatPages;
+  final bool showStatSize;
+  final bool showStatSystems;
+  final bool showStatTokens;
+  final List<String>? sidebarStats;
+
+  Map<String, Object?> toJson() => {
+    'book_folder_media_in_galleries': bookFolderMediaInGalleries,
+    'book_folder_media_in_galleries_env_locked': bookFolderMediaInGalleriesEnvLocked,
+    'cleanup_on_rescan': cleanupOnRescan,
+    'custom_login_message': customLoginMessage,
+    'custom_login_message_enabled': customLoginMessageEnabled,
+    'disable_folder_category_inference': disableFolderCategoryInference,
+    'disable_folder_category_inference_env_locked': disableFolderCategoryInferenceEnvLocked,
+    'guest_access_enabled': guestAccessEnabled,
+    'guest_access_env_locked': guestAccessEnvLocked,
+    'hide_armies': hideArmies,
+    'hide_armory': hideArmory,
+    'hide_audio': hideAudio,
+    'hide_campaigns': hideCampaigns,
+    'hide_leagues': hideLeagues,
+    'hide_library': hideLibrary,
+    'hide_maps': hideMaps,
+    'hide_models': hideModels,
+    'hide_tokens': hideTokens,
+    'library_watch_enabled': libraryWatchEnabled,
+    'library_watch_env_locked': libraryWatchEnvLocked,
+    'library_watch_mode': libraryWatchMode,
+    'library_watch_mode_env_locked': libraryWatchModeEnvLocked,
+    'library_watch_poll_interval': libraryWatchPollInterval,
+    'library_watch_state': libraryWatchState.toJson(),
+    'oidc_admin_group': oidcAdminGroup,
+    'oidc_admin_group_env_locked': oidcAdminGroupEnvLocked,
+    'oidc_authorization_endpoint': oidcAuthorizationEndpoint,
+    'oidc_authorization_endpoint_env_locked': oidcAuthorizationEndpointEnvLocked,
+    'oidc_auto_launch': oidcAutoLaunch,
+    'oidc_auto_launch_env_locked': oidcAutoLaunchEnvLocked,
+    'oidc_auto_register': oidcAutoRegister,
+    'oidc_auto_register_env_locked': oidcAutoRegisterEnvLocked,
+    'oidc_button_bg_color': oidcButtonBgColor,
+    'oidc_button_bg_color_env_locked': oidcButtonBgColorEnvLocked,
+    'oidc_button_border_color': oidcButtonBorderColor,
+    'oidc_button_border_color_env_locked': oidcButtonBorderColorEnvLocked,
+    'oidc_button_icon_env_locked': oidcButtonIconEnvLocked,
+    'oidc_button_icon_url': oidcButtonIconUrl,
+    'oidc_button_radius': oidcButtonRadius,
+    'oidc_button_radius_env_locked': oidcButtonRadiusEnvLocked,
+    'oidc_button_text': oidcButtonText,
+    'oidc_button_text_color': oidcButtonTextColor,
+    'oidc_button_text_color_env_locked': oidcButtonTextColorEnvLocked,
+    'oidc_button_text_env_locked': oidcButtonTextEnvLocked,
+    'oidc_client_id': oidcClientId,
+    'oidc_client_id_env_locked': oidcClientIdEnvLocked,
+    'oidc_client_secret_env_locked': oidcClientSecretEnvLocked,
+    'oidc_client_secret_length': oidcClientSecretLength,
+    'oidc_client_secret_set': oidcClientSecretSet,
+    'oidc_configured': oidcConfigured,
+    'oidc_enabled': oidcEnabled,
+    'oidc_enabled_env_locked': oidcEnabledEnvLocked,
+    'oidc_end_session_endpoint': oidcEndSessionEndpoint,
+    'oidc_end_session_endpoint_env_locked': oidcEndSessionEndpointEnvLocked,
+    'oidc_gm_group': oidcGmGroup,
+    'oidc_gm_group_env_locked': oidcGmGroupEnvLocked,
+    'oidc_groups_claim': oidcGroupsClaim,
+    'oidc_groups_claim_env_locked': oidcGroupsClaimEnvLocked,
+    'oidc_issuer_url': oidcIssuerUrl,
+    'oidc_issuer_url_env_locked': oidcIssuerUrlEnvLocked,
+    'oidc_jwks_uri': oidcJwksUri,
+    'oidc_jwks_uri_env_locked': oidcJwksUriEnvLocked,
+    'oidc_match_by': oidcMatchBy,
+    'oidc_match_by_env_locked': oidcMatchByEnvLocked,
+    'oidc_permissions_claim': oidcPermissionsClaim,
+    'oidc_permissions_claim_env_locked': oidcPermissionsClaimEnvLocked,
+    'oidc_player_group': oidcPlayerGroup,
+    'oidc_player_group_env_locked': oidcPlayerGroupEnvLocked,
+    'oidc_redirect_uri': oidcRedirectUri,
+    'oidc_signing_alg': oidcSigningAlg,
+    'oidc_signing_alg_env_locked': oidcSigningAlgEnvLocked,
+    'oidc_token_endpoint': oidcTokenEndpoint,
+    'oidc_token_endpoint_env_locked': oidcTokenEndpointEnvLocked,
+    'oidc_token_issuer': oidcTokenIssuer,
+    'oidc_token_issuer_env_locked': oidcTokenIssuerEnvLocked,
+    'oidc_userinfo_endpoint': oidcUserinfoEndpoint,
+    'oidc_userinfo_endpoint_env_locked': oidcUserinfoEndpointEnvLocked,
+    'password_auth_enabled': passwordAuthEnabled,
+    'password_auth_env_locked': passwordAuthEnvLocked,
+    'rescan_schedule_enabled': rescanScheduleEnabled,
+    'rescan_schedule_hour': rescanScheduleHour,
+    'rescan_schedule_interval': rescanScheduleInterval,
+    'rescan_schedule_minute': rescanScheduleMinute,
+    'rescan_schedule_weekday': rescanScheduleWeekday,
+    'restricted_categories': restrictedCategories,
+    'share_links_enabled': shareLinksEnabled,
+    'share_links_role_gm': shareLinksRoleGm,
+    'share_links_role_player': shareLinksRolePlayer,
+    'show_stat_audio': showStatAudio,
+    'show_stat_books': showStatBooks,
+    'show_stat_library_size': showStatLibrarySize,
+    'show_stat_maps': showStatMaps,
+    'show_stat_models': showStatModels,
+    'show_stat_pages': showStatPages,
+    'show_stat_size': showStatSize,
+    'show_stat_systems': showStatSystems,
+    'show_stat_tokens': showStatTokens,
+    'sidebar_stats': sidebarStats?.map((e) => e).toList(),
   };
 }
 

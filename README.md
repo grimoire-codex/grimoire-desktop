@@ -125,7 +125,12 @@ server that offers only SSO is signed in to with an API key.
      account with its role, permissions and when it was last active, new accounts,
      roles, permissions, email and passwords changed, the campaigns each one runs,
      deleting, library access grants that let a GM see admin-only systems and books,
-     and the guests GMs invited, converted to accounts, merged or deleted.
+     and the guests GMs invited, converted to accounts, merged or deleted; Access:
+     categories and library folders kept to GMs or admins, limits on campaign uploads,
+     and every user's API keys; and Sign-in: password sign-in, single sign-on (the
+     provider, filled in from its discovery document, the client secret, the sign-in
+     button's look, role groups and sign-in links), guest invite codes, and the sign-in
+     page's message, written as Markdown with a preview.
    - The GM screen, wargames (armies
      and leagues), library extras (compendium, metadata, bulk edits, favorites, tags,
      share links, duplicates, the file manager), and the editors (VTT map editor, token creator).

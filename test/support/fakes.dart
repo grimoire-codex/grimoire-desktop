@@ -30,6 +30,7 @@ import 'package:http/testing.dart';
 
 import 'fake_account.dart';
 import 'fake_people.dart';
+import 'fake_settings.dart';
 import 'fake_maps.dart';
 import 'fake_player.dart';
 import 'fake_wiki.dart';
@@ -107,6 +108,9 @@ class FakeGrimoire {
 
   /// The accounts an admin manages: users, guests, access grants.
   final people = FakePeople();
+
+  /// The admin's server settings, folder restrictions and single sign-on.
+  final settings = FakeSettings();
 
   /// A tiny PNG, for files that must draw.
   static List<int> get png => _png;
@@ -1121,8 +1125,8 @@ class FakeGrimoire {
         return json({
           'password_auth_enabled': passwordAuth,
           'guest_access_enabled': guestAccess,
-          'custom_login_message_enabled': false,
-          'custom_login_message': '',
+          'custom_login_message_enabled': settings.values['custom_login_message_enabled'],
+          'custom_login_message': settings.values['custom_login_message'],
           'oidc_enabled': !passwordAuth,
           'oidc_button_text': 'SSO',
           'oidc_auto_launch': false,
@@ -1202,6 +1206,20 @@ class FakeGrimoire {
       ..passwords = passwordAuth;
     final peopleReply = people.handle(r, me);
     if (peopleReply != null) return peopleReply;
+    settings
+      ..ui = uiSettings
+      ..values['password_auth_enabled'] = passwordAuth
+      ..values['guest_access_enabled'] = guestAccess;
+    final settingsReply = settings.handle(r, byKey: r.headers['X-API-Key'] != null);
+    passwordAuth = settings.values['password_auth_enabled'] == true;
+    guestAccess = settings.values['guest_access_enabled'] == true;
+    if (settingsReply != null) {
+      if (r.method == 'PATCH' &&
+          (settings.slowAnswer?.call((jsonDecode(r.body) as Map).cast()) ?? false)) {
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      }
+      return settingsReply;
+    }
     final contentReply = _content(r);
     if (contentReply != null) return contentReply;
     final campaignReply = _campaigns(r);
@@ -1351,6 +1369,7 @@ Widget testApp({
       folderPickerProvider.overrideWithValue(() async => pickFolder),
       if (pickImportFile != null) importFilePickerProvider.overrideWithValue(pickImportFile),
       if (pickImage != null) imagePickerProvider.overrideWithValue(pickImage),
+      if (pickImage != null) iconPickerProvider.overrideWithValue(pickImage),
       if (saveBytes != null) saveBytesProvider.overrideWithValue(saveBytes),
       if (saveStream != null) saveStreamProvider.overrideWithValue(saveStream),
       if (openUrl != null) openUrlProvider.overrideWithValue(openUrl),

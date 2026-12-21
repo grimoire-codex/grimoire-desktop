@@ -29,3 +29,29 @@ Future<Upload?> pickImage() async {
 
 /// How screens ask for a picture. Tests swap in a file of their own.
 final imagePickerProvider = Provider<PickImage>((ref) => pickImage);
+
+const _iconTypes = file_selector.XTypeGroup(
+  label: 'Images',
+  extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'],
+);
+
+/// Asks for an icon, which may also be an SVG; null when cancelled.
+Future<Upload?> pickIconFile() async {
+  final file = await file_selector.openFile(acceptedTypeGroups: const [_iconTypes]);
+  if (file == null) return null;
+  final ext = p.extension(file.name).toLowerCase().replaceFirst('.', '');
+  return Upload(
+    await file.readAsBytes(),
+    filename: file.name,
+    contentType: switch (ext) {
+      'jpg' || 'jpeg' => 'image/jpeg',
+      'webp' => 'image/webp',
+      'gif' => 'image/gif',
+      'svg' => 'image/svg+xml',
+      _ => 'image/png',
+    },
+  );
+}
+
+/// How screens ask for an icon. Tests swap in a file of their own.
+final iconPickerProvider = Provider<PickImage>((ref) => pickIconFile);

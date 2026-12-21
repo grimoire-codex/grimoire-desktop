@@ -6,12 +6,15 @@ import 'package:grimoire_client/grimoire_client.dart';
 import '../app/theme.dart';
 import '../campaigns/campaign_providers.dart';
 import '../sources/current_user.dart';
+import 'access_sections.dart';
 import 'account_sections.dart';
 import 'connection_sections.dart';
 import 'guest_sections.dart';
+import 'oidc_section.dart';
 import 'people_sections.dart';
 import 'preference_sections.dart';
 import 'settings_common.dart';
+import 'sign_in_sections.dart';
 
 /// One searchable section of an area.
 typedef SettingsEntry = ({String id, String title, String keywords});
@@ -107,6 +110,75 @@ final settingsAreas = <SettingsArea>[
       (id: 'guests', title: 'Guests', keywords: 'guest accounts, convert, merge, invite code'),
     ],
     build: (me, ui) => const [UsersSection(), GuestsSection()],
+  ),
+  SettingsArea(
+    id: 'access',
+    title: 'Access',
+    description:
+        'What people can see and do across the server: restricted categories and folders, '
+        'campaign upload limits, and every API key in use.',
+    icon: Icons.shield_outlined,
+    server: true,
+    entries: const [
+      (
+        id: 'category-access',
+        title: 'Category restrictions',
+        keywords: 'restricted, hide, gm only, admin only, categories, adventures, supplements',
+      ),
+      (
+        id: 'folder-access',
+        title: 'Folder restrictions',
+        keywords: 'restricted, hide, folder, gm guide, books, armory',
+      ),
+      (
+        id: 'campaign-uploads',
+        title: 'Campaign uploads',
+        keywords: 'upload, files, limit, size, megabytes, mb, quota',
+      ),
+      (id: 'all-api-keys', title: 'All API keys', keywords: 'api keys, tokens, revoke, apps'),
+    ],
+    build: (me, ui) => [
+      const CategoryAccessSection(),
+      const FolderAccessSection(),
+      const CampaignUploadsSection(),
+      if (ui?.apiKeysEnabled ?? false) const ApiKeysSection(all: true),
+    ],
+  ),
+  SettingsArea(
+    id: 'sign-in',
+    title: 'Sign-in',
+    description:
+        'How people get in: passwords, single sign-on, guest codes and the sign-in page\'s '
+        'message.',
+    icon: Icons.login,
+    server: true,
+    entries: const [
+      (
+        id: 'password-sign-in',
+        title: 'Password sign-in',
+        keywords: 'password, login, authentication, local accounts',
+      ),
+      (
+        id: 'oidc',
+        title: 'Single sign-on',
+        keywords:
+            'oidc, openid, sso, keycloak, authentik, authelia, auth0, okta, provider, client '
+            'secret, groups, login button, redirect',
+      ),
+      (id: 'guest-access', title: 'Guest access', keywords: 'guest, invite codes, campaign'),
+      (
+        id: 'login-message',
+        title: 'Sign-in message',
+        keywords: 'login message, welcome, notice, legal, custom message',
+      ),
+    ],
+    build: (me, ui) => const [
+      SignInKeyNote(),
+      PasswordSignInSection(),
+      OidcSection(),
+      GuestCodesSection(),
+      LoginMessageSection(),
+    ],
   ),
 ];
 

@@ -3,6 +3,7 @@ import 'package:grimoire_client/grimoire_client.dart';
 
 import '../app/theme.dart';
 import '../widgets/async_body.dart';
+import '../widgets/login_message.dart';
 
 /// Signs [client] in with a password or an API key.
 ///
@@ -102,8 +103,14 @@ class _SignInFormState extends State<SignInForm> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (message.isNotEmpty) ...[
-            Text(message, style: text.bodyMedium?.copyWith(color: GrimoireColors.textDim)),
+          // The server keeps it as a little HTML, drawn here as text.
+          if (messageHasText(message)) ...[
+            LoginMessageView(
+              key: const Key('login-message'),
+              html: message,
+              base: widget.client.baseUrl,
+              style: text.bodyMedium?.copyWith(color: GrimoireColors.textDim),
+            ),
             const SizedBox(height: 16),
           ],
           if (!_passwordsAllowed) ...[

@@ -7,6 +7,7 @@ import '../campaigns/campaign_providers.dart';
 import '../sources/client_providers.dart';
 import '../widgets/async_body.dart';
 import 'api_key_dialog.dart';
+import 'server_settings.dart';
 import 'settings_common.dart';
 
 final opdsProvider = FutureProvider.autoDispose<OpdsStatusResponse>(
@@ -334,8 +335,14 @@ class _ApiKeysSectionState extends ConsumerState<ApiKeysSection> {
 
   @override
   Widget build(BuildContext context) {
-    final keys = ref.watch(apiKeysProvider(widget.all));
-    final permissions = ref.watch(apiKeyPermissionsProvider);
+    // The server never lets a key manage keys, so a keyed app doesn't ask.
+    final keyed = ref.watch(usesApiKeyProvider);
+    final keys = keyed
+        ? const AsyncLoading<List<ApiKeyOut>>()
+        : ref.watch(apiKeysProvider(widget.all));
+    final permissions = keyed
+        ? const AsyncLoading<List<ApiKeyPermissionOut>>()
+        : ref.watch(apiKeyPermissionsProvider);
     return SettingsSection(
       key: Key(widget.all ? 'section-all-keys' : 'section-api-keys'),
       title: widget.all ? 'All API keys' : 'API keys',
@@ -345,54 +352,64 @@ class _ApiKeysSectionState extends ConsumerState<ApiKeysSection> {
           : 'Let scripts and apps (a dashboard widget, a command-line tool) use Grimoire as you, '
                 'without your password, by sending a key in the X-API-Key header. A key reaches '
                 'only the areas you give it, and never more than your own account can.',
-      child: AsyncBody(
-        value: keys,
-        onRetry: () => ref.invalidate(apiKeysProvider(widget.all)),
-        data: (list) {
-          final perms = permissions.value ?? const <ApiKeyPermissionOut>[];
-          final own = [
-            for (final k in list)
-              if (k.kind != 'app') k,
-          ];
-          final apps = [
-            for (final k in list)
-              if (k.kind == 'app') k,
-          ];
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (!widget.all)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: FilledButton.icon(
-                    key: const Key('key-create'),
-                    onPressed: permissions.hasValue ? () => _edit(perms) : null,
-                    icon: const Icon(Icons.add, size: 18),
-                    label: const Text('Create API key'),
-                  ),
-                ),
-              if (own.isEmpty)
-                const Text('No API keys yet.', style: TextStyle(color: GrimoireColors.textMuted)),
-              for (final k in own) _row(k, perms),
-              if (apps.isNotEmpty) ...[
-                const SizedBox(height: 18),
-                const Text('Connected apps', style: TextStyle(fontWeight: FontWeight.w600)),
-                Text(
-                  widget.all
-                      ? 'Apps people on this server allowed to sign in to their accounts. Revoke '
-                            'one to disconnect it.'
-                      : 'Apps you allowed to sign in to your account, such as Claude. Revoke one '
-                            'to disconnect it.',
-                  style: const TextStyle(fontSize: 12, color: GrimoireColors.textMuted),
-                ),
-                const SizedBox(height: 8),
-                for (final k in apps) _row(k, perms),
-              ],
-              SettingsError(_error),
-            ],
-          );
-        },
-      ),
+      child: keyed
+          ? const Text(
+              'This app is connected with an API key, which can\'t list or change API keys. '
+              'Manage them on the web, or sign in here with your password.',
+              key: Key('keys-need-session'),
+              style: TextStyle(color: GrimoireColors.textMuted),
+            )
+          : AsyncBody(
+              value: keys,
+              onRetry: () => ref.invalidate(apiKeysProvider(widget.all)),
+              data: (list) {
+                final perms = permissions.value ?? const <ApiKeyPermissionOut>[];
+                final own = [
+                  for (final k in list)
+                    if (k.kind != 'app') k,
+                ];
+                final apps = [
+                  for (final k in list)
+                    if (k.kind == 'app') k,
+                ];
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (!widget.all)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: FilledButton.icon(
+                          key: const Key('key-create'),
+                          onPressed: permissions.hasValue ? () => _edit(perms) : null,
+                          icon: const Icon(Icons.add, size: 18),
+                          label: const Text('Create API key'),
+                        ),
+                      ),
+                    if (own.isEmpty)
+                      const Text(
+                        'No API keys yet.',
+                        style: TextStyle(color: GrimoireColors.textMuted),
+                      ),
+                    for (final k in own) _row(k, perms),
+                    if (apps.isNotEmpty) ...[
+                      const SizedBox(height: 18),
+                      const Text('Connected apps', style: TextStyle(fontWeight: FontWeight.w600)),
+                      Text(
+                        widget.all
+                            ? 'Apps people on this server allowed to sign in to their accounts. Revoke '
+                                  'one to disconnect it.'
+                            : 'Apps you allowed to sign in to your account, such as Claude. Revoke one '
+                                  'to disconnect it.',
+                        style: const TextStyle(fontSize: 12, color: GrimoireColors.textMuted),
+                      ),
+                      const SizedBox(height: 8),
+                      for (final k in apps) _row(k, perms),
+                    ],
+                    SettingsError(_error),
+                  ],
+                );
+              },
+            ),
     );
   }
 }

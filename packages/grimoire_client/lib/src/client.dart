@@ -247,6 +247,71 @@ class GrimoireClient {
     AdminCampaignOut.fromJson,
   );
 
+  // ------------------------------------------------------------ server settings
+
+  /// Every server setting (admins only), with which ones the environment pins.
+  Future<SettingsResponse> serverSettings() async =>
+      SettingsResponse.fromJson(await _json('GET', '/api/settings'));
+
+  /// Changes the settings [changes] names, by their JSON names; the server
+  /// answers with all of them as they now stand. Sign-in settings need a
+  /// signed-in session: an API key is refused them.
+  Future<SettingsResponse> updateServerSettings(Map<String, Object?> changes) async =>
+      SettingsResponse.fromJson(await _json('PATCH', '/api/settings', body: changes));
+
+  /// The folders whose books only GMs or admins can see.
+  Future<List<FolderAccessRuleOut>> folderRestrictions() async =>
+      FolderAccessRulesResponse.fromJson(await _json('GET', '/api/settings/folder-access')).rules;
+
+  /// Restricts every book beneath library folder [path] to [level] (`gm` or
+  /// `admin`), replacing the level it had.
+  Future<FolderAccessRuleOut> restrictFolder(String path, String level) async =>
+      FolderAccessRuleOut.fromJson(
+        await _json(
+          'PUT',
+          '/api/settings/folder-access',
+          body: FolderAccessRuleIn(path: path, level: level).toJson(),
+        ),
+      );
+
+  Future<void> liftFolderRestriction(String path) =>
+      _send('DELETE', '/api/settings/folder-access', query: {'path': path});
+
+  /// One library folder's listing (admins only); [path] is relative to the
+  /// library, empty for its root. Folders come first.
+  Future<BrowseResponse> browseFolder(String path) async =>
+      BrowseResponse.fromJson(await _json('GET', '/api/files/browse', query: {'path': path}));
+
+  /// The endpoints in single sign-on provider [issuerUrl]'s discovery document.
+  Future<DiscoverResponse> discoverOidc(String issuerUrl) async => DiscoverResponse.fromJson(
+    await _json(
+      'POST',
+      '/api/auth/openid/discover',
+      body: DiscoverRequest(issuerUrl: issuerUrl).toJson(),
+    ),
+  );
+
+  /// Links every account linked through a sign-in provider to the one set up
+  /// now; how many links that came to.
+  Future<int> keepOidcLinks() async =>
+      LinksResponse.fromJson(await _json('POST', '/api/auth/openid/keep-links')).links;
+
+  /// Clears the links made through any provider but the one set up now.
+  Future<int> forgetOidcLinks() async =>
+      LinksResponse.fromJson(await _json('POST', '/api/auth/openid/forget-links')).links;
+
+  Future<SettingsResponse> uploadOidcButtonIcon(Upload icon) async =>
+      SettingsResponse.fromJson(await _json('POST', '/api/settings/oidc-button-icon', body: icon));
+
+  Future<SettingsResponse> removeOidcButtonIcon() async =>
+      SettingsResponse.fromJson(await _json('DELETE', '/api/settings/oidc-button-icon'));
+
+  /// The sign-in button's icon, from [iconUrl] as the settings give it.
+  Future<Uint8List> oidcButtonIcon(String iconUrl) {
+    final url = Uri.parse(iconUrl);
+    return _bytes(url.path, query: url.queryParameters);
+  }
+
   /// Revokes the session on the server (best effort) and forgets the credentials.
   Future<void> logout() async {
     final refresh = _credentials.refreshToken;

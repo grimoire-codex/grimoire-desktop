@@ -13,6 +13,7 @@ export 'src/client.dart'
         Upload,
         dispositionFilename,
         refreshCookieName;
+export 'src/access.dart';
 export 'src/audio.dart';
 export 'src/campaigns.dart';
 export 'src/characters.dart';

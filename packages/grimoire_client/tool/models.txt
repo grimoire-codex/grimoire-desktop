@@ -172,3 +172,13 @@ GuestMergeResponse
 AccessGrantCreate
 AccessGrantOut
 AdminCampaignOut
+
+# Settings: access and sign-in (admin)
+SettingsResponse
+FolderAccessRuleIn
+FolderAccessRuleOut
+FolderAccessRulesResponse
+BrowseResponse
+DiscoverRequest
+DiscoverResponse
+LinksResponse
