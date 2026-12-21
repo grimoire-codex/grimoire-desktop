@@ -5,7 +5,15 @@
 library;
 
 export 'src/client.dart'
-    show Download, GrimoireClient, StreamedDownload, Upload, dispositionFilename, refreshCookieName;
+    show
+        AudioBytes,
+        Download,
+        GrimoireClient,
+        StreamedDownload,
+        Upload,
+        dispositionFilename,
+        refreshCookieName;
+export 'src/audio.dart';
 export 'src/campaigns.dart';
 export 'src/characters.dart';
 export 'src/credentials.dart';

@@ -134,3 +134,15 @@ TokenListResponse
 TokenDetailResponse
 TokenUpdate
 TokenFoldersResponse
+
+# Audio
+AudioListResponse
+AudioDetailResponse
+AudioUpdate
+AudioFoldersResponse
+AudioChaptersResponse
+AudioCoverResponse
+AudioSetsResponse
+AudioSetOut
+AudioSetCreate
+AudioSetUpdate

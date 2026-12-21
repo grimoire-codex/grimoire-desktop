@@ -38,14 +38,21 @@ class GalleryViewState {
   );
 }
 
+/// Which gallery's view: the library, and the collection.
+typedef GalleryViewKey = ({String source, GalleryKind kind});
+
 class GalleryViewNotifier extends Notifier<GalleryViewState> {
   GalleryViewNotifier(this.key);
 
-  /// The library and collection, `<source>:<type>`.
-  final String key;
+  final GalleryViewKey key;
 
+  /// A collection opens in its own order and layout: audio in album order, as
+  /// a list.
   @override
-  GalleryViewState build() => const GalleryViewState();
+  GalleryViewState build() => GalleryViewState(
+    filter: MediaFilter(sort: key.kind.defaultSort),
+    layout: key.kind.defaultLayout,
+  );
 
   void setFilter(MediaFilter filter) => state = state.copyWith(filter: filter);
   void setGrouped(bool grouped) => state = state.copyWith(grouped: grouped);
@@ -60,10 +67,11 @@ class GalleryViewNotifier extends Notifier<GalleryViewState> {
   void collapseAll() => state = state.copyWith(expanded: const {});
 }
 
-/// A gallery's view state, by `<source>:<type>`.
-final galleryViewProvider = NotifierProvider.family<GalleryViewNotifier, GalleryViewState, String>(
-  GalleryViewNotifier.new,
-);
+/// A gallery's view state.
+final galleryViewProvider =
+    NotifierProvider.family<GalleryViewNotifier, GalleryViewState, GalleryViewKey>(
+      GalleryViewNotifier.new,
+    );
 
 typedef GroupsQuery = ({GalleryKind kind, MediaFilter filter});
 

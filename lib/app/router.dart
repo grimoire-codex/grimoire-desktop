@@ -13,6 +13,8 @@ import '../connect/welcome_view.dart';
 import '../library/library_view.dart';
 import '../library/system_view.dart';
 import '../media/map_view.dart';
+import '../media/audio.dart';
+import '../media/audio_view.dart';
 import '../media/maps.dart';
 import '../media/token_view.dart';
 import '../media/tokens.dart';
@@ -89,6 +91,17 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
           ),
           GoRoute(
+            path: '/audio',
+            builder: (_, state) => AudioView(folder: state.uri.queryParameters['folder'] ?? ''),
+          ),
+          GoRoute(
+            path: '/audio/:audioId',
+            builder: (_, state) => TrackView(
+              key: ValueKey(state.pathParameters['audioId']),
+              audioId: state.pathParameters['audioId']!,
+            ),
+          ),
+          GoRoute(
             path: '/search',
             builder: (_, state) => SearchView(initialQuery: state.uri.queryParameters['q'] ?? ''),
           ),
@@ -137,5 +150,6 @@ bool guestBarred(String path) =>
     path == '/armory' ||
     path == '/maps' ||
     path == '/tokens' ||
+    path == '/audio' ||
     path == '/search' ||
     path.startsWith('/system/');

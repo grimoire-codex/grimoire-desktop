@@ -6,6 +6,457 @@
 
 import '../json.dart';
 
+class AudioChapterOut {
+  const AudioChapterOut({this.start = 0, this.title = ''});
+
+  factory AudioChapterOut.fromJson(Map<String, Object?> json) => AudioChapterOut(
+    start: readDouble(json['start']) ?? 0,
+    title: readString(json['title']) ?? '',
+  );
+
+  final double start;
+  final String title;
+
+  Map<String, Object?> toJson() => {'start': start, 'title': title};
+}
+
+/// `GET /audio/{id}/chapters` - empty for a track without chapter markers.
+class AudioChaptersResponse {
+  const AudioChaptersResponse({this.chapters = const []});
+
+  factory AudioChaptersResponse.fromJson(Map<String, Object?> json) => AudioChaptersResponse(
+    chapters:
+        readList(json['chapters'], (e) => readObject(e, AudioChapterOut.fromJson)) ?? const [],
+  );
+
+  final List<AudioChapterOut> chapters;
+
+  Map<String, Object?> toJson() => {'chapters': chapters.map((e) => e.toJson()).toList()};
+}
+
+class AudioCoverResponse {
+  const AudioCoverResponse({this.coverImage = ''});
+
+  factory AudioCoverResponse.fromJson(Map<String, Object?> json) =>
+      AudioCoverResponse(coverImage: readString(json['cover_image']) ?? '');
+
+  final String coverImage;
+
+  Map<String, Object?> toJson() => {'cover_image': coverImage};
+}
+
+/// `GET /audio/{id}` — the serialized track plus its folder context.
+class AudioDetailResponse {
+  const AudioDetailResponse({
+    this.addedAt,
+    this.album = '',
+    this.artist = '',
+    this.description,
+    this.discNumber,
+    this.duration = 0,
+    this.fileSize,
+    this.filename = '',
+    this.folderPath = '',
+    this.folderTags = const [],
+    this.hasArtwork = false,
+    this.hasCover = false,
+    this.id = '',
+    this.isArchive = false,
+    this.isMissing = false,
+    this.relativePath = '',
+    this.sourceSystemId,
+    this.tags = const [],
+    this.title = '',
+    this.trackNumber,
+    this.variantCount = 0,
+    this.variantKind = '',
+    this.variantKinds,
+    this.variantLabel = '',
+    this.variantMainFilename = '',
+    this.variantMainId,
+    this.variantMainKind = '',
+    this.variantMainLabel = '',
+    this.variantParentId,
+    this.variants = const [],
+  });
+
+  factory AudioDetailResponse.fromJson(Map<String, Object?> json) => AudioDetailResponse(
+    addedAt: readString(json['added_at']),
+    album: readString(json['album']) ?? '',
+    artist: readString(json['artist']) ?? '',
+    description: readString(json['description']),
+    discNumber: readInt(json['disc_number']),
+    duration: readDouble(json['duration']) ?? 0,
+    fileSize: readInt(json['file_size']),
+    filename: readString(json['filename']) ?? '',
+    folderPath: readString(json['folder_path']) ?? '',
+    folderTags: readList(json['folder_tags'], (e) => readString(e)) ?? const [],
+    hasArtwork: readBool(json['has_artwork']) ?? false,
+    hasCover: readBool(json['has_cover']) ?? false,
+    id: readString(json['id']) ?? '',
+    isArchive: readBool(json['is_archive']) ?? false,
+    isMissing: readBool(json['is_missing']) ?? false,
+    relativePath: readString(json['relative_path']) ?? '',
+    sourceSystemId: readString(json['source_system_id']),
+    tags: readList(json['tags'], (e) => readString(e)) ?? const [],
+    title: readString(json['title']) ?? '',
+    trackNumber: readInt(json['track_number']),
+    variantCount: readInt(json['variant_count']) ?? 0,
+    variantKind: readString(json['variant_kind']) ?? '',
+    variantKinds: readList(json['variant_kinds'], (e) => readString(e)),
+    variantLabel: readString(json['variant_label']) ?? '',
+    variantMainFilename: readString(json['variant_main_filename']) ?? '',
+    variantMainId: readString(json['variant_main_id']),
+    variantMainKind: readString(json['variant_main_kind']) ?? '',
+    variantMainLabel: readString(json['variant_main_label']) ?? '',
+    variantParentId: readString(json['variant_parent_id']),
+    variants: readList(json['variants'], (e) => readObject(e, VariantEntry.fromJson)) ?? const [],
+  );
+
+  final String? addedAt;
+  final String album;
+  final String artist;
+  final String? description;
+  final int? discNumber;
+  final double duration;
+  final int? fileSize;
+  final String filename;
+  final String folderPath;
+  final List<String> folderTags;
+  final bool hasArtwork;
+  final bool hasCover;
+  final String id;
+  final bool isArchive;
+  final bool isMissing;
+  final String relativePath;
+  final String? sourceSystemId;
+  final List<String> tags;
+  final String title;
+  final int? trackNumber;
+  final int variantCount;
+  final String variantKind;
+  final List<String>? variantKinds;
+  final String variantLabel;
+  final String variantMainFilename;
+  final String? variantMainId;
+  final String variantMainKind;
+  final String variantMainLabel;
+  final String? variantParentId;
+  final List<VariantEntry> variants;
+
+  Map<String, Object?> toJson() => {
+    'added_at': addedAt,
+    'album': album,
+    'artist': artist,
+    'description': description,
+    'disc_number': discNumber,
+    'duration': duration,
+    'file_size': fileSize,
+    'filename': filename,
+    'folder_path': folderPath,
+    'folder_tags': folderTags.map((e) => e).toList(),
+    'has_artwork': hasArtwork,
+    'has_cover': hasCover,
+    'id': id,
+    'is_archive': isArchive,
+    'is_missing': isMissing,
+    'relative_path': relativePath,
+    'source_system_id': sourceSystemId,
+    'tags': tags.map((e) => e).toList(),
+    'title': title,
+    'track_number': trackNumber,
+    'variant_count': variantCount,
+    'variant_kind': variantKind,
+    'variant_kinds': variantKinds?.map((e) => e).toList(),
+    'variant_label': variantLabel,
+    'variant_main_filename': variantMainFilename,
+    'variant_main_id': variantMainId,
+    'variant_main_kind': variantMainKind,
+    'variant_main_label': variantMainLabel,
+    'variant_parent_id': variantParentId,
+    'variants': variants.map((e) => e.toJson()).toList(),
+  };
+}
+
+class AudioFoldersResponse {
+  const AudioFoldersResponse({this.folders = const []});
+
+  factory AudioFoldersResponse.fromJson(Map<String, Object?> json) => AudioFoldersResponse(
+    folders: readList(json['folders'], (e) => readObject(e, FolderTagsOut.fromJson)) ?? const [],
+  );
+
+  final List<FolderTagsOut> folders;
+
+  Map<String, Object?> toJson() => {'folders': folders.map((e) => e.toJson()).toList()};
+}
+
+class AudioListResponse {
+  const AudioListResponse({this.audio = const [], this.total = 0});
+
+  factory AudioListResponse.fromJson(Map<String, Object?> json) => AudioListResponse(
+    audio: readList(json['audio'], (e) => readObject(e, AudioOut.fromJson)) ?? const [],
+    total: readInt(json['total']) ?? 0,
+  );
+
+  final List<AudioOut> audio;
+  final int total;
+
+  Map<String, Object?> toJson() => {'audio': audio.map((e) => e.toJson()).toList(), 'total': total};
+}
+
+/// One audio track, as built by `core._serialize`.
+///
+/// Columns declared `default=...` rather than `nullable=False` can still hold
+/// NULL (the default only applies at insert, and rows predating a column
+/// migration keep NULL), so those are Optional. `duration`/`title`/`artist`/
+/// `album`/`has_artwork`/`is_missing` are coalesced by the serializer
+/// (`a.duration or 0.0`, `bool(...)`) and so stay required.
+class AudioOut {
+  const AudioOut({
+    this.addedAt,
+    this.album = '',
+    this.artist = '',
+    this.description,
+    this.discNumber,
+    this.duration = 0,
+    this.fileSize,
+    this.filename = '',
+    this.hasArtwork = false,
+    this.hasCover = false,
+    this.id = '',
+    this.isArchive = false,
+    this.isMissing = false,
+    this.relativePath = '',
+    this.tags = const [],
+    this.title = '',
+    this.trackNumber,
+    this.variantCount = 0,
+    this.variantKinds,
+  });
+
+  factory AudioOut.fromJson(Map<String, Object?> json) => AudioOut(
+    addedAt: readString(json['added_at']),
+    album: readString(json['album']) ?? '',
+    artist: readString(json['artist']) ?? '',
+    description: readString(json['description']),
+    discNumber: readInt(json['disc_number']),
+    duration: readDouble(json['duration']) ?? 0,
+    fileSize: readInt(json['file_size']),
+    filename: readString(json['filename']) ?? '',
+    hasArtwork: readBool(json['has_artwork']) ?? false,
+    hasCover: readBool(json['has_cover']) ?? false,
+    id: readString(json['id']) ?? '',
+    isArchive: readBool(json['is_archive']) ?? false,
+    isMissing: readBool(json['is_missing']) ?? false,
+    relativePath: readString(json['relative_path']) ?? '',
+    tags: readList(json['tags'], (e) => readString(e)) ?? const [],
+    title: readString(json['title']) ?? '',
+    trackNumber: readInt(json['track_number']),
+    variantCount: readInt(json['variant_count']) ?? 0,
+    variantKinds: readList(json['variant_kinds'], (e) => readString(e)),
+  );
+
+  final String? addedAt;
+  final String album;
+  final String artist;
+  final String? description;
+  final int? discNumber;
+  final double duration;
+  final int? fileSize;
+  final String filename;
+  final bool hasArtwork;
+  final bool hasCover;
+  final String id;
+  final bool isArchive;
+  final bool isMissing;
+  final String relativePath;
+  final List<String> tags;
+  final String title;
+  final int? trackNumber;
+  final int variantCount;
+  final List<String>? variantKinds;
+
+  Map<String, Object?> toJson() => {
+    'added_at': addedAt,
+    'album': album,
+    'artist': artist,
+    'description': description,
+    'disc_number': discNumber,
+    'duration': duration,
+    'file_size': fileSize,
+    'filename': filename,
+    'has_artwork': hasArtwork,
+    'has_cover': hasCover,
+    'id': id,
+    'is_archive': isArchive,
+    'is_missing': isMissing,
+    'relative_path': relativePath,
+    'tags': tags.map((e) => e).toList(),
+    'title': title,
+    'track_number': trackNumber,
+    'variant_count': variantCount,
+    'variant_kinds': variantKinds?.map((e) => e).toList(),
+  };
+}
+
+class AudioSetCreate {
+  const AudioSetCreate({this.entries = const [], this.kind = '', this.layout, this.name = ''});
+
+  factory AudioSetCreate.fromJson(Map<String, Object?> json) => AudioSetCreate(
+    entries: readList(json['entries'], (e) => readObject(e, SetEntryIn.fromJson)) ?? const [],
+    kind: readString(json['kind']) ?? '',
+    layout: readObject(json['layout'], LayoutIn.fromJson),
+    name: readString(json['name']) ?? '',
+  );
+
+  final List<SetEntryIn> entries;
+  final String kind;
+  final LayoutIn? layout;
+  final String name;
+
+  Map<String, Object?> toJson() => {
+    'entries': entries.map((e) => e.toJson()).toList(),
+    'kind': kind,
+    'layout': layout?.toJson(),
+    'name': name,
+  };
+}
+
+/// One saved set, as built by `core._serialize`.
+///
+/// ``entries`` lists only what the user can still play; ``missing`` counts the
+/// saved entries dropped because the track is gone from the library or is no
+/// longer shared with them. ``layout`` is null for a playlist.
+class AudioSetOut {
+  const AudioSetOut({
+    this.entries = const [],
+    this.id = '',
+    this.kind = '',
+    this.layout,
+    this.missing = 0,
+    this.name = '',
+    this.updatedAt,
+  });
+
+  factory AudioSetOut.fromJson(Map<String, Object?> json) => AudioSetOut(
+    entries: readList(json['entries'], (e) => readObject(e, SetEntryOut.fromJson)) ?? const [],
+    id: readString(json['id']) ?? '',
+    kind: readString(json['kind']) ?? '',
+    layout: readMap(json['layout'], (e) => e),
+    missing: readInt(json['missing']) ?? 0,
+    name: readString(json['name']) ?? '',
+    updatedAt: readString(json['updated_at']),
+  );
+
+  final List<SetEntryOut> entries;
+  final String id;
+  final String kind;
+  final Map<String, Object?>? layout;
+  final int missing;
+  final String name;
+  final String? updatedAt;
+
+  Map<String, Object?> toJson() => {
+    'entries': entries.map((e) => e.toJson()).toList(),
+    'id': id,
+    'kind': kind,
+    'layout': layout,
+    'missing': missing,
+    'name': name,
+    'updated_at': updatedAt,
+  };
+}
+
+/// A set as listed: everything but the entries, plus a count of them.
+///
+/// The list view only needs a name and a size, and a user with many large sets
+/// should not pay for every track's metadata to render it.
+class AudioSetSummary {
+  const AudioSetSummary({
+    this.count = 0,
+    this.id = '',
+    this.kind = '',
+    this.layout,
+    this.name = '',
+    this.updatedAt,
+  });
+
+  factory AudioSetSummary.fromJson(Map<String, Object?> json) => AudioSetSummary(
+    count: readInt(json['count']) ?? 0,
+    id: readString(json['id']) ?? '',
+    kind: readString(json['kind']) ?? '',
+    layout: readMap(json['layout'], (e) => e),
+    name: readString(json['name']) ?? '',
+    updatedAt: readString(json['updated_at']),
+  );
+
+  final int count;
+  final String id;
+  final String kind;
+  final Map<String, Object?>? layout;
+  final String name;
+  final String? updatedAt;
+
+  Map<String, Object?> toJson() => {
+    'count': count,
+    'id': id,
+    'kind': kind,
+    'layout': layout,
+    'name': name,
+    'updated_at': updatedAt,
+  };
+}
+
+/// Rename and/or re-save. ``kind`` is fixed once created.
+class AudioSetUpdate {
+  const AudioSetUpdate({this.entries, this.layout, this.name});
+
+  factory AudioSetUpdate.fromJson(Map<String, Object?> json) => AudioSetUpdate(
+    entries: readList(json['entries'], (e) => readObject(e, SetEntryIn.fromJson)),
+    layout: readObject(json['layout'], LayoutIn.fromJson),
+    name: readString(json['name']),
+  );
+
+  final List<SetEntryIn>? entries;
+  final LayoutIn? layout;
+  final String? name;
+
+  Map<String, Object?> toJson() => {
+    'entries': entries?.map((e) => e.toJson()).toList(),
+    'layout': layout?.toJson(),
+    'name': name,
+  };
+}
+
+class AudioSetsResponse {
+  const AudioSetsResponse({this.sets = const []});
+
+  factory AudioSetsResponse.fromJson(Map<String, Object?> json) => AudioSetsResponse(
+    sets: readList(json['sets'], (e) => readObject(e, AudioSetSummary.fromJson)) ?? const [],
+  );
+
+  final List<AudioSetSummary> sets;
+
+  Map<String, Object?> toJson() => {'sets': sets.map((e) => e.toJson()).toList()};
+}
+
+class AudioUpdate {
+  const AudioUpdate({this.description, this.tags});
+
+  factory AudioUpdate.fromJson(Map<String, Object?> json) => AudioUpdate(
+    description: readString(json['description']),
+    tags: readList(json['tags'], (e) => readString(e)),
+  );
+
+  final String? description;
+  final List<String>? tags;
+
+  Map<String, Object?> toJson() => {
+    'description': description,
+    'tags': tags?.map((e) => e).toList(),
+  };
+}
+
 class AuthConfigResponse {
   const AuthConfigResponse({
     this.customLoginMessage = '',
@@ -2672,6 +3123,18 @@ class ImporterSummary {
   };
 }
 
+class LayoutIn {
+  const LayoutIn({this.cols = 4, this.rows = 4});
+
+  factory LayoutIn.fromJson(Map<String, Object?> json) =>
+      LayoutIn(cols: readInt(json['cols']) ?? 4, rows: readInt(json['rows']) ?? 4);
+
+  final int cols;
+  final int rows;
+
+  Map<String, Object?> toJson() => {'cols': cols, 'rows': rows};
+}
+
 /// A labeled link as returned, with any non-http(s) URL blanked.
 class LinkRef {
   const LinkRef({this.label = '', this.url = ''});
@@ -4085,6 +4548,57 @@ class SessionDateCancelOut {
   final String sessionDate;
 
   Map<String, Object?> toJson() => {'is_cancelled': isCancelled, 'session_date': sessionDate};
+}
+
+/// One saved track/pad. ``loop`` is only meaningful for a soundboard pad.
+class SetEntryIn {
+  const SetEntryIn({this.audioId = '', this.loop = false});
+
+  factory SetEntryIn.fromJson(Map<String, Object?> json) => SetEntryIn(
+    audioId: readString(json['audio_id']) ?? '',
+    loop: readBool(json['loop']) ?? false,
+  );
+
+  final String audioId;
+  final bool loop;
+
+  Map<String, Object?> toJson() => {'audio_id': audioId, 'loop': loop};
+}
+
+/// A resolved entry: the saved id plus the track's current metadata.
+///
+/// Titles are resolved on read rather than stored, so a title edited in the
+/// library shows through on every set that references it.
+class SetEntryOut {
+  const SetEntryOut({
+    this.artist = '',
+    this.audioId = '',
+    this.hasArtwork = false,
+    this.loop = false,
+    this.title = '',
+  });
+
+  factory SetEntryOut.fromJson(Map<String, Object?> json) => SetEntryOut(
+    artist: readString(json['artist']) ?? '',
+    audioId: readString(json['audio_id']) ?? '',
+    hasArtwork: readBool(json['has_artwork']) ?? false,
+    loop: readBool(json['loop']) ?? false,
+    title: readString(json['title']) ?? '',
+  );
+
+  final String artist;
+  final String audioId;
+  final bool hasArtwork;
+  final bool loop;
+  final String title;
+
+  Map<String, Object?> toJson() => {
+    'artist': artist,
+    'audio_id': audioId,
+    'has_artwork': hasArtwork,
+    'loop': loop,
+    'title': title,
+  };
 }
 
 class SetupRequest {

@@ -6,6 +6,10 @@ import 'package:grimoire_client/grimoire_client.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app/theme.dart';
+import '../audio/player_bar.dart';
+import '../audio/player_controller.dart';
+import '../audio/soundboard_controller.dart';
+import '../audio/soundboard_panel.dart';
 import '../campaigns/campaign_providers.dart';
 import '../sources/client_providers.dart';
 import '../sources/source.dart';
@@ -24,6 +28,8 @@ class AppShell extends ConsumerWidget {
     final source = ref.watch(activeSourceProvider);
     final needsSignIn = source != null && !source.isSignedIn;
     final path = GoRouterState.of(context).uri.path;
+    final playing = ref.watch(playerProvider.select((s) => s.current != null));
+    final theme = Theme.of(context);
     return CallbackShortcuts(
       bindings: {
         if (source?.guest != true)
@@ -31,22 +37,103 @@ class AppShell extends ConsumerWidget {
       },
       child: Focus(
         autofocus: true,
-        child: Scaffold(
-          body: Row(
-            children: [
-              SizedBox(width: 248, child: _Sidebar(path: path)),
-              const VerticalDivider(width: 1),
-              Expanded(
-                child: needsSignIn && path != '/sources'
-                    ? SignInAgain(key: ValueKey(source.id), source: source)
-                    : child,
-              ),
-            ],
+        // Messages float over the page, clear of the sidebar and the player.
+        child: Theme(
+          data: theme.copyWith(
+            snackBarTheme: theme.snackBarTheme.copyWith(
+              behavior: SnackBarBehavior.floating,
+              insetPadding: EdgeInsets.fromLTRB(264, 0, 16, playing ? 88 : 16),
+            ),
+          ),
+          child: Scaffold(
+            body: Row(
+              children: [
+                SizedBox(width: 248, child: _Sidebar(path: path)),
+                const VerticalDivider(width: 1),
+                Expanded(
+                  child: needsSignIn && path != '/sources'
+                      ? SignInAgain(key: ValueKey(source.id), source: source)
+                      : source?.kind == SourceKind.remote
+                      ? _WithAudio(child: child)
+                      : child,
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+/// The page with the audio player along its foot, and the queue, chapters and
+/// soundboard over it when open. Playing carries on from page to page.
+class _WithAudio extends ConsumerWidget {
+  const _WithAudio({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final queue = ref.watch(playerProvider.select((s) => s.showQueue));
+    final chapters = ref.watch(playerProvider.select((s) => s.showChapters));
+    final playing = ref.watch(playerProvider.select((s) => s.current != null));
+    final board = ref.watch(soundboardProvider.select((b) => (b.open, b.pads.isNotEmpty)));
+    final moved = ref.watch(soundboardProvider.select((b) => b.offset));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, box) => Stack(
+              children: [
+                Positioned.fill(child: child),
+                if (board.$1)
+                  // Dragged anywhere, but never out of the window.
+                  Positioned(
+                    left: (16 + moved.dx).clamp(0, (box.maxWidth - 240).clamp(0, double.infinity)),
+                    bottom: (16 - moved.dy).clamp(
+                      0,
+                      (box.maxHeight - 120).clamp(0, double.infinity),
+                    ),
+                    top: 16,
+                    child: const _BottomAligned(SoundboardPanel()),
+                  )
+                else if (board.$2 && !playing)
+                  Positioned(
+                    left: 16,
+                    bottom: 16,
+                    child: FloatingActionButton.small(
+                      key: const Key('soundboard-launcher'),
+                      tooltip: 'Open soundboard',
+                      onPressed: () => ref.read(soundboardProvider.notifier).setOpen(true),
+                      child: const Icon(Icons.grid_view),
+                    ),
+                  ),
+                if (queue) const Positioned(right: 16, bottom: 16, child: QueuePanel()),
+                if (chapters) const Positioned(right: 16, bottom: 16, child: ChaptersPanel()),
+              ],
+            ),
+          ),
+        ),
+        const PlayerBar(),
+      ],
+    );
+  }
+}
+
+/// Its child at the bottom of the room it is given, no taller than its own size.
+class _BottomAligned extends StatelessWidget {
+  const _BottomAligned(this.child);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisAlignment: MainAxisAlignment.end,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [Flexible(child: child)],
+  );
 }
 
 class _Sidebar extends ConsumerWidget {
@@ -94,6 +181,13 @@ class _Sidebar extends ConsumerWidget {
                   label: 'Maps',
                   selected: path.startsWith('/maps'),
                   onTap: () => context.go('/maps'),
+                ),
+              if (source?.kind == SourceKind.remote && !hidden.hideAudio)
+                _NavItem(
+                  icon: Icons.music_note_outlined,
+                  label: 'Audio',
+                  selected: path.startsWith('/audio'),
+                  onTap: () => context.go('/audio'),
                 ),
               if (source?.kind == SourceKind.remote && !hidden.hideTokens)
                 _NavItem(

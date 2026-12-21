@@ -9,6 +9,8 @@ import 'package:grimoire_desktop/campaigns/campaign_resources.dart';
 import 'package:grimoire_desktop/campaigns/member_sheet.dart';
 import 'package:grimoire_desktop/campaigns/sheet_form.dart';
 import 'package:grimoire_desktop/campaigns/time_zone.dart';
+import 'package:grimoire_desktop/audio/soundboard_controller.dart';
+import 'package:grimoire_desktop/audio/track_player.dart';
 import 'package:grimoire_desktop/campaigns/wiki/wiki_io.dart';
 import 'package:grimoire_desktop/campaigns/wiki/wiki_providers.dart';
 import 'package:grimoire_desktop/campaigns/wiki/wiki_templates.dart';
@@ -27,6 +29,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import 'fake_maps.dart';
+import 'fake_player.dart';
 import 'fake_wiki.dart';
 
 /// Sources kept in memory instead of preferences and the Keychain.
@@ -90,6 +93,12 @@ class FakeGrimoire {
 
   /// The library's tokens, for the Tokens gallery and a token's page.
   late final tokenLibrary = FakeMaps(_png, collection: 'tokens', type: 'token');
+
+  /// The library's audio, for the Audio gallery and a track's page.
+  late final audioLibrary = FakeMaps(_png, collection: 'audio', type: 'audio');
+
+  /// Saved playlists and soundboards, by id.
+  final audioSets = <String, Map<String, Object?>>{};
 
   /// A tiny PNG, for files that must draw.
   static List<int> get png => _png;
@@ -1014,6 +1023,76 @@ class FakeGrimoire {
         (auth != null && validTokens.contains(auth.replaceFirst('Bearer ', '')));
   }
 
+  http.Response? _audioSets(http.Request r) {
+    final path = r.url.path;
+    if (path != '/api/audio-sets' && !path.startsWith('/api/audio-sets/')) return null;
+    http.Response json(Object body, [int status = 200]) =>
+        http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json'});
+    Map<String, Object?> out(Map<String, Object?> set) {
+      final entries = [
+        for (final e in (set['entries']! as List).cast<Map<String, Object?>>())
+          if (audioLibrary.maps[e['audio_id']] case final a?)
+            {
+              'audio_id': e['audio_id'],
+              'loop': e['loop'] ?? false,
+              'title': a['title'] ?? '',
+              'artist': a['artist'] ?? '',
+              'has_artwork': a['has_artwork'] ?? false,
+            },
+      ];
+      return {
+        ...set,
+        'entries': entries,
+        'missing': (set['entries']! as List).length - entries.length,
+      };
+    }
+
+    if (path == '/api/audio-sets') {
+      if (r.method == 'POST') {
+        final b = (jsonDecode(r.body) as Map).cast<String, Object?>();
+        final same = audioSets.values
+            .where((x) => x['kind'] == b['kind'] && x['name'] == b['name'])
+            .firstOrNull;
+        final id = same?['id'] as String? ?? 'set${audioSets.length + 1}';
+        audioSets[id] = {
+          'id': id,
+          'kind': b['kind'],
+          'name': b['name'],
+          'entries': b['entries'] ?? const [],
+          'layout': b['layout'],
+        };
+        return json(out(audioSets[id]!));
+      }
+      final kind = r.url.queryParameters['kind'];
+      return json({
+        'sets': [
+          for (final x in audioSets.values)
+            if (kind == null || x['kind'] == kind)
+              {
+                'id': x['id'],
+                'kind': x['kind'],
+                'name': x['name'],
+                'count': (x['entries']! as List).length,
+                'layout': x['layout'],
+              },
+        ],
+      });
+    }
+    final id = path.substring('/api/audio-sets/'.length);
+    final set = audioSets[id];
+    if (set == null) return json({'detail': 'Set not found'}, 404);
+    switch (r.method) {
+      case 'DELETE':
+        audioSets.remove(id);
+        return json({'status': 'ok'});
+      case 'PATCH':
+        final b = (jsonDecode(r.body) as Map).cast<String, Object?>();
+        if (b['name'] != null) set['name'] = b['name'];
+        return json(out(set));
+    }
+    return json(out(set));
+  }
+
   Future<http.Response> handle(http.Request r) async {
     requests.add(r);
     final path = r.url.path;
@@ -1129,6 +1208,10 @@ class FakeGrimoire {
     if (mapsReply != null) return mapsReply;
     final tokensReply = tokenLibrary.handle(r, '${me['role'] ?? 'admin'}');
     if (tokensReply != null) return tokensReply;
+    final audioReply = audioLibrary.handle(r, '${me['role'] ?? 'admin'}');
+    if (audioReply != null) return audioReply;
+    final setsReply = _audioSets(r);
+    if (setsReply != null) return setsReply;
     if (path == '/api/tags') return json({'tags': tags});
     final tagItems = RegExp(r'^/api/tags/([^/]+)/items$').firstMatch(path);
     if (tagItems != null) {
@@ -1224,8 +1307,11 @@ Widget testApp({
   PickNoteFile? pickNoteFile,
   PickNoteFolder? pickNoteFolder,
   PickTemplateFile? pickTemplateFile,
+  FakePlayers? players,
+  MemorySoundboardStore? soundboards,
   String? timeZone = 'America/Vancouver',
 }) {
+  final playerFactory = players ?? FakePlayers();
   GrimoireClient factory(Uri url, Credentials credentials, CredentialsListener? onChanged) {
     return GrimoireClient(
       baseUrl: url,
@@ -1260,6 +1346,9 @@ Widget testApp({
       if (pickNoteFile != null) noteFilePickerProvider.overrideWithValue(pickNoteFile),
       if (pickNoteFolder != null) noteFolderPickerProvider.overrideWithValue(pickNoteFolder),
       if (pickTemplateFile != null) templateFilePickerProvider.overrideWithValue(pickTemplateFile),
+      // Nothing plays sound in a test.
+      trackPlayerFactoryProvider.overrideWithValue(playerFactory.make),
+      soundboardStoreProvider.overrideWithValue(soundboards ?? MemorySoundboardStore()),
       localTimeZoneProvider.overrideWithValue(timeZone),
       noteDraftStoreProvider.overrideWithValue(noteDrafts ?? MemoryNoteDraftStore()),
     ],

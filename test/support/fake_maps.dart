@@ -57,6 +57,7 @@ class FakeMaps {
     List<Map<String, Object?>> variants = const [],
     bool explicit = false,
     bool video = false,
+    Map<String, Object?> extra = const {},
   }) {
     final cut = path.lastIndexOf('/');
     final filename = path.substring(cut + 1);
@@ -88,6 +89,7 @@ class FakeMaps {
       'variant_count': variants.isEmpty ? 0 : variants.length - 1,
       'is_explicit': explicit,
       'is_video': video,
+      ...extra,
     };
     maps[m['id']! as String] = m;
     return m;
@@ -144,9 +146,25 @@ class FakeMaps {
       'added_at',
       'is_explicit',
       'is_video',
+      ...audioFields,
     ])
       k: m[k],
   };
+
+  /// What an audio list row also carries.
+  static const audioFields = [
+    'title',
+    'artist',
+    'album',
+    'duration',
+    'track_number',
+    'disc_number',
+    'has_artwork',
+    'has_cover',
+  ];
+
+  /// Chapters by track id.
+  final chapters = <String, List<Map<String, Object?>>>{};
 
   /// Answers `/api/maps…`, `/api/map-folders` and map archives; null for
   /// anything else, or a map it doesn't hold.
@@ -266,6 +284,20 @@ class FakeMaps {
           }
         }
         return _json({'status': 'ok', 'grid_warning': warning});
+      case ('GET', '/chapters'):
+        return _json({'chapters': chapters[id] ?? const []});
+      case ('GET', '/artwork'):
+        if (m['has_artwork'] != true) return _json({'detail': 'No artwork'}, 404);
+        return http.Response.bytes(png, 200, headers: {'content-type': 'image/png'});
+      case ('POST', '/cover'):
+        if (!curate) return _json({'detail': 'GM or admin role required'}, 403);
+        m['has_cover'] = true;
+        m['has_artwork'] = true;
+        return _json({'cover_image': 'c.png'});
+      case ('DELETE', '/cover'):
+        if (!curate) return _json({'detail': 'GM or admin role required'}, 403);
+        m['has_cover'] = false;
+        return _json({'status': 'ok'});
       case ('GET', '/thumbnail'):
         if (m['has_thumbnail'] != true) return _json({'detail': 'No thumbnail'}, 404);
         return http.Response.bytes(png, 200, headers: {'content-type': 'image/png'});

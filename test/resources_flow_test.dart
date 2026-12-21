@@ -330,6 +330,11 @@ void main() {
     s.files['f1'] = ('notes.pdf', [1, 2, 3]);
     s.files['f2'] = ('setup.sh', [4]);
     s.mapLibrary.add('Crypts/crypt.png', id: 'm1');
+    s.audioLibrary.add(
+      'Music/theme.mp3',
+      id: 'theme.mp3',
+      extra: {'title': 'Theme', 'artist': '', 'album': '', 'duration': 60, 'has_artwork': false},
+    );
     for (final item in <Map<String, Object?>>[
       {'resource_type': 'book', 'resource_id': 'b1', 'name': 'Rules', 'visibility': 'public'},
       {'resource_type': 'map', 'resource_id': 'm1', 'name': 'crypt.png', 'visibility': 'public'},
@@ -370,15 +375,17 @@ void main() {
     expect(inResources(find.text('Everyone')), findsWidgets);
     expect(inResources(find.text('Chosen players')), findsOneWidget);
 
-    // Documents and sound open in the computer's own apps.
+    // Documents open in the computer's own apps.
     await tapKey(tester, 'resource-name-res3-c1');
     expect(opened.single.$1, 'notes.pdf');
     expect(opened.single.$2, [1, 2, 3]);
+    // Sound opens on its page, to play in the app.
     await tapKey(tester, 'resource-name-res5-c1');
-    expect(opened.last.$1, 'theme.mp3');
+    expect(find.byKey(const Key('audio-title')), findsOneWidget);
+    await tapKey(tester, 'audio-back');
     // Something that could run is saved instead.
     await tapKey(tester, 'resource-name-res4-c1');
-    expect(opened, hasLength(2));
+    expect(opened, hasLength(1));
     expect(saved.single.$1, 'setup.sh');
     expect(find.text('Saved to /saved/setup.sh'), findsOneWidget);
 

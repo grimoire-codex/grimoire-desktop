@@ -101,7 +101,7 @@ server that offers only SSO is signed in to with an API key.
      from the community catalogue, that start a page; and import from Markdown, a folder of
      it, a Grimoire bundle or LegendKeeper, and export as Markdown or JSON). Making tokens
      in a token editor comes with the editors below.
-   - **Maps, tokens and audio** (in progress). Done: the Maps gallery (folders that load
+   - ~~**Maps, tokens and audio**~~. Done: the Maps gallery (folders that load
      as they are opened, or the whole collection paging in as it scrolls; opening a
      folder on its own; search, sort, filters by tag and by recently added; cards, compact
      or a list; folder tags; a folder downloaded as one zip) and a map's page (pan and zoom,
@@ -110,7 +110,11 @@ server that offers only SSO is signed in to with an API key.
      Universal VTT, the grid corrected, map and folder tags, and adding it to a campaign),
      and the same for tokens (square cards, explicit tokens marked and hidden from whoever
      doesn't see them, frame folders labelled, a token at its own size, animated tokens in
-     the video app). Audio comes next.
+     the video app), and audio (tracks named and listed in album order; a player along
+     the window's foot that keeps playing from page to page, with a queue to reorder and
+     save, chapters and repeat; a soundboard of pads that play over each other and loop,
+     arranged and kept on the computer; saved playlists and soundboards; a track's page
+     with its cover). Sound plays through just_audio, read through the signed-in client.
    - Admin and settings, the GM screen, wargames (armies
      and leagues), library extras (compendium, metadata, bulk edits, favorites, tags,
      share links, duplicates), and the editors (VTT map editor, token creator).

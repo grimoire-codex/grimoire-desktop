@@ -60,7 +60,7 @@ bool canSaveCopy(LinkedResourceOut r) =>
 String openLabel(LinkedResourceOut r) => switch (r.resourceType) {
   'book' => 'Read',
   'map' || 'token' => 'View',
-  'audio' => 'Play in your music app',
+  'audio' => 'Play',
   'model' => '3D models open in the web app for now',
   _ => r.isImage ? 'View' : 'Open',
 };
@@ -86,8 +86,9 @@ Future<void> openResource(
     await context.push('/read/${Uri.encodeComponent(r.resourceId)}');
     return;
   }
-  if (r.resourceType == 'map' || r.resourceType == 'token') {
-    await context.push('/${r.resourceType}s/${Uri.encodeComponent(r.resourceId)}');
+  if (r.resourceType == 'map' || r.resourceType == 'token' || r.resourceType == 'audio') {
+    final route = r.resourceType == 'audio' ? 'audio' : '${r.resourceType}s';
+    await context.push('/$route/${Uri.encodeComponent(r.resourceId)}');
     return;
   }
   if (viewsInApp(r)) {

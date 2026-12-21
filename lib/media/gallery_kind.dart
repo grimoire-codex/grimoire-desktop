@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:grimoire_client/grimoire_client.dart';
 
 import '../widgets/grimoire_image.dart';
+import 'media_providers.dart' show GalleryLayout;
 
 /// One item as a gallery shows it, whatever the collection.
 class GalleryItem {
@@ -16,6 +17,7 @@ class GalleryItem {
     this.isVideo = false,
     this.versions = 0,
     this.tags = const [],
+    this.data,
   });
 
   final String id;
@@ -36,6 +38,9 @@ class GalleryItem {
   /// How many other versions this item stands for.
   final int versions;
   final List<String> tags;
+
+  /// The collection's own record of the item, for its own buttons.
+  final Object? data;
 }
 
 /// A collection's folders as the gallery labels them: their tags by path, and
@@ -63,6 +68,12 @@ class GalleryKind {
     required this.setFolderTags,
     this.emptyHint = '',
     this.square = false,
+    this.defaultSort = 'name',
+    this.defaultLayout = GalleryLayout.cards,
+    this.twoLineRows = false,
+    this.itemActions,
+    this.folderActions,
+    this.headerActions,
   });
 
   /// `map`, `token` or `audio`.
@@ -91,6 +102,24 @@ class GalleryKind {
   /// Whether items are square pictures shown whole (tokens), rather than
   /// wide ones cropped to fill their card (maps).
   final bool square;
+
+  /// The order and layout the gallery opens in.
+  final String defaultSort;
+  final GalleryLayout defaultLayout;
+
+  /// Whether a list row shows its details under its name (a track's artist,
+  /// album and length) rather than in a column at its end (a map's size).
+  final bool twoLineRows;
+
+  /// Buttons on an item: over a card's picture ([card]), or along its row.
+  final Widget Function(GalleryItem item, {required bool card})? itemActions;
+
+  /// More buttons in a folder's header: for folder [path] named [name], its
+  /// items matching [filter].
+  final List<Widget> Function(String path, String name, MediaFilter filter)? folderActions;
+
+  /// More buttons beside the gallery's heading.
+  final List<Widget> Function()? headerActions;
 
   final Future<ItemPage> Function(
     GrimoireClient client,

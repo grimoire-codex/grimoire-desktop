@@ -41,7 +41,7 @@ class _MediaGalleryState extends ConsumerState<MediaGallery> {
   Timer? _debounce;
 
   GalleryKind get _kind => widget.kind;
-  String get _viewKey => '${ref.read(activeSourceProvider)?.id ?? ''}:${_kind.type}';
+  GalleryViewKey get _viewKey => (source: ref.read(activeSourceProvider)?.id ?? '', kind: _kind);
   GalleryViewState get _view => ref.read(galleryViewProvider(_viewKey));
   GalleryViewNotifier get _views => ref.read(galleryViewProvider(_viewKey).notifier);
 
@@ -327,6 +327,7 @@ class _MediaGalleryState extends ConsumerState<MediaGallery> {
                   onPressed: _views.collapseAll,
                   child: const Text('Collapse all'),
                 ),
+              ...?_kind.headerActions?.call(),
             ],
           ),
         ],
@@ -413,6 +414,7 @@ class _MediaGalleryState extends ConsumerState<MediaGallery> {
                   onPressed: () => setState(() => _editingFolder = f.path),
                   icon: const Icon(Icons.sell_outlined, size: 17),
                 ),
+              ...?_kind.folderActions?.call(f.path, f.name, view.filter),
               IconButton(
                 key: Key('folder-download-${f.path}'),
                 tooltip: 'Download all ${_kind.many} in ${f.name}',
@@ -745,6 +747,8 @@ class _ItemCard extends StatelessWidget {
                   const Positioned(bottom: 6, left: 6, child: _Badge('Missing', _missingColor)),
                 if (item.isExplicit)
                   const Positioned(bottom: 6, right: 6, child: _Badge('18+', _explicitColor)),
+                if (kind.itemActions != null)
+                  Positioned(right: 6, bottom: 6, child: kind.itemActions!(item, card: true)),
               ],
             ),
           ),
@@ -797,7 +801,21 @@ class _ItemRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          Expanded(child: Text(item.name, overflow: TextOverflow.ellipsis)),
+          Expanded(
+            child: kind.twoLineRows
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(item.name, overflow: TextOverflow.ellipsis),
+                      Text(
+                        item.details,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, color: GrimoireColors.textMuted),
+                      ),
+                    ],
+                  )
+                : Text(item.name, overflow: TextOverflow.ellipsis),
+          ),
           if (item.isArchive) ...[const SizedBox(width: 6), const _Badge('Archive', _archiveColor)],
           if (item.isMissing) ...[const SizedBox(width: 6), const _Badge('Missing', _missingColor)],
           if (item.isExplicit) ...[const SizedBox(width: 6), const _Badge('18+', _explicitColor)],
@@ -808,15 +826,21 @@ class _ItemRow extends StatelessWidget {
               style: const TextStyle(fontSize: 12, color: GrimoireColors.textMuted),
             ),
           ],
-          const SizedBox(width: 16),
-          SizedBox(
-            width: 80,
-            child: Text(
-              item.details,
-              textAlign: TextAlign.right,
-              style: const TextStyle(fontSize: 12, color: GrimoireColors.textMuted),
+          if (kind.itemActions != null) ...[
+            const SizedBox(width: 10),
+            kind.itemActions!(item, card: false),
+          ],
+          if (!kind.twoLineRows) ...[
+            const SizedBox(width: 16),
+            SizedBox(
+              width: 80,
+              child: Text(
+                item.details,
+                textAlign: TextAlign.right,
+                style: const TextStyle(fontSize: 12, color: GrimoireColors.textMuted),
+              ),
             ),
-          ),
+          ],
         ],
       ),
     ),
@@ -828,7 +852,7 @@ class _FilterDialog extends ConsumerStatefulWidget {
   const _FilterDialog({required this.kind, required this.viewKey});
 
   final GalleryKind kind;
-  final String viewKey;
+  final GalleryViewKey viewKey;
 
   @override
   ConsumerState<_FilterDialog> createState() => _FilterDialogState();

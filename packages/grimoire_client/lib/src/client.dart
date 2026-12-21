@@ -360,6 +360,99 @@ class GrimoireClient {
   /// A token's picture as stored, at full size.
   Future<Uint8List> tokenImage(String tokenId) => _bytes('/api/tokens/${_seg(tokenId)}/file');
 
+  // --------------------------------------------------------------- audio
+
+  /// A page of the library's audio matching [filter], as [maps] does for maps.
+  Future<AudioListResponse> audio(
+    MediaFilter filter, {
+    String? folder,
+    int limit = 100,
+    int offset = 0,
+  }) async => AudioListResponse.fromJson(
+    await _json(
+      'GET',
+      '/api/audio',
+      query: {...filter.toQuery(), 'folder': folder, 'limit': '$limit', 'offset': '$offset'},
+    ),
+  );
+
+  Future<FolderGroupsResponse> audioGroups(MediaFilter filter) async =>
+      FolderGroupsResponse.fromJson(
+        await _json('GET', '/api/audio/groups', query: filter.toQuery(sorted: false)),
+      );
+
+  Future<AudioFoldersResponse> audioFolders() async =>
+      AudioFoldersResponse.fromJson(await _json('GET', '/api/audio-folders'));
+
+  Future<void> setAudioFolderTags(String path, List<String> tags) => _send(
+    'PATCH',
+    '/api/audio-folders',
+    body: FolderTagsUpdate(path: path, tags: tags).toJson(),
+  );
+
+  /// One track: its tags (title, artist, album), folder and versions.
+  Future<AudioDetailResponse> track(String audioId) async =>
+      AudioDetailResponse.fromJson(await _json('GET', '/api/audio/${_seg(audioId)}'));
+
+  Future<void> updateTrack(String audioId, AudioUpdate changes) =>
+      _send('PATCH', '/api/audio/${_seg(audioId)}', body: _withoutNulls(changes.toJson()));
+
+  /// The chapters of an audiobook or long track; empty when it has none.
+  Future<List<AudioChapterOut>> trackChapters(String audioId) async =>
+      AudioChaptersResponse.fromJson(await _json('GET', '/api/audio/${_seg(audioId)}/chapters'))
+          .chapters;
+
+  /// Gives a track a cover picture of its own.
+  Future<void> uploadTrackCover(String audioId, Upload image) =>
+      _send('POST', '/api/audio/${_seg(audioId)}/cover', body: image);
+
+  /// Takes a track's own cover away; its folder's or embedded art shows again.
+  Future<void> removeTrackCover(String audioId) =>
+      _send('DELETE', '/api/audio/${_seg(audioId)}/cover');
+
+  /// A track's sound, as it arrives: bytes [start] up to (not including)
+  /// [end], or from [start] to its end, or all of it.
+  Future<AudioBytes> streamTrack(String audioId, {int? start, int? end}) async {
+    final range = start == null ? null : 'bytes=$start-${end == null ? '' : end - 1}';
+    final response = await _openStream(
+      '/api/audio/${_seg(audioId)}/file',
+      headers: {'Range': ?range},
+    );
+    final total = RegExp(r'/(\d+)$').firstMatch(response.headers['content-range'] ?? '');
+    return AudioBytes(
+      response.stream,
+      length: response.contentLength,
+      total: total == null ? response.contentLength : int.parse(total.group(1)!),
+      offset: response.statusCode == 206 ? start : null,
+      contentType: response.headers['content-type'] ?? 'audio/mpeg',
+    );
+  }
+
+  /// The user's saved playlists and soundboards, of [kind] when named.
+  Future<List<AudioSetSummary>> audioSets({String? kind}) async =>
+      AudioSetsResponse.fromJson(await _json('GET', '/api/audio-sets', query: {'kind': kind})).sets;
+
+  /// One saved set, its tracks named; [AudioSetOut.missing] counts those
+  /// gone from the library.
+  Future<AudioSetOut> audioSet(String setId) async =>
+      AudioSetOut.fromJson(await _json('GET', '/api/audio-sets/${_seg(setId)}'));
+
+  /// Saves a set; one of the same kind and name is replaced.
+  Future<AudioSetOut> saveAudioSet(AudioSetCreate set) async => AudioSetOut.fromJson(
+    await _json('POST', '/api/audio-sets', body: _withoutNulls(set.toJson())),
+  );
+
+  Future<AudioSetOut> updateAudioSet(String setId, AudioSetUpdate changes) async =>
+      AudioSetOut.fromJson(
+        await _json(
+          'PATCH',
+          '/api/audio-sets/${_seg(setId)}',
+          body: _withoutNulls(changes.toJson()),
+        ),
+      );
+
+  Future<void> deleteAudioSet(String setId) => _send('DELETE', '/api/audio-sets/${_seg(setId)}');
+
   static String _collection(String type) => switch (type) {
     'map' => 'maps',
     'token' => 'tokens',
@@ -1501,23 +1594,31 @@ class GrimoireClient {
   /// A GET whose body is handed over as it arrives: for files too big to
   /// hold in memory. Retried once after a token refresh, like [_send].
   Future<StreamedDownload> _stream(String path, {Map<String, String?>? query}) async {
+    final response = await _openStream(path, query: query);
+    return StreamedDownload(
+      response.stream,
+      filename: dispositionFilename(response.headers['content-disposition']),
+      length: response.contentLength,
+    );
+  }
+
+  /// The answer to a GET, its body still to be read; refused answers throw.
+  Future<http.StreamedResponse> _openStream(
+    String path, {
+    Map<String, String?>? query,
+    Map<String, String> headers = const {},
+  }) async {
     final url = resolve(path, query);
     var sentWith = _credentials;
-    var response = await _streamOnce(url);
+    var response = await _streamOnce(url, headers);
     if (response.statusCode == 401 && _credentials.canRefresh) {
       await response.stream.drain<void>();
       if (await _refresh(sentWith)) {
         sentWith = _credentials;
-        response = await _streamOnce(url);
+        response = await _streamOnce(url, headers);
       }
     }
-    if (response.statusCode >= 200 && response.statusCode < 300) {
-      return StreamedDownload(
-        response.stream,
-        filename: dispositionFilename(response.headers['content-disposition']),
-        length: response.contentLength,
-      );
-    }
+    if (response.statusCode >= 200 && response.statusCode < 300) return response;
     final full = await http.Response.fromStream(response);
     if (full.statusCode == 401 && sentWith == _credentials && sentWith.isSignedIn) {
       _setCredentials(Credentials.none);
@@ -1529,10 +1630,11 @@ class GrimoireClient {
     );
   }
 
-  Future<http.StreamedResponse> _streamOnce(Uri url) async {
+  Future<http.StreamedResponse> _streamOnce(Uri url, Map<String, String> headers) async {
     final request = http.Request('GET', url)
       ..followRedirects = true
-      ..headers['Accept'] = '*/*';
+      ..headers['Accept'] = '*/*'
+      ..headers.addAll(headers);
     if (userAgent != null) request.headers['User-Agent'] = userAgent!;
     final c = _credentials;
     if (c.usesApiKey) {
@@ -1732,6 +1834,18 @@ class Download {
 
   final Uint8List bytes;
   final String? filename;
+}
+
+/// Part of a track's sound as it arrives: [length] bytes (when known) from
+/// byte [offset] (null when the whole file came) of [total].
+class AudioBytes {
+  const AudioBytes(this.bytes, {this.length, this.total, this.offset, required this.contentType});
+
+  final Stream<List<int>> bytes;
+  final int? length;
+  final int? total;
+  final int? offset;
+  final String contentType;
 }
 
 /// A file fetched from the server as it arrives, with the name it was sent
