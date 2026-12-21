@@ -162,18 +162,20 @@ class _Sidebar extends ConsumerWidget {
             const LibrarySwitcher(),
             const SizedBox(height: 16),
             if (!guest) ...[
-              _NavItem(
-                icon: Icons.auto_stories_outlined,
-                label: 'Library',
-                selected: inLibrary,
-                onTap: () => context.go('/library'),
-              ),
-              _NavItem(
-                icon: Icons.shield_outlined,
-                label: 'Armory',
-                selected: path == '/armory',
-                onTap: () => context.go('/armory'),
-              ),
+              if (!hidden.hideLibrary)
+                _NavItem(
+                  icon: Icons.auto_stories_outlined,
+                  label: 'Library',
+                  selected: inLibrary,
+                  onTap: () => context.go('/library'),
+                ),
+              if (!hidden.hideArmory)
+                _NavItem(
+                  icon: Icons.shield_outlined,
+                  label: 'Armory',
+                  selected: path == '/armory',
+                  onTap: () => context.go('/armory'),
+                ),
               // The galleries are the server's; a local library holds books.
               if (source?.kind == SourceKind.remote && !hidden.hideMaps)
                 _NavItem(
@@ -197,14 +199,15 @@ class _Sidebar extends ConsumerWidget {
                   onTap: () => context.go('/tokens'),
                 ),
             ],
-            if (source?.kind == SourceKind.remote)
+            // Hiding Campaigns hides Characters too, as on the web.
+            if (source?.kind == SourceKind.remote && !hidden.hideCampaigns)
               _NavItem(
                 icon: Icons.history_edu,
                 label: 'Campaigns',
                 selected: path.startsWith('/campaigns'),
                 onTap: () => context.go('/campaigns'),
               ),
-            if (source?.kind == SourceKind.remote)
+            if (source?.kind == SourceKind.remote && !hidden.hideCampaigns)
               _NavItem(
                 icon: Icons.person_outline,
                 label: 'Characters',

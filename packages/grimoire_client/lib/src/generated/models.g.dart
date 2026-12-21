@@ -1052,6 +1052,167 @@ class AvailableImporter {
   };
 }
 
+/// One backup archive on disk.
+class BackupItem {
+  const BackupItem({
+    this.createdAt = '',
+    this.filename = '',
+    this.id = '',
+    this.sizeBytes = 0,
+    this.version = '',
+  });
+
+  factory BackupItem.fromJson(Map<String, Object?> json) => BackupItem(
+    createdAt: readString(json['created_at']) ?? '',
+    filename: readString(json['filename']) ?? '',
+    id: readString(json['id']) ?? '',
+    sizeBytes: readInt(json['size_bytes']) ?? 0,
+    version: readString(json['version']) ?? '',
+  );
+
+  final String createdAt;
+  final String filename;
+  final String id;
+  final int sizeBytes;
+  final String version;
+
+  Map<String, Object?> toJson() => {
+    'created_at': createdAt,
+    'filename': filename,
+    'id': id,
+    'size_bytes': sizeBytes,
+    'version': version,
+  };
+}
+
+/// The backup listing, newest first, plus where they are stored.
+class BackupListResponse {
+  const BackupListResponse({
+    this.backups = const [],
+    this.directory = '',
+    this.includesDatabase = false,
+    this.totalBytes = 0,
+  });
+
+  factory BackupListResponse.fromJson(Map<String, Object?> json) => BackupListResponse(
+    backups: readList(json['backups'], (e) => readObject(e, BackupItem.fromJson)) ?? const [],
+    directory: readString(json['directory']) ?? '',
+    includesDatabase: readBool(json['includes_database']) ?? false,
+    totalBytes: readInt(json['total_bytes']) ?? 0,
+  );
+
+  final List<BackupItem> backups;
+  final String directory;
+  final bool includesDatabase;
+  final int totalBytes;
+
+  Map<String, Object?> toJson() => {
+    'backups': backups.map((e) => e.toJson()).toList(),
+    'directory': directory,
+    'includes_database': includesDatabase,
+    'total_bytes': totalBytes,
+  };
+}
+
+/// Partial update of backup settings. Omitted fields are left alone.
+class BackupSettingsPatch {
+  const BackupSettingsPatch({
+    this.backupDir,
+    this.backupRetentionCount,
+    this.backupRetentionGb,
+    this.backupSchedule,
+    this.backupScheduleHour,
+    this.backupScheduleMinute,
+    this.backupScheduleWeekday,
+  });
+
+  factory BackupSettingsPatch.fromJson(Map<String, Object?> json) => BackupSettingsPatch(
+    backupDir: readString(json['backup_dir']),
+    backupRetentionCount: readInt(json['backup_retention_count']),
+    backupRetentionGb: readInt(json['backup_retention_gb']),
+    backupSchedule: readString(json['backup_schedule']),
+    backupScheduleHour: readInt(json['backup_schedule_hour']),
+    backupScheduleMinute: readInt(json['backup_schedule_minute']),
+    backupScheduleWeekday: readInt(json['backup_schedule_weekday']),
+  );
+
+  final String? backupDir;
+  final int? backupRetentionCount;
+  final int? backupRetentionGb;
+  final String? backupSchedule;
+  final int? backupScheduleHour;
+  final int? backupScheduleMinute;
+  final int? backupScheduleWeekday;
+
+  Map<String, Object?> toJson() => {
+    'backup_dir': backupDir,
+    'backup_retention_count': backupRetentionCount,
+    'backup_retention_gb': backupRetentionGb,
+    'backup_schedule': backupSchedule,
+    'backup_schedule_hour': backupScheduleHour,
+    'backup_schedule_minute': backupScheduleMinute,
+    'backup_schedule_weekday': backupScheduleWeekday,
+  };
+}
+
+/// Effective backup settings. `*_env_locked` marks fields pinned by env vars
+/// and therefore read-only in the admin UI.
+class BackupSettingsResponse {
+  const BackupSettingsResponse({
+    this.backupDir = '',
+    this.backupRetentionCount = 0,
+    this.backupRetentionGb = 0,
+    this.backupSchedule = '',
+    this.backupScheduleHour = 0,
+    this.backupScheduleMinute = 0,
+    this.backupScheduleWeekday = 0,
+    this.dirEnvLocked = false,
+    this.retentionCountEnvLocked = false,
+    this.retentionGbEnvLocked = false,
+    this.scheduleEnvLocked = false,
+  });
+
+  factory BackupSettingsResponse.fromJson(Map<String, Object?> json) => BackupSettingsResponse(
+    backupDir: readString(json['backup_dir']) ?? '',
+    backupRetentionCount: readInt(json['backup_retention_count']) ?? 0,
+    backupRetentionGb: readInt(json['backup_retention_gb']) ?? 0,
+    backupSchedule: readString(json['backup_schedule']) ?? '',
+    backupScheduleHour: readInt(json['backup_schedule_hour']) ?? 0,
+    backupScheduleMinute: readInt(json['backup_schedule_minute']) ?? 0,
+    backupScheduleWeekday: readInt(json['backup_schedule_weekday']) ?? 0,
+    dirEnvLocked: readBool(json['dir_env_locked']) ?? false,
+    retentionCountEnvLocked: readBool(json['retention_count_env_locked']) ?? false,
+    retentionGbEnvLocked: readBool(json['retention_gb_env_locked']) ?? false,
+    scheduleEnvLocked: readBool(json['schedule_env_locked']) ?? false,
+  );
+
+  final String backupDir;
+  final int backupRetentionCount;
+  final int backupRetentionGb;
+  final String backupSchedule;
+  final int backupScheduleHour;
+  final int backupScheduleMinute;
+  final int backupScheduleWeekday;
+  final bool dirEnvLocked;
+  final bool retentionCountEnvLocked;
+  final bool retentionGbEnvLocked;
+  final bool scheduleEnvLocked;
+
+  Map<String, Object?> toJson() => {
+    'backup_dir': backupDir,
+    'backup_retention_count': backupRetentionCount,
+    'backup_retention_gb': backupRetentionGb,
+    'backup_schedule': backupSchedule,
+    'backup_schedule_hour': backupScheduleHour,
+    'backup_schedule_minute': backupScheduleMinute,
+    'backup_schedule_weekday': backupScheduleWeekday,
+    'dir_env_locked': dirEnvLocked,
+    'retention_count_env_locked': retentionCountEnvLocked,
+    'retention_gb_env_locked': retentionGbEnvLocked,
+    'schedule_env_locked': scheduleEnvLocked,
+  };
+}
+
 class BannerFocusOut {
   const BannerFocusOut({this.bannerFocusY = 0});
 
@@ -4085,6 +4246,43 @@ class LinksResponse {
   Map<String, Object?> toJson() => {'links': links};
 }
 
+/// One ring-buffer entry, as built by `config._LogEntry.to_dict`.
+class LogEntry {
+  const LogEntry({
+    this.level = '',
+    this.logger = '',
+    this.message = '',
+    this.seq = 0,
+    this.timestamp = '',
+    this.user,
+  });
+
+  factory LogEntry.fromJson(Map<String, Object?> json) => LogEntry(
+    level: readString(json['level']) ?? '',
+    logger: readString(json['logger']) ?? '',
+    message: readString(json['message']) ?? '',
+    seq: readInt(json['seq']) ?? 0,
+    timestamp: readString(json['timestamp']) ?? '',
+    user: readString(json['user']),
+  );
+
+  final String level;
+  final String logger;
+  final String message;
+  final int seq;
+  final String timestamp;
+  final String? user;
+
+  Map<String, Object?> toJson() => {
+    'level': level,
+    'logger': logger,
+    'message': message,
+    'seq': seq,
+    'timestamp': timestamp,
+    'user': user,
+  };
+}
+
 class LoginRequest {
   const LoginRequest({this.password = '', this.username = ''});
 
@@ -4155,6 +4353,50 @@ class LoginUser {
     'role': role,
     'share_links_allowed': shareLinksAllowed,
     'username': username,
+  };
+}
+
+class LogsResponse {
+  const LogsResponse({
+    this.entries = const [],
+    this.level = '',
+    this.limit = 0,
+    this.maxSeq = 0,
+    this.offset = 0,
+    this.total = 0,
+    this.user,
+    this.users = const [],
+  });
+
+  factory LogsResponse.fromJson(Map<String, Object?> json) => LogsResponse(
+    entries: readList(json['entries'], (e) => readObject(e, LogEntry.fromJson)) ?? const [],
+    level: readString(json['level']) ?? '',
+    limit: readInt(json['limit']) ?? 0,
+    maxSeq: readInt(json['max_seq']) ?? 0,
+    offset: readInt(json['offset']) ?? 0,
+    total: readInt(json['total']) ?? 0,
+    user: readString(json['user']),
+    users: readList(json['users'], (e) => readString(e)) ?? const [],
+  );
+
+  final List<LogEntry> entries;
+  final String level;
+  final int limit;
+  final int maxSeq;
+  final int offset;
+  final int total;
+  final String? user;
+  final List<String> users;
+
+  Map<String, Object?> toJson() => {
+    'entries': entries.map((e) => e.toJson()).toList(),
+    'level': level,
+    'limit': limit,
+    'max_seq': maxSeq,
+    'offset': offset,
+    'total': total,
+    'user': user,
+    'users': users.map((e) => e).toList(),
   };
 }
 

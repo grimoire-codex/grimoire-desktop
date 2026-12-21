@@ -133,7 +133,11 @@ server that offers only SSO is signed in to with an API key.
      page's message, written as Markdown with a preview; and Library: rescans with their
      progress and what they found, watching the folder, a rescan schedule in local time,
      how folders are read, folder naming patterns previewed before titles are set or files
-     renamed, variant filename rules, and removing the records of missing files.
+     renamed, variant filename rules, and removing the records of missing files; Sidebar:
+     the sections hidden for everyone (here too) and the default stats; Backups: made,
+     downloaded and deleted, on a schedule in local time, with how many to keep and where;
+     and Logs: the server's log by level and user, searched, followed live and read
+     further back, reached from a user's activity too.
    - The GM screen, wargames (armies
      and leagues), library extras (compendium, metadata, bulk edits, favorites, tags,
      share links, duplicates, the file manager), and the editors (VTT map editor, token creator).

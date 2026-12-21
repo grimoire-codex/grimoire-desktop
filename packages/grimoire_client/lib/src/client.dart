@@ -403,6 +403,51 @@ class GrimoireClient {
         ),
       ).rules;
 
+  // ------------------------------------------------------------ backups and logs
+
+  /// Every backup, newest first, with where they are kept (admins only).
+  Future<BackupListResponse> backups() async =>
+      BackupListResponse.fromJson(await _json('GET', '/api/backups'));
+
+  /// Backs up now. Database writes wait while it runs.
+  Future<BackupItem> createBackup() async =>
+      BackupItem.fromJson(await _json('POST', '/api/backups'));
+
+  Future<BackupSettingsResponse> backupSettings() async =>
+      BackupSettingsResponse.fromJson(await _json('GET', '/api/backups/settings'));
+
+  /// Changes the backup settings [changes] names, by their JSON names.
+  Future<BackupSettingsResponse> saveBackupSettings(Map<String, Object?> changes) async =>
+      BackupSettingsResponse.fromJson(await _json('PUT', '/api/backups/settings', body: changes));
+
+  /// Backup [backupId]'s archive, read as it arrives.
+  Future<StreamedDownload> streamBackup(String backupId) =>
+      _stream('/api/backups/${_seg(backupId)}/download');
+
+  Future<void> deleteBackup(String backupId) => _send('DELETE', '/api/backups/${_seg(backupId)}');
+
+  /// The server's recent log lines at [level] and above, oldest first: the
+  /// newest [limit] after skipping [offset] from the end, or with [afterSeq]
+  /// only those since. [user] keeps the lines of that username's requests.
+  Future<LogsResponse> logs({
+    String level = 'info',
+    int limit = 1000,
+    int offset = 0,
+    int? afterSeq,
+    String? user,
+  }) async => LogsResponse.fromJson(
+    await _json(
+      'GET',
+      '/api/logs',
+      query: {
+        'level': level,
+        'limit': '$limit',
+        if (afterSeq == null) 'offset': '$offset' else 'after_seq': '$afterSeq',
+        if (user != null && user.isNotEmpty) 'user': user,
+      },
+    ),
+  );
+
   /// Revokes the session on the server (best effort) and forgets the credentials.
   Future<void> logout() async {
     final refresh = _credentials.refreshToken;

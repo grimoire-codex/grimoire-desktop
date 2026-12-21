@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../app/theme.dart';
 import '../campaigns/campaign_format.dart';
@@ -45,6 +46,15 @@ Future<bool> confirmDiscard(BuildContext context) async =>
       ),
     ) ==
     true;
+
+/// Opens Settings area [area], asking first while edits are unsaved.
+Future<void> openSettingsArea(BuildContext context, WidgetRef ref, String area) async {
+  if (ref.read(settingsDirtyProvider).isNotEmpty) {
+    if (!await confirmDiscard(context)) return;
+    ref.read(settingsDirtyProvider.notifier).clear();
+  }
+  if (context.mounted) context.go('/settings/$area');
+}
 
 /// Asks to go ahead with something that can't be taken back; true to go on.
 Future<bool> confirmAction(

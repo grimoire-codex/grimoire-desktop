@@ -65,6 +65,16 @@ class FakeSettings {
     'library_watch_poll_interval': 120,
     'disable_folder_category_inference': false,
     'book_folder_media_in_galleries': false,
+    'hide_library': false,
+    'hide_armory': false,
+    'hide_maps': false,
+    'hide_tokens': false,
+    'hide_audio': false,
+    'hide_models': false,
+    'hide_campaigns': false,
+    'hide_armies': false,
+    'hide_leagues': false,
+    'sidebar_stats': ['game_systems', 'books', 'maps'],
     'oidc_client_secret_set': false,
     'oidc_client_secret_length': 0,
   };
@@ -256,6 +266,14 @@ class FakeSettings {
               : values['library_watch_mode'] == 'poll'
               ? 'polling'
               : 'watching';
+        case final String hide when hide.startsWith('hide_'):
+          // The sidebar reads these from the UI settings.
+          values[key] = value;
+          ui[key] = value;
+        case 'sidebar_stats':
+          final layout = (value as List).cast<String>();
+          if (layout.length > 10) return refuse('At most 10 stats.')!;
+          values[key] = layout;
         case 'custom_login_message':
           // The server keeps only its allowed tags; a script goes whole.
           values[key] = '$value'.replaceAll(RegExp(r'<script>.*?</script>'), '');

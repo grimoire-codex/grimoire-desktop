@@ -30,6 +30,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import 'fake_account.dart';
+import 'fake_backups_logs.dart';
 import 'fake_library_tools.dart';
 import 'fake_people.dart';
 import 'fake_settings.dart';
@@ -116,6 +117,9 @@ class FakeGrimoire {
 
   /// Scans, cleanup, naming patterns and variant rules.
   final tools = FakeLibraryTools();
+
+  /// Backups and the server log.
+  final ops = FakeBackupsLogs();
 
   /// A tiny PNG, for files that must draw.
   static List<int> get png => _png;
@@ -1215,6 +1219,8 @@ class FakeGrimoire {
       ..ui = uiSettings
       ..values['password_auth_enabled'] = passwordAuth
       ..values['guest_access_enabled'] = guestAccess;
+    final opsReply = ops.handle(r);
+    if (opsReply != null) return opsReply;
     final libraryReply = tools.handle(r);
     if (libraryReply != null) return libraryReply;
     final settingsReply = settings.handle(r, byKey: r.headers['X-API-Key'] != null);

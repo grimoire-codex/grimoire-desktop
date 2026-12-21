@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grimoire_client/grimoire_client.dart';
 import 'package:grimoire_desktop/widgets/pick_image.dart';
+import 'package:grimoire_desktop/widgets/save_file.dart';
 import 'package:http/http.dart' as http;
 
 import 'fakes.dart';
@@ -25,6 +26,7 @@ Future<void> open(
   String area = '',
   Credentials? credentials,
   PickImage? pickImage,
+  SaveStream? saveStream,
 }) async {
   tester.view.physicalSize = const Size(1500, 1100);
   tester.view.devicePixelRatio = 1;
@@ -33,7 +35,12 @@ Future<void> open(
     remoteSource('a', 'grimoire.example', credentials: credentials),
   ], 'a');
   await tester.pumpWidget(
-    testApp(store: store, servers: {'grimoire.example': s}, pickImage: pickImage),
+    testApp(
+      store: store,
+      servers: {'grimoire.example': s},
+      pickImage: pickImage,
+      saveStream: saveStream,
+    ),
   );
   await tester.pumpAndSettle();
   await tester.tap(find.text('Settings'));

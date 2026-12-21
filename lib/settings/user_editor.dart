@@ -5,6 +5,7 @@ import 'package:grimoire_client/grimoire_client.dart';
 import '../app/theme.dart';
 import '../sources/client_providers.dart';
 import '../widgets/async_body.dart';
+import 'logs_section.dart';
 import 'people_dialogs.dart';
 import 'people_providers.dart';
 import 'people_sections.dart';
@@ -364,7 +365,24 @@ class _UserEditorState extends ConsumerState<UserEditor> {
     }
 
     return Column(
-      children: [line('Signed in', _user.lastLoginAt), line('Active', _user.lastActiveAt)],
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        line('Signed in', _user.lastLoginAt),
+        line('Active', _user.lastActiveAt),
+        TextButton.icon(
+          key: Key('user-logs-${_user.id}'),
+          style: TextButton.styleFrom(
+            padding: EdgeInsets.zero,
+            visualDensity: VisualDensity.compact,
+          ),
+          onPressed: () {
+            ref.read(logsUserProvider.notifier).set(_user.username);
+            openSettingsArea(context, ref, 'logs');
+          },
+          icon: const Icon(Icons.receipt_long_outlined, size: 16),
+          label: const Text('View in logs'),
+        ),
+      ],
     );
   }
 

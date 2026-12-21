@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:grimoire_client/grimoire_client.dart';
 
 import '../app/theme.dart';
@@ -8,14 +7,17 @@ import '../campaigns/campaign_providers.dart';
 import '../sources/current_user.dart';
 import 'access_sections.dart';
 import 'account_sections.dart';
+import 'backup_sections.dart';
 import 'connection_sections.dart';
 import 'guest_sections.dart';
 import 'library_sections.dart';
+import 'logs_section.dart';
 import 'naming_sections.dart';
 import 'oidc_section.dart';
 import 'people_sections.dart';
 import 'preference_sections.dart';
 import 'settings_common.dart';
+import 'sidebar_sections.dart';
 import 'sign_in_sections.dart';
 
 /// One searchable section of an area.
@@ -233,6 +235,54 @@ final settingsAreas = <SettingsArea>[
       CleanupSection(),
     ],
   ),
+  SettingsArea(
+    id: 'sidebar',
+    title: 'Sidebar',
+    description: 'What the sidebar shows everyone.',
+    icon: Icons.view_sidebar_outlined,
+    server: true,
+    entries: const [
+      (
+        id: 'sidebar-visibility',
+        title: 'Sidebar sections',
+        keywords:
+            'hide, maps, tokens, audio, models, campaigns, armies, leagues, armory, navigation',
+      ),
+      (
+        id: 'default-stats',
+        title: 'Default sidebar stats',
+        keywords: 'stats, counts, footer, default',
+      ),
+    ],
+    build: (me, ui) => const [SidebarVisibilitySection(), DefaultStatsSection()],
+  ),
+  SettingsArea(
+    id: 'backups',
+    title: 'Backups',
+    description: 'Backing up the database and Grimoire\'s own files, by hand or on a schedule.',
+    icon: Icons.backup_outlined,
+    server: true,
+    entries: const [
+      (id: 'backup-list', title: 'Backups', keywords: 'back up now, download, restore, zip'),
+      (
+        id: 'backup-schedule',
+        title: 'Automatic backups',
+        keywords: 'schedule, retention, keep, folder, location, nightly',
+      ),
+    ],
+    build: (me, ui) => const [BackupListSection(), BackupScheduleSection()],
+  ),
+  SettingsArea(
+    id: 'logs',
+    title: 'Logs',
+    description: 'What the server has been doing, to follow live or look back through.',
+    icon: Icons.receipt_long_outlined,
+    server: true,
+    entries: const [
+      (id: 'logs', title: 'Server log', keywords: 'log, errors, warnings, debug, activity'),
+    ],
+    build: (me, ui) => const [LogsSection()],
+  ),
 ];
 
 /// Settings: the user's own areas, and the server's for an admin. Mirrors
@@ -251,11 +301,7 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
 
   Future<void> _open(String area) async {
     if (area == widget.area) return;
-    if (ref.read(settingsDirtyProvider).isNotEmpty) {
-      if (!await confirmDiscard(context)) return;
-      ref.read(settingsDirtyProvider.notifier).clear();
-    }
-    if (mounted) context.go('/settings/$area');
+    await openSettingsArea(context, ref, area);
   }
 
   List<SettingsArea> _visible(AuthMeResponse me) => [

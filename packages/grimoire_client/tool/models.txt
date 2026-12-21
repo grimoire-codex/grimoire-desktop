@@ -198,3 +198,10 @@ ApplyTitlesResponse
 NamingRenameResponse
 VariantRulesResponse
 VariantRulesIn
+
+# Settings: backups and logs (admin)
+BackupListResponse
+BackupItem
+BackupSettingsResponse
+BackupSettingsPatch
+LogsResponse
