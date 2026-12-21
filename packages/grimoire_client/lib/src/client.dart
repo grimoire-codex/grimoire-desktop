@@ -905,6 +905,40 @@ class GrimoireClient {
     ),
   );
 
+  /// Adds a pin to map page [pageId]. A [WikiMapPinCreate.targetTitle] that
+  /// names no note makes an empty one, the way a `[[link]]` does.
+  Future<WikiMapPinOut> createWikiPin(
+    String campaignId,
+    String pageId,
+    WikiMapPinCreate pin,
+  ) async => WikiMapPinOut.fromJson(
+    await _json(
+      'POST',
+      '/api/campaigns/${_seg(campaignId)}/wiki/${_seg(pageId)}/pins',
+      body: _withoutNulls(pin.toJson()),
+    ),
+  );
+
+  /// Moves or edits a pin. Null fields stay as they are; `''` clears an icon,
+  /// and a `''` target page unlinks the pin.
+  Future<WikiMapPinOut> updateWikiPin(
+    String campaignId,
+    String pageId,
+    String pinId,
+    WikiMapPinUpdate changes,
+  ) async => WikiMapPinOut.fromJson(
+    await _json(
+      'PATCH',
+      '/api/campaigns/${_seg(campaignId)}/wiki/${_seg(pageId)}/pins/${_seg(pinId)}',
+      body: _withoutNulls(changes.toJson()),
+    ),
+  );
+
+  Future<void> deleteWikiPin(String campaignId, String pageId, String pinId) => _send(
+    'DELETE',
+    '/api/campaigns/${_seg(campaignId)}/wiki/${_seg(pageId)}/pins/${_seg(pinId)}',
+  );
+
   /// Moves a note to the trash; its subpages move up to its parent.
   Future<void> deleteWikiPage(String campaignId, String pageId) =>
       _send('DELETE', '/api/campaigns/${_seg(campaignId)}/wiki/${_seg(pageId)}');

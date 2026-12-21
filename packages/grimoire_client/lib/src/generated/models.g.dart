@@ -4808,6 +4808,50 @@ class WikiMapOut {
   };
 }
 
+class WikiMapPinCreate {
+  const WikiMapPinCreate({
+    this.icon,
+    this.iconColor,
+    this.label = '',
+    this.targetPageId,
+    this.targetTitle,
+    this.visibility = 'page',
+    this.x = 0,
+    this.y = 0,
+  });
+
+  factory WikiMapPinCreate.fromJson(Map<String, Object?> json) => WikiMapPinCreate(
+    icon: readString(json['icon']),
+    iconColor: readString(json['icon_color']),
+    label: readString(json['label']) ?? '',
+    targetPageId: readString(json['target_page_id']),
+    targetTitle: readString(json['target_title']),
+    visibility: readString(json['visibility']) ?? 'page',
+    x: readDouble(json['x']) ?? 0,
+    y: readDouble(json['y']) ?? 0,
+  );
+
+  final String? icon;
+  final String? iconColor;
+  final String label;
+  final String? targetPageId;
+  final String? targetTitle;
+  final String visibility;
+  final double x;
+  final double y;
+
+  Map<String, Object?> toJson() => {
+    'icon': icon,
+    'icon_color': iconColor,
+    'label': label,
+    'target_page_id': targetPageId,
+    'target_title': targetTitle,
+    'visibility': visibility,
+    'x': x,
+    'y': y,
+  };
+}
+
 /// One pin as this viewer may see it, from ``_wiki_maps.pin_out``.
 class WikiMapPinOut {
   const WikiMapPinOut({
@@ -4865,6 +4909,50 @@ class WikiMapPinOut {
     'sort_order': sortOrder,
     'target_icon': targetIcon,
     'target_icon_color': targetIconColor,
+    'target_page_id': targetPageId,
+    'target_title': targetTitle,
+    'visibility': visibility,
+    'x': x,
+    'y': y,
+  };
+}
+
+class WikiMapPinUpdate {
+  const WikiMapPinUpdate({
+    this.icon,
+    this.iconColor,
+    this.label,
+    this.targetPageId,
+    this.targetTitle,
+    this.visibility,
+    this.x,
+    this.y,
+  });
+
+  factory WikiMapPinUpdate.fromJson(Map<String, Object?> json) => WikiMapPinUpdate(
+    icon: readString(json['icon']),
+    iconColor: readString(json['icon_color']),
+    label: readString(json['label']),
+    targetPageId: readString(json['target_page_id']),
+    targetTitle: readString(json['target_title']),
+    visibility: readString(json['visibility']),
+    x: readDouble(json['x']),
+    y: readDouble(json['y']),
+  );
+
+  final String? icon;
+  final String? iconColor;
+  final String? label;
+  final String? targetPageId;
+  final String? targetTitle;
+  final String? visibility;
+  final double? x;
+  final double? y;
+
+  Map<String, Object?> toJson() => {
+    'icon': icon,
+    'icon_color': iconColor,
+    'label': label,
     'target_page_id': targetPageId,
     'target_title': targetTitle,
     'visibility': visibility,

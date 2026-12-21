@@ -20,6 +20,16 @@ class FakeWiki {
   /// Notes this user hid.
   final hidden = <String>{};
 
+  /// Library maps by id: their file names. One not listed is gone from the
+  /// library, and a map page showing it says so.
+  final maps = <String, String>{};
+
+  /// Campaign images a map page may show, by file id: their names.
+  final images = <String, String>{};
+
+  /// Library maps this user may not see, on a page that shows one.
+  final hiddenMaps = <String>{};
+
   var _seq = 0;
   var _clock = 0;
 
@@ -43,6 +53,8 @@ class FakeWiki {
     bool isMine = true,
     String pageType = 'note',
     String? icon,
+    String? mapId,
+    String? mapFileId,
   }) {
     final page = <String, Object?>{
       'id': id ?? 'p${++_seq}',
@@ -65,6 +77,9 @@ class FakeWiki {
       'can_classify': canClassify,
       'is_mine': isMine,
       'updated_at': _now(),
+      'map_id': mapId,
+      'map_file_id': mapFileId,
+      'pins': <Map<String, Object?>>[],
     };
     pages.putIfAbsent(campaignId, () => []).add(page);
     history[page['id']! as String] = [
@@ -114,8 +129,76 @@ class FakeWiki {
     'is_hidden': hidden.contains(p['id']),
   };
 
-  Map<String, Object?> _detail(String campaignId, Map<String, Object?> p) {
+  /// Adds a pin to map page [page], as stored: `target` is a note id.
+  Map<String, Object?> pin(
+    Map<String, Object?> page, {
+    required double x,
+    required double y,
+    String label = '',
+    String? target,
+    String visibility = 'page',
+    String? icon,
+  }) {
+    final made = <String, Object?>{
+      'id': 'pin${++_seq}',
+      'x': x,
+      'y': y,
+      'label': label,
+      'target_page_id': target,
+      'icon': icon,
+      'icon_color': null,
+      'visibility': visibility,
+      'sort_order': (page['pins']! as List).length,
+    };
+    (page['pins']! as List).add(made);
+    return made;
+  }
+
+  Map<String, Object?>? _map(Map<String, Object?> p) {
+    if (p['page_type'] != 'map') return null;
+    Map<String, Object?> out(String source, [String? id, String? name]) => {
+      'source': source,
+      'id': id,
+      'name': name,
+      'has_thumbnail': false,
+    };
+    final mapId = p['map_id'] as String?;
+    final fileId = p['map_file_id'] as String?;
+    if (mapId == null && fileId == null) return out('none');
+    if (mapId != null && maps.containsKey(mapId)) {
+      return hiddenMaps.contains(mapId) ? out('hidden') : out('library', mapId, maps[mapId]);
+    }
+    if (fileId != null && images.containsKey(fileId)) return out('file', fileId, images[fileId]);
+    return out('missing');
+  }
+
+  bool _pinShown(Map<String, Object?> pin, Map<String, Object?> campaign, String me) {
+    if (pin['visibility'] == 'gm' && campaign['owner_id'] != me) return false;
+    final target = pin['target_page_id'];
+    return target == null || page(target as String) != null;
+  }
+
+  Map<String, Object?> _pinOut(Map<String, Object?> pin, bool canEdit) {
+    final target = pin['target_page_id'] == null ? null : page(pin['target_page_id']! as String);
+    return {
+      ...pin,
+      'target_title': target?['title'],
+      'target_icon': target?['icon'],
+      'target_icon_color': target?['icon_color'],
+      'can_edit': canEdit,
+    };
+  }
+
+  Map<String, Object?> _detail(
+    String campaignId,
+    Map<String, Object?> p,
+    Map<String, Object?> campaign,
+    String me,
+  ) {
     final list = pages[campaignId]!;
+    bool pinsHere(Map<String, Object?> src) => (src['pins']! as List)
+        .cast<Map<String, Object?>>()
+        .any((x) => x['target_page_id'] == p['id'] && x['visibility'] != 'gm');
     final links = RegExp(r'\[\[([^\]|]+)(?:\|[^\]]*)?\]\]');
     return {
       ...p,
@@ -126,10 +209,15 @@ class FakeWiki {
               links
                   .allMatches('${src['body']}')
                   .any((m) => _slug(m[1]!.split(':#').first) == p['slug']))
-            {..._summary(src), 'via_pin': false},
+            {..._summary(src), 'via_pin': pinsHere(src)}
+          else if (src['id'] != p['id'] && pinsHere(src))
+            {..._summary(src), 'via_pin': true},
       ],
-      'map': null,
-      'pins': <Object?>[],
+      'map': _map(p),
+      'pins': [
+        for (final x in (p['pins']! as List).cast<Map<String, Object?>>())
+          if (_pinShown(x, campaign, me)) _pinOut(x, p['can_edit'] == true),
+      ],
     };
   }
 
@@ -193,6 +281,8 @@ class FakeWiki {
           createdBy: me,
           pageType: b['page_type'] as String? ?? 'note',
           icon: (b['icon'] as String?)?.isEmpty ?? true ? null : b['icon'] as String?,
+          mapId: b['map_id'] as String?,
+          mapFileId: b['map_file_id'] as String?,
         );
         p['icon_color'] = (b['icon_color'] as String?)?.isEmpty ?? true ? null : b['icon_color'];
         if (p['visibility'] == 'members') {
@@ -259,7 +349,7 @@ class FakeWiki {
     final pid = p['id']! as String;
     switch ((r.method, m.group(2) ?? '')) {
       case ('GET', ''):
-        return _json(_detail(cid, p));
+        return _json(_detail(cid, p, campaign, me));
       case ('PATCH', ''):
         if (p['can_edit'] != true) {
           return _json({'detail': 'Not authorised to edit this page'}, 403);
@@ -295,6 +385,16 @@ class FakeWiki {
         for (final k in ['icon', 'icon_color']) {
           if (b[k] != null) p[k] = (b[k]! as String).isEmpty ? null : b[k];
         }
+        if (p['page_type'] == 'map') {
+          // Choosing one source of picture clears the other.
+          if ((b['map_id'] as String? ?? '').isNotEmpty) {
+            p['map_id'] = b['map_id'];
+            p['map_file_id'] = null;
+          } else if ((b['map_file_id'] as String? ?? '').isNotEmpty) {
+            p['map_file_id'] = b['map_file_id'];
+            p['map_id'] = null;
+          }
+        }
         if (b['shared_user_ids'] != null || b['shared_write_user_ids'] != null) {
           final writes = [
             ...(b['shared_write_user_ids'] as List? ?? p['shared_write_user_ids']! as List),
@@ -322,6 +422,15 @@ class FakeWiki {
         list.remove(p);
         for (final kid in list) {
           if (kid['parent_id'] == pid) kid['parent_id'] = p['parent_id'];
+          // Pins to a public note are unlinked; to any other, they go too.
+          final pins = (kid['pins']! as List).cast<Map<String, Object?>>();
+          if (p['visibility'] == 'group') {
+            for (final x in pins) {
+              if (x['target_page_id'] == pid) x['target_page_id'] = null;
+            }
+          } else {
+            pins.removeWhere((x) => x['target_page_id'] == pid);
+          }
         }
         trash.putIfAbsent(cid, () => []).add({
           'id': pid,
@@ -364,6 +473,8 @@ class FakeWiki {
           ],
         });
     }
+    final pinPath = RegExp(r'^pins(?:/([^/]+))?$').firstMatch(m.group(2) ?? '');
+    if (pinPath != null) return _pins(r, p, campaign, me, pinPath.group(1), body());
     final rev = RegExp(r'^history/([^/]+)(/restore)?$').firstMatch(m.group(2) ?? '');
     if (rev != null) {
       final h = history[pid] ?? [];
@@ -387,5 +498,85 @@ class FakeWiki {
       return _json(_summary(p));
     }
     return _json({'detail': 'Not found'}, 404);
+  }
+
+  /// The pin routes, with the server's rules: only someone who may edit a map
+  /// page changes its pins, only the GM makes one GM-only, and a pin someone
+  /// can't see is "not found" to them.
+  http.Response _pins(
+    http.Request r,
+    Map<String, Object?> p,
+    Map<String, Object?> campaign,
+    String me,
+    String? pinId,
+    Map<String, Object?> b,
+  ) {
+    if (p['page_type'] != 'map') return _json({'detail': 'Only a map page has pins'}, 400);
+    if (p['can_edit'] != true) return _json({'detail': 'Not authorised to edit this page'}, 403);
+    final cid = campaign['id']! as String;
+    final list = (p['pins']! as List).cast<Map<String, Object?>>();
+    String? visibility(Object? v) {
+      if (v == null) return null;
+      if (v == 'gm' && campaign['owner_id'] != me) return 'forbidden';
+      return v as String;
+    }
+
+    // A title names a note this user can see, or makes an empty one.
+    String? resolve(Object? id, Object? title, String vis) {
+      if (id is String && id.isNotEmpty) return id;
+      final t = (title as String? ?? '').trim();
+      if (t.isEmpty) return null;
+      final existing = pages[cid]!
+          .where((o) => o['slug'] == _slug(t) && o['id'] != p['id'])
+          .firstOrNull;
+      if (existing != null) return existing['id']! as String;
+      return add(
+            cid,
+            t,
+            visibility: vis == 'gm' ? 'gm' : p['visibility']! as String,
+            createdBy: me,
+          )['id']
+          as String;
+    }
+
+    if (pinId == null && r.method == 'POST') {
+      final vis = visibility(b['visibility'] ?? 'page')!;
+      if (vis == 'forbidden') return _json({'detail': 'Only the GM can make a pin GM-only'}, 403);
+      final made = pin(
+        p,
+        x: (b['x']! as num).toDouble(),
+        y: (b['y']! as num).toDouble(),
+        label: (b['label'] as String? ?? '').trim(),
+        target: resolve(b['target_page_id'], b['target_title'], vis),
+        visibility: vis,
+        icon: (b['icon'] as String? ?? '').isEmpty ? null : b['icon'] as String?,
+      );
+      made['icon_color'] = (b['icon_color'] as String? ?? '').isEmpty ? null : b['icon_color'];
+      return _json(_pinOut(made, true));
+    }
+    final x = list.where((o) => o['id'] == pinId).firstOrNull;
+    if (x == null || !_pinShown(x, campaign, me)) return _json({'detail': 'Pin not found'}, 404);
+    if (r.method == 'DELETE') {
+      list.remove(x);
+      return http.Response('', 204);
+    }
+    for (final k in ['x', 'y']) {
+      if (b[k] != null) x[k] = (b[k]! as num).toDouble();
+    }
+    if (b['label'] != null) x['label'] = (b['label']! as String).trim();
+    for (final k in ['icon', 'icon_color']) {
+      if (b[k] != null) x[k] = (b[k]! as String).isEmpty ? null : b[k];
+    }
+    if (b['visibility'] != null && b['visibility'] != x['visibility']) {
+      final vis = visibility(b['visibility']);
+      if (vis == 'forbidden') return _json({'detail': 'Only the GM can make a pin GM-only'}, 403);
+      x['visibility'] = vis;
+    }
+    if ((b['target_title'] as String? ?? '').trim().isNotEmpty) {
+      x['target_page_id'] = resolve(null, b['target_title'], x['visibility']! as String);
+    } else if (b['target_page_id'] != null) {
+      x['target_page_id'] = (b['target_page_id']! as String).isEmpty ? null : b['target_page_id'];
+    }
+    return _json(_pinOut(x, true));
   }
 }

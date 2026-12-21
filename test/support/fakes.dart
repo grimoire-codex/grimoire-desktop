@@ -79,6 +79,12 @@ class FakeGrimoire {
   /// The campaigns' notes wikis.
   final wiki = FakeWiki();
 
+  /// Library maps whose picture and thumbnail are served, as a tiny PNG.
+  final mapImages = <String>{};
+
+  /// A tiny PNG, for files that must draw.
+  static List<int> get png => _png;
+
   /// Who `/api/auth/me` says is signed in.
   Map<String, Object?> me = {
     'id': 'u1',
@@ -648,7 +654,8 @@ class FakeGrimoire {
       case ('POST', 'files'):
         final name = RegExp(r'filename="([^"]+)"').firstMatch(r.body)?.group(1) ?? 'file';
         final fileId = 'f${files.length + 1}';
-        files[fileId] = (name, utf8.encode('contents of $name'));
+        // An uploaded picture draws; anything else is just bytes.
+        files[fileId] = (name, name.endsWith('.png') ? _png : utf8.encode('contents of $name'));
         campaignWrites.last = ('POST ${r.url.path}', {'filename': name});
         final made = link('${c['id']}', {
           'resource_type': 'file',
@@ -1123,6 +1130,10 @@ class FakeGrimoire {
         'items': items.skip(offset).take(500).toList(),
         'total': items.length,
       });
+    }
+    final mapImage = RegExp(r'^/api/maps/([^/]+)/(?:page/1|thumbnail)$').firstMatch(path);
+    if (mapImage != null && mapImages.contains(mapImage.group(1))) {
+      return http.Response.bytes(_png, 200, headers: {'content-type': 'image/png'});
     }
     final media = RegExp(r'^/api/(maps|tokens|audio)/([^/]+)/file$').firstMatch(path);
     if (media != null) {

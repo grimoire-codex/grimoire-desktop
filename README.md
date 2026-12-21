@@ -96,7 +96,8 @@ server that offers only SSO is signed in to with an API key.
      `[[links]]` to notes and their headings, embedded books, maps and pictures, and the
      GM's `||secrets||`; who sees each note, down to who may read or edit it; autosave for
      notes only their author sees, drafts kept on the computer for the rest; hiding, history
-     and the trash). Still to come in the wiki: map pages with pins, note templates, and
+     and the trash; map pages, whose map pans and zooms and carries pins that open other
+     notes, some of them the GM's alone). Still to come in the wiki: note templates, and
      import and export. Making tokens in a token editor comes with the editors below.
    - Maps/tokens/audio, admin and settings, the GM screen, wargames (armies
      and leagues), library extras (compendium, metadata, bulk edits, favorites, tags,

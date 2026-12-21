@@ -344,6 +344,113 @@ void main() {
     });
   });
 
+  group('map pages', () {
+    const stored = WikiPageFields(title: 'Coast');
+    const lib = MapChoice.library('m1', 'coast.png');
+    const file = MapChoice.file('f1', 'coast.png');
+
+    test('a new map page sends its picture, by source', () {
+      final made = createPayload(stored.copyWith(map: lib), pageType: 'map');
+      expect(made.pageType, 'map');
+      expect(made.mapId, 'm1');
+      expect(made.mapFileId, isNull);
+      final auto = createPayload(stored.copyWith(map: file), pageType: 'map', autosave: true);
+      expect(auto.mapFileId, 'f1');
+      expect(auto.mapId, isNull);
+    });
+
+    test('a picture is content, and travels only when it changed', () {
+      final picked = stored.copyWith(map: lib);
+      expect(contentChanged(picked, stored), isTrue);
+      expect(settingsChanged(picked, stored), isFalse);
+      // The name is only shown: the same map under another name is unchanged.
+      expect(
+        contentChanged(stored.copyWith(map: const MapChoice.library('m1', 'x')), picked),
+        isFalse,
+      );
+      expect(
+        contentChanged(stored.copyWith(map: const MapChoice.file('m1', 'coast.png')), picked),
+        isTrue,
+      );
+      expect(savePayload(picked, picked).mapId, isNull);
+      expect(autosavePayload(picked, picked).mapId, isNull);
+      expect(savePayload(stored.copyWith(map: file), picked).mapFileId, 'f1');
+      final auto = autosavePayload(stored.copyWith(map: lib), stored);
+      expect(auto.mapId, 'm1');
+      expect(auto.body, isNull);
+    });
+
+    test('a picked map survives a draft', () {
+      final back = WikiPageFields.fromJson(stored.copyWith(map: file).toJson());
+      expect(back.map, file);
+      expect(back.map!.name, 'coast.png');
+      expect(WikiPageFields.fromJson(stored.toJson()).map, isNull);
+      expect(MapChoice.fromJson({'source': 'elsewhere', 'id': 'x'}), isNull);
+      expect(lib.asMap.source, 'library');
+    });
+
+    test('image maps by name', () {
+      expect(isImageMapName('Coast.JPEG'), isTrue);
+      expect(isImageMapName('coast.webp'), isTrue);
+      expect(isImageMapName('coast.pdf'), isFalse);
+      expect(isImageMapName(null), isFalse);
+    });
+
+    test('a pin goes by its label, else its note', () {
+      expect(pinName(const WikiMapPinOut(label: 'Gate', targetTitle: 'Keep')), 'Gate');
+      expect(pinName(const WikiMapPinOut(targetTitle: 'Keep')), 'Keep');
+      expect(pinName(const WikiMapPinOut()), '');
+    });
+
+    test('arrow keys nudge a pin, and keep it on the map', () {
+      expect(nudgePin((x: 0.5, y: 0.5), 1, 0), (x: 0.51, y: 0.5));
+      expect(nudgePin((x: 0.5, y: 0.5), 0, -1, big: true), (x: 0.5, y: 0.45));
+      expect(nudgePin((x: 0.99, y: 0.02), 1, -1, big: true), (x: 1.0, y: 0.0));
+    });
+
+    test('a pin links a listed note by title, makes a new one, or none', () {
+      final pages = [page('k', title: 'Keep'), page('map', title: 'Coast')];
+      final linked = pinPayload(
+        label: ' Gate ',
+        target: 'keep',
+        icon: '',
+        iconColor: '',
+        pages: pages,
+        mapPageId: 'map',
+      );
+      expect(linked.label, 'Gate');
+      expect(linked.targetPageId, 'k');
+      expect(linked.targetTitle, isNull);
+      expect(linked.visibility, isNull);
+      // The map page itself is never a target: its title makes a new note.
+      final self = pinPayload(
+        label: '',
+        target: 'Coast',
+        icon: '',
+        iconColor: '',
+        pages: pages,
+        mapPageId: 'map',
+        gmOnly: true,
+      );
+      expect(self.targetPageId, isNull);
+      expect(self.targetTitle, 'Coast');
+      expect(self.visibility, 'gm');
+      final none = pinPayload(
+        label: '',
+        target: '  ',
+        icon: 'castle',
+        iconColor: '',
+        pages: pages,
+        mapPageId: 'map',
+        gmOnly: false,
+      );
+      expect(none.targetPageId, '');
+      expect(none.targetTitle, isNull);
+      expect(none.visibility, 'page');
+      expect(none.icon, 'castle');
+    });
+  });
+
   test('line differences', () {
     expect(diffLines('a\nb\nc', 'a\nB\nc'), [
       (kind: DiffKind.same, text: 'a'),

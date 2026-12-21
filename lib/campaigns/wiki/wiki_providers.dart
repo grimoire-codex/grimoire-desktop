@@ -43,15 +43,16 @@ final embeddedBookProvider = FutureProvider.autoDispose.family<BookDetail, Strin
   (ref, id) => campaignClient(ref).book(id),
 );
 
-/// After a change to campaign [campaignId]'s notes: its lists, the note
-/// [pageId] if given, and the link suggestions.
+/// After a change to campaign [campaignId]'s notes: its lists, the note open
+/// now (whose backlinks and pins may follow from any change), the history of
+/// note [pageId] if given, and the link suggestions.
 void wikiChanged(WidgetRef ref, String campaignId, {String? pageId}) {
   ref.invalidate(wikiPagesProvider);
+  ref.invalidate(wikiPageProvider);
   ref.invalidate(wikiTitlesProvider(campaignId));
   ref.invalidate(wikiTrashProvider(campaignId));
   ref.invalidate(noteDraftExistsProvider);
   if (pageId != null) {
-    ref.invalidate(wikiPageProvider((campaignId: campaignId, pageId: pageId)));
     ref.invalidate(wikiHistoryProvider((campaignId: campaignId, pageId: pageId)));
   }
 }

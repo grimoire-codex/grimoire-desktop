@@ -13,6 +13,8 @@ import '../../widgets/pick_image.dart';
 import '../campaign_providers.dart';
 import '../resource_actions.dart';
 import 'campaign_icons.dart';
+import 'map_picker.dart';
+import 'wiki_map.dart';
 import 'wiki_markdown.dart';
 import 'wiki_providers.dart';
 import 'wiki_visibility.dart';
@@ -259,6 +261,7 @@ class NoteEditorState extends ConsumerState<NoteEditor> {
           body: now.body,
           icon: now.icon,
           iconColor: now.iconColor,
+          map: now.map,
         );
         if (before.id == null) {
           saved = saved.copyWith(
@@ -679,6 +682,7 @@ class NoteEditorState extends ConsumerState<NoteEditor> {
                     _set(_fields.copyWith(sharedIds: read, writeIds: write)),
               ),
             ],
+            if (mapPage) ..._mapPart(),
             const SizedBox(height: 10),
             _toolbar(),
             const SizedBox(height: 8),
@@ -689,6 +693,49 @@ class NoteEditorState extends ConsumerState<NoteEditor> {
         ),
       ),
     );
+  }
+
+  /// A new map page picks its map here; an existing one replaces it from the
+  /// page, where its pins are. Either way the map shows above the text, so
+  /// its description is written looking at it.
+  List<Widget> _mapPart() {
+    final choice = _fields.map;
+    final shown = choice?.asMap ?? widget.page?.map;
+    return [
+      if (widget.page == null) ...[
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            const Icon(Icons.map_outlined, size: 16, color: GrimoireColors.textMuted),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                choice?.name ?? 'No map chosen yet',
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: choice == null ? GrimoireColors.textMuted : null),
+              ),
+            ),
+            const SizedBox(width: 10),
+            OutlinedButton(
+              key: const Key('editor-map'),
+              onPressed: () async {
+                final picked = await pickMap(
+                  context,
+                  widget.rights,
+                  pageVisibility: _fields.visibility,
+                );
+                if (picked != null) _set(_fields.copyWith(map: picked));
+              },
+              child: Text(choice == null ? 'Choose map' : 'Replace map'),
+            ),
+          ],
+        ),
+      ],
+      if (shown != null && shown.id != null) ...[
+        const SizedBox(height: 10),
+        MapPreview(campaignId: _campaignId, map: shown),
+      ],
+    ];
   }
 
   Widget _toolbar() {

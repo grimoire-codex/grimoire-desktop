@@ -3,6 +3,7 @@ import 'package:grimoire_client/grimoire_client.dart';
 
 import '../../app/theme.dart';
 import 'campaign_icons.dart';
+import 'wiki_map.dart';
 import 'wiki_markdown.dart';
 import 'wiki_visibility.dart';
 
@@ -16,6 +17,7 @@ abstract interface class NotePageActions {
   void changeNoteVisibility(String level);
   void changeNoteShares();
   void openLink(WikiPageListItem? page, String? heading);
+  void openNote(String id);
 }
 
 /// One note as it reads: its title and who wrote it, what may be done with
@@ -45,6 +47,7 @@ class NotePage extends StatelessWidget {
     final canEdit = page.canEdit && rights.canWriteNotes;
     final group = rights.isGroup;
     final body = page.body ?? '';
+    final isMap = page.pageType == 'map';
     return ListView(
       key: const Key('note-page'),
       padding: const EdgeInsets.fromLTRB(28, 20, 28, 40),
@@ -78,9 +81,14 @@ class NotePage extends StatelessWidget {
           ),
           const SizedBox(height: 16),
         ],
-        if (body.trim().isEmpty)
+        if (isMap) ...[
+          WikiMapView(rights: rights, page: page, pages: pages, onOpen: actions.openNote),
+          const SizedBox(height: 16),
+        ],
+        // A map page's text is its description, and may well be empty.
+        if (body.trim().isEmpty && !isMap)
           const Text('This page is empty.', style: TextStyle(color: GrimoireColors.textMuted))
-        else
+        else if (body.trim().isNotEmpty)
           SelectionArea(
             child: WikiMarkdown(
               key: markdownKey,

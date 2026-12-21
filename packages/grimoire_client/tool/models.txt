@@ -111,3 +111,5 @@ WikiSearchOut
 WikiHistoryOut
 WikiRevisionOut
 WikiTrashItemOut
+WikiMapPinCreate
+WikiMapPinUpdate

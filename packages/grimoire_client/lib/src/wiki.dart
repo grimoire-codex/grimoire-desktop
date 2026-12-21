@@ -429,6 +429,93 @@ String visibilityLabel(String? level, {required bool authorIsGm}) => switch (lev
   );
 }
 
+// ---------------------------------------------------------------- maps
+
+/// The image formats a map page can show. Mirrors `_IMAGE_MAP_EXTS` on the
+/// server: PDF and video maps can't be pinned yet.
+bool isImageMapName(String? name) =>
+    RegExp(r'\.(png|jpe?g|gif|webp|bmp)$', caseSensitive: false).hasMatch(name ?? '');
+
+/// The picture chosen for a new map page: a library map or one of the
+/// campaign's own images. [name] is only shown, never sent.
+class MapChoice {
+  const MapChoice.library(this.id, this.name) : source = 'library';
+  const MapChoice.file(this.id, this.name) : source = 'file';
+
+  static MapChoice? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final id = json['id'];
+    final name = json['name'] is String ? json['name'] as String : '';
+    if (id is! String || id.isEmpty) return null;
+    return switch (json['source']) {
+      'library' => MapChoice.library(id, name),
+      'file' => MapChoice.file(id, name),
+      _ => null,
+    };
+  }
+
+  /// `library` or `file`.
+  final String source;
+  final String id;
+  final String name;
+
+  String? get mapId => source == 'library' ? id : null;
+  String? get mapFileId => source == 'file' ? id : null;
+
+  /// As a page would serve it once saved.
+  WikiMapOut get asMap => WikiMapOut(source: source, id: id, name: name);
+
+  Map<String, Object?> toJson() => {'source': source, 'id': id, 'name': name};
+
+  @override
+  bool operator ==(Object other) => other is MapChoice && other.source == source && other.id == id;
+
+  @override
+  int get hashCode => Object.hash(source, id);
+}
+
+/// What a pin goes by: its own label, else the title of the note it opens.
+String pinName(WikiMapPinOut pin) => pin.label.isNotEmpty ? pin.label : (pin.targetTitle ?? '');
+
+/// A pin moved from the keyboard: 1% of the map per arrow press, 5% with
+/// Shift, kept on the map.
+({double x, double y}) nudgePin(({double x, double y}) at, int dx, int dy, {bool big = false}) {
+  final step = big ? 0.05 : 0.01;
+  return (x: (at.x + dx * step).clamp(0.0, 1.0), y: (at.y + dy * step).clamp(0.0, 1.0));
+}
+
+/// What the pin form sends for a pin linking to [target], typed as a title:
+/// the note of that title (ignoring case) when one is listed, otherwise a new
+/// one; nothing typed unlinks it. [gmOnly] is sent only by the GM.
+WikiMapPinUpdate pinPayload({
+  required String label,
+  required String target,
+  required String icon,
+  required String iconColor,
+  required List<WikiPageListItem> pages,
+  required String mapPageId,
+  bool? gmOnly,
+}) {
+  final typed = target.trim();
+  final match = pinTargetMatch(typed, pages, mapPageId);
+  return WikiMapPinUpdate(
+    label: label.trim(),
+    icon: icon,
+    iconColor: iconColor,
+    targetPageId: match?.id ?? (typed.isEmpty ? '' : null),
+    targetTitle: match == null && typed.isNotEmpty ? typed : null,
+    visibility: gmOnly == null ? null : (gmOnly ? 'gm' : 'page'),
+  );
+}
+
+/// The listed note a pin's typed target names, if any. A map page can't pin
+/// itself.
+WikiPageListItem? pinTargetMatch(String typed, List<WikiPageListItem> pages, String mapPageId) {
+  final want = typed.trim().toLowerCase();
+  if (want.isEmpty) return null;
+  return pages.where((p) => p.id != mapPageId && p.title.trim().toLowerCase() == want).firstOrNull;
+}
+
 // ---------------------------------------------------------------- editing
 
 /// Everything the note editor edits.
@@ -442,6 +529,7 @@ class WikiPageFields {
     this.parentId = '',
     this.sharedIds = const {},
     this.writeIds = const {},
+    this.map,
   });
 
   factory WikiPageFields.of(WikiPageDetailOut page) => WikiPageFields(
@@ -464,6 +552,7 @@ class WikiPageFields {
     parentId: json['parent_id'] as String? ?? '',
     sharedIds: {...(json['shared_ids'] as List? ?? const []).whereType<String>()},
     writeIds: {...(json['write_ids'] as List? ?? const []).whereType<String>()},
+    map: MapChoice.fromJson(json['map']),
   );
 
   final String title;
@@ -479,6 +568,10 @@ class WikiPageFields {
   final Set<String> sharedIds;
   final Set<String> writeIds;
 
+  /// A new map page's picture. An existing page changes its map from the page
+  /// itself, where its pins are, so this stays null for one.
+  final MapChoice? map;
+
   WikiPageFields copyWith({
     String? title,
     String? body,
@@ -488,6 +581,7 @@ class WikiPageFields {
     String? parentId,
     Set<String>? sharedIds,
     Set<String>? writeIds,
+    MapChoice? map,
   }) => WikiPageFields(
     title: title ?? this.title,
     body: body ?? this.body,
@@ -497,6 +591,7 @@ class WikiPageFields {
     parentId: parentId ?? this.parentId,
     sharedIds: sharedIds ?? this.sharedIds,
     writeIds: writeIds ?? this.writeIds,
+    map: map ?? this.map,
   );
 
   Map<String, Object?> toJson() => {
@@ -508,6 +603,7 @@ class WikiPageFields {
     'parent_id': parentId,
     'shared_ids': [...sharedIds],
     'write_ids': [...writeIds],
+    if (map != null) 'map': map!.toJson(),
   };
 
   ({Set<String> read, Set<String> write}) get _shares => visibility == 'members'
@@ -519,7 +615,11 @@ bool _sameIds(Set<String> a, Set<String> b) => a.length == b.length && a.contain
 
 /// Whether what the note says or looks like differs: what autosave writes.
 bool contentChanged(WikiPageFields a, WikiPageFields b) =>
-    a.title != b.title || a.body != b.body || a.icon != b.icon || a.iconColor != b.iconColor;
+    a.title != b.title ||
+    a.body != b.body ||
+    a.icon != b.icon ||
+    a.iconColor != b.iconColor ||
+    a.map != b.map;
 
 /// Whether who sees the note, or where it sits, differs: only Save writes that.
 bool settingsChanged(WikiPageFields a, WikiPageFields b) =>
@@ -539,6 +639,8 @@ WikiPageCreate createPayload(WikiPageFields f, {String pageType = 'note', bool a
     icon: f.icon,
     iconColor: f.iconColor,
     pageType: pageType,
+    mapId: f.map?.mapId,
+    mapFileId: f.map?.mapFileId,
     parentId: f.parentId,
     // A note saved while it's typed is for its author until Save shares it.
     visibility: autosave ? 'gm' : f.visibility,
@@ -558,6 +660,8 @@ WikiPageUpdate savePayload(WikiPageFields f, WikiPageFields stored) {
     body: f.body,
     icon: f.icon,
     iconColor: f.iconColor,
+    mapId: f.map != stored.map ? f.map?.mapId : null,
+    mapFileId: f.map != stored.map ? f.map?.mapFileId : null,
     parentId: f.parentId != stored.parentId ? f.parentId : null,
     visibility: f.visibility != stored.visibility ? f.visibility : null,
     sharedUserIds: _sameIds(next.read, prev.read) ? null : [...next.read],
@@ -572,6 +676,8 @@ WikiPageUpdate autosavePayload(WikiPageFields f, WikiPageFields stored) => WikiP
   title: f.title != stored.title ? _titleOrUntitled(f.title) : null,
   icon: f.icon != stored.icon ? f.icon : null,
   iconColor: f.iconColor != stored.iconColor ? f.iconColor : null,
+  mapId: f.map != stored.map ? f.map?.mapId : null,
+  mapFileId: f.map != stored.map ? f.map?.mapFileId : null,
   body: f.body != stored.body ? f.body : null,
   baseBody: f.body != stored.body ? stored.body : null,
 );

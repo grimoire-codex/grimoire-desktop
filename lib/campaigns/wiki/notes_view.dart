@@ -546,11 +546,25 @@ class _NotesViewState extends ConsumerState<NotesView> implements WikiTreeAction
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (rights.canWriteNotes) ...[
-            FilledButton.icon(
-              key: const Key('wiki-new'),
-              onPressed: () => newNote(),
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('New page'),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    key: const Key('wiki-new'),
+                    onPressed: () => newNote(),
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('New page'),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                // A page built around a map, with pins that open other pages.
+                IconButton.outlined(
+                  key: const Key('wiki-new-map'),
+                  tooltip: 'New map page',
+                  onPressed: () => newNote(pageType: 'map'),
+                  icon: const Icon(Icons.map_outlined, size: 18),
+                ),
+              ],
             ),
             const SizedBox(height: 10),
           ],
