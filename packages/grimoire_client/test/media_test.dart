@@ -260,6 +260,94 @@ void main() {
       expect(jsonDecode(sent[6].body), {'grid_width': 7, 'grid_height': 0, 'grid_px': 0});
     });
 
+    test('tokens: lists, groups, folders with frames, a token and its edits', () async {
+      final sent = <http.Request>[];
+      final client = GrimoireClient(
+        baseUrl: Uri.parse('https://g.example'),
+        credentials: const Credentials(accessToken: 'a'),
+        httpClient: MockClient((r) async {
+          sent.add(r);
+          final path = r.url.path;
+          if (path == '/api/tokens') {
+            return _json({
+              'total': 1,
+              'tokens': [
+                {
+                  'id': 't1',
+                  'filename': 'orc.png',
+                  'relative_path': 'tokens/Monsters/orc.png',
+                  'tags': [],
+                  'is_explicit': true,
+                  'is_missing': false,
+                  'is_archive': false,
+                  'is_video': true,
+                },
+              ],
+            });
+          }
+          if (path == '/api/tokens/groups') return _json({'total': 1, 'groups': []});
+          if (path == '/api/token-folders' && r.method == 'GET') {
+            return _json({
+              'folders': [
+                {
+                  'path': 'Monsters',
+                  'tags': ['Foes'],
+                },
+              ],
+              'frame_folders': ['Frames'],
+            });
+          }
+          if (r.method == 'PATCH') return _json({'status': 'ok', 'path': 'x', 'tags': []});
+          if (path.endsWith('/file')) return http.Response.bytes([7], 200);
+          return _json({
+            'id': 't1',
+            'filename': 'orc.png',
+            'relative_path': 'tokens/Monsters/orc.png',
+            'folder_path': 'Monsters',
+            'folder_tags': ['Foes'],
+            'tags': [],
+            'is_explicit': true,
+            'is_missing': false,
+            'is_archive': false,
+            'pixel_width': 280,
+            'pixel_height': 280,
+          });
+        }),
+      );
+      final page = await client.tokens(const MediaFilter(), folder: 'Monsters', limit: 60);
+      expect(page.tokens.single.isExplicit, isTrue);
+      expect(page.tokens.single.isVideo, isTrue);
+      await client.tokenGroups(const MediaFilter(query: 'orc'));
+      final folders = await client.tokenFolders();
+      expect(folders.frameFolders, ['Frames']);
+      expect(folders.folders.single.tags, ['Foes']);
+      await client.setTokenFolderTags('Monsters', ['Foes', 'Big']);
+      final t = await client.token('t1');
+      expect([t.folderPath, t.pixelWidth], ['Monsters', 280]);
+      await client.updateToken('t1', const TokenUpdate(isExplicit: false));
+      expect(await client.tokenImage('t1'), [7]);
+      expect(
+        [
+          for (final r in sent)
+            '${r.method} ${r.url.path}${r.url.hasQuery ? '?${Uri.decodeQueryComponent(r.url.query)}' : ''}',
+        ],
+        [
+          'GET /api/tokens?sort=name&order=asc&folder=Monsters&limit=60&offset=0',
+          'GET /api/tokens/groups?q=orc',
+          'GET /api/token-folders',
+          'PATCH /api/token-folders',
+          'GET /api/tokens/t1',
+          'PATCH /api/tokens/t1',
+          'GET /api/tokens/t1/file',
+        ],
+      );
+      expect(jsonDecode(sent[3].body), {
+        'path': 'Monsters',
+        'tags': ['Foes', 'Big'],
+      });
+      expect(jsonDecode(sent[5].body), {'is_explicit': false});
+    });
+
     test('a streamed download names its file, survives a refresh, and reports a refusal', () async {
       final seen = <String>[];
       final client = GrimoireClient(

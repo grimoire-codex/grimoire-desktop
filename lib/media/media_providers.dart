@@ -78,11 +78,10 @@ final galleryTotalProvider = FutureProvider.autoDispose.family<int, GalleryKind>
       (await kind.page(ref.watch(activeClientProvider)!, const MediaFilter(), null, 1, 0)).total,
 );
 
-/// The collection's folder tags, by folder path.
-final galleryFolderTagsProvider = FutureProvider.autoDispose
-    .family<Map<String, List<String>>, GalleryKind>(
-      (ref, kind) => kind.folderTags(ref.watch(activeClientProvider)!),
-    );
+/// The collection's folder tags by path, and its frame folders.
+final galleryFolderTagsProvider = FutureProvider.autoDispose.family<FolderInfo, GalleryKind>(
+  (ref, kind) => kind.folderTags(ref.watch(activeClientProvider)!),
+);
 
 /// The tags in use in a collection (`map`, `token`, `audio`), for filtering.
 final tagsInUseProvider = FutureProvider.autoDispose.family<List<TagListItem>, String>(

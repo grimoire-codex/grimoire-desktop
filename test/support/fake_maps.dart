@@ -2,11 +2,22 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-/// The library's maps on the fake server: the gallery's list, folder groups
-/// and folder tags, a map's details and edits, and its files, following the
-/// real server's rules where the app depends on them.
+/// A library collection on the fake server, maps by default: the gallery's
+/// list, folder groups and folder tags, an item's details and edits, and its
+/// files, following the real server's rules where the app depends on them.
+/// Tokens add explicit tokens, hidden from who doesn't see them, and frames.
 class FakeMaps {
-  FakeMaps(this.png);
+  FakeMaps(this.png, {this.collection = 'maps', this.type = 'map'});
+
+  /// `maps` or `tokens`, and one of them: `map`, `token`.
+  final String collection;
+  final String type;
+
+  /// Whether the signed-in user is kept from explicit tokens.
+  bool hideExplicit = false;
+
+  /// Folders holding token-editor frames.
+  final frameFolders = <String>{};
 
   /// The picture every map draws as; a screenshot can swap in a real one.
   List<int> png;
@@ -44,13 +55,15 @@ class FakeMaps {
     Map<String, Object?>? grid,
     String? sourceSystemId,
     List<Map<String, Object?>> variants = const [],
+    bool explicit = false,
+    bool video = false,
   }) {
     final cut = path.lastIndexOf('/');
     final filename = path.substring(cut + 1);
     final m = <String, Object?>{
-      'id': id ?? 'map${++_seq}',
+      'id': id ?? '$type${++_seq}',
       'filename': filename,
-      'relative_path': 'maps/$path',
+      'relative_path': '$collection/$path',
       'folder_path': cut == -1 ? '' : path.substring(0, cut),
       'folder_tags': <String>[],
       'source_system_id': sourceSystemId,
@@ -73,6 +86,8 @@ class FakeMaps {
       'added_at': addedAt,
       'variants': variants,
       'variant_count': variants.isEmpty ? 0 : variants.length - 1,
+      'is_explicit': explicit,
+      'is_video': video,
     };
     maps[m['id']! as String] = m;
     return m;
@@ -101,7 +116,8 @@ class FakeMaps {
     final since = q['added_since'] == null ? null : DateTime.parse(q['added_since']!);
     return [
       for (final m in maps.values)
-        if ((text.isEmpty || '${m['relative_path']}'.toLowerCase().contains(text)) &&
+        if (!(hideExplicit && m['is_explicit'] == true) &&
+            (text.isEmpty || '${m['relative_path']}'.toLowerCase().contains(text)) &&
             tags.every(
               (t) => [
                 ...(m['tags']! as List).cast<String>(),
@@ -126,6 +142,8 @@ class FakeMaps {
       'is_archive',
       'variant_count',
       'added_at',
+      'is_explicit',
+      'is_video',
     ])
       k: m[k],
   };
@@ -136,11 +154,12 @@ class FakeMaps {
     final path = r.url.path;
     final q = r.url.queryParameters;
     final curate = role == 'gm' || role == 'admin';
-    if (path == '/api/maps' || path == '/api/maps/groups') {
+    final api = '/api/$collection';
+    if (path == api || path == '$api/groups') {
       if (role == 'guest') return _json({'detail': 'Not available to guests'}, 403);
       requests.add('${path.substring(5)}?${r.url.query}');
       final found = _matching(q);
-      if (path == '/api/maps/groups') {
+      if (path == '$api/groups') {
         final counts = <String, int>{};
         for (final m in found) {
           counts[_folder(m)] = (counts[_folder(m)] ?? 0) + 1;
@@ -169,10 +188,10 @@ class FakeMaps {
       final limit = int.parse(q['limit'] ?? '100000');
       return _json({
         'total': inFolder.length,
-        'maps': [for (final m in inFolder.skip(offset).take(limit)) _row(m)],
+        collection: [for (final m in inFolder.skip(offset).take(limit)) _row(m)],
       });
     }
-    if (path == '/api/map-folders') {
+    if (path == '/api/$type-folders') {
       if (r.method == 'PATCH') {
         if (!curate) return _json({'detail': 'GM or admin role required'}, 403);
         final b = jsonDecode(r.body) as Map<String, Object?>;
@@ -183,9 +202,10 @@ class FakeMaps {
         'folders': [
           for (final e in folderTags.entries) {'path': e.key, 'tags': e.value},
         ],
+        'frame_folders': [...frameFolders],
       });
     }
-    if (path == '/api/tags' && q['in_use_by'] == 'map') {
+    if (path == '/api/tags' && q['in_use_by'] == type) {
       final counts = <String, int>{};
       for (final m in maps.values) {
         for (final t in {...(m['tags']! as List).cast<String>(), ..._inherited(_folder(m))}) {
@@ -199,7 +219,7 @@ class FakeMaps {
         ],
       });
     }
-    if (path == '/api/downloads/archive') {
+    if (path == '/api/downloads/archive' && q['type'] == '${type}_folder') {
       archives.add((q['type']!, q['folder']!, q['fmt']!));
       return http.Response.bytes(
         utf8.encode('archive ${q['folder']}'),
@@ -207,17 +227,21 @@ class FakeMaps {
         headers: {'content-disposition': 'attachment; filename="${q['folder']}.zip"'},
       );
     }
-    final one = RegExp(r'^/api/maps/([^/]+)(/.*)?$').firstMatch(path);
+    final one = RegExp('^$api/([^/]+)(/.*)?\$').firstMatch(path);
     final m = one == null ? null : maps[one.group(1)];
     if (m == null) return null;
     final id = m['id']! as String;
     switch ((r.method, one!.group(2) ?? '')) {
       case ('GET', ''):
+        if (hideExplicit && m['is_explicit'] == true) {
+          return _json({'detail': 'Explicit content is hidden'}, 403);
+        }
         return _json({...m, 'folder_tags': folderTags[_folder(m)] ?? const <String>[]});
       case ('PATCH', ''):
         if (!curate) return _json({'detail': 'GM or admin role required'}, 403);
         final b = jsonDecode(r.body) as Map<String, Object?>;
         if (b['tags'] != null) m['tags'] = (b['tags']! as List).cast<String>();
+        if (b['is_explicit'] != null) m['is_explicit'] = b['is_explicit'];
         Map<String, Object?>? warning;
         if (b.containsKey('grid_width')) {
           num? clear(Object? v) => v == 0 ? null : v as num?;
@@ -261,7 +285,9 @@ class FakeMaps {
       case ('GET', '/export.uvtt'):
         return http.Response.bytes(utf8.encode('uvtt $id'), 200);
     }
-    if (r.method == 'GET' && (one.group(2) ?? '').startsWith('/page/')) {
+    if (r.method == 'GET' &&
+        ((one.group(2) ?? '').startsWith('/page/') ||
+            (type == 'token' && one.group(2) == '/file'))) {
       if (broken.contains(id)) return _json({'detail': 'Could not render'}, 500);
       return http.Response.bytes(png, 200, headers: {'content-type': 'image/png'});
     }

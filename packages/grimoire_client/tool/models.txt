@@ -128,3 +128,9 @@ MapFoldersResponse
 FolderTagsUpdate
 FolderGroupsResponse
 VttDataResponse
+
+# Tokens
+TokenListResponse
+TokenDetailResponse
+TokenUpdate
+TokenFoldersResponse

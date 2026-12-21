@@ -21,7 +21,9 @@ Future<void> addToCampaign(
     builder: (_) => _AddToCampaignDialog(type: type, id: id, name: name, userId: userId),
   );
   if (added != null && context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Added to $added.')));
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(content: Text('Added to $added.')));
   }
 }
 

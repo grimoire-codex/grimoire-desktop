@@ -318,6 +318,48 @@ class GrimoireClient {
     String format = 'zip',
   }) => _stream('/api/downloads/archive', query: {'type': type, 'folder': folder, 'fmt': format});
 
+  // -------------------------------------------------------------- tokens
+
+  /// A page of the library's tokens matching [filter], as [maps] does for
+  /// maps. Explicit tokens are left out for a user who doesn't see them.
+  Future<TokenListResponse> tokens(
+    MediaFilter filter, {
+    String? folder,
+    int limit = 100,
+    int offset = 0,
+  }) async => TokenListResponse.fromJson(
+    await _json(
+      'GET',
+      '/api/tokens',
+      query: {...filter.toQuery(), 'folder': folder, 'limit': '$limit', 'offset': '$offset'},
+    ),
+  );
+
+  Future<FolderGroupsResponse> tokenGroups(MediaFilter filter) async =>
+      FolderGroupsResponse.fromJson(
+        await _json('GET', '/api/tokens/groups', query: filter.toQuery(sorted: false)),
+      );
+
+  /// The token folders that carry tags, and those holding token-editor frames.
+  Future<TokenFoldersResponse> tokenFolders() async =>
+      TokenFoldersResponse.fromJson(await _json('GET', '/api/token-folders'));
+
+  Future<void> setTokenFolderTags(String path, List<String> tags) => _send(
+    'PATCH',
+    '/api/token-folders',
+    body: FolderTagsUpdate(path: path, tags: tags).toJson(),
+  );
+
+  Future<TokenDetailResponse> token(String tokenId) async =>
+      TokenDetailResponse.fromJson(await _json('GET', '/api/tokens/${_seg(tokenId)}'));
+
+  /// Saves the fields [changes] sets: tags, or whether it is explicit.
+  Future<void> updateToken(String tokenId, TokenUpdate changes) =>
+      _send('PATCH', '/api/tokens/${_seg(tokenId)}', body: _withoutNulls(changes.toJson()));
+
+  /// A token's picture as stored, at full size.
+  Future<Uint8List> tokenImage(String tokenId) => _bytes('/api/tokens/${_seg(tokenId)}/file');
+
   static String _collection(String type) => switch (type) {
     'map' => 'maps',
     'token' => 'tokens',

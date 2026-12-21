@@ -14,6 +14,8 @@ import '../library/library_view.dart';
 import '../library/system_view.dart';
 import '../media/map_view.dart';
 import '../media/maps.dart';
+import '../media/token_view.dart';
+import '../media/tokens.dart';
 import '../reader/reader_view.dart';
 import '../search/search_view.dart';
 import '../shell/app_shell.dart';
@@ -76,6 +78,17 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
           ),
           GoRoute(
+            path: '/tokens',
+            builder: (_, state) => TokensView(folder: state.uri.queryParameters['folder'] ?? ''),
+          ),
+          GoRoute(
+            path: '/tokens/:tokenId',
+            builder: (_, state) => TokenView(
+              key: ValueKey(state.pathParameters['tokenId']),
+              tokenId: state.pathParameters['tokenId']!,
+            ),
+          ),
+          GoRoute(
             path: '/search',
             builder: (_, state) => SearchView(initialQuery: state.uri.queryParameters['q'] ?? ''),
           ),
@@ -123,5 +136,6 @@ bool guestBarred(String path) =>
     path == '/library' ||
     path == '/armory' ||
     path == '/maps' ||
+    path == '/tokens' ||
     path == '/search' ||
     path.startsWith('/system/');

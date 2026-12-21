@@ -85,6 +85,25 @@ class Collect(unittest.TestCase):
         }
         self.assertEqual(gen.collect(schemas, ["A"]), ["A", "B", "C"])
 
+    def test_same_shape_schemas_share_a_class(self):
+        shape = {"type": "object", "properties": {"path": {"type": "string"}}}
+        schemas = {
+            "a__FolderTagsOut": {**shape, "description": "maps"},
+            "b__FolderTagsOut": {**shape, "description": "tokens"},
+        }
+        self.assertEqual(
+            gen.dedupe_same_shape(schemas, ["a__FolderTagsOut", "b__FolderTagsOut"]),
+            ["a__FolderTagsOut"],
+        )
+
+    def test_different_schemas_with_one_class_name_are_an_error(self):
+        schemas = {
+            "a__StatusResponse": {"type": "object", "properties": {"status": {"type": "string"}}},
+            "b__StatusResponse": {"type": "object", "properties": {"ok": {"type": "boolean"}}},
+        }
+        with self.assertRaises(SystemExit):
+            gen.dedupe_same_shape(schemas, ["a__StatusResponse", "b__StatusResponse"])
+
     def test_unknown_root_is_an_error(self):
         with self.assertRaises(SystemExit):
             gen.collect({}, ["Missing"])

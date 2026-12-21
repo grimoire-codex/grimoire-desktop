@@ -107,8 +107,10 @@ server that offers only SSO is signed in to with an API key.
      or a list; folder tags; a folder downloaded as one zip) and a map's page (pan and zoom,
      a PDF map a page at a time, a Universal VTT's picture and contents, archives and
      animated maps, previous and next in its folder, versions, downloads including as a
-     Universal VTT, the grid corrected, map and folder tags, and adding it to a campaign).
-     Tokens and audio come next.
+     Universal VTT, the grid corrected, map and folder tags, and adding it to a campaign),
+     and the same for tokens (square cards, explicit tokens marked and hidden from whoever
+     doesn't see them, frame folders labelled, a token at its own size, animated tokens in
+     the video app). Audio comes next.
    - Admin and settings, the GM screen, wargames (armies
      and leagues), library extras (compendium, metadata, bulk edits, favorites, tags,
      share links, duplicates), and the editors (VTT map editor, token creator).

@@ -88,6 +88,9 @@ class FakeGrimoire {
   /// The library's maps, for the Maps gallery and a map's page.
   late final mapLibrary = FakeMaps(_png);
 
+  /// The library's tokens, for the Tokens gallery and a token's page.
+  late final tokenLibrary = FakeMaps(_png, collection: 'tokens', type: 'token');
+
   /// A tiny PNG, for files that must draw.
   static List<int> get png => _png;
 
@@ -1124,6 +1127,8 @@ class FakeGrimoire {
     }
     final mapsReply = mapLibrary.handle(r, '${me['role'] ?? 'admin'}');
     if (mapsReply != null) return mapsReply;
+    final tokensReply = tokenLibrary.handle(r, '${me['role'] ?? 'admin'}');
+    if (tokensReply != null) return tokensReply;
     if (path == '/api/tags') return json({'tags': tags});
     final tagItems = RegExp(r'^/api/tags/([^/]+)/items$').firstMatch(path);
     if (tagItems != null) {

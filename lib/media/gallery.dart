@@ -352,7 +352,9 @@ class _MediaGalleryState extends ConsumerState<MediaGallery> {
     final level = galleryLevel(groups.groups, folder);
     if (level.own == 0 && level.folders.isEmpty) return _empty(view.filter);
     final me = ref.watch(currentUserProvider).value;
-    final tags = ref.watch(galleryFolderTagsProvider(_kind)).value ?? const {};
+    final info = ref.watch(galleryFolderTagsProvider(_kind)).value;
+    final tags = info?.tags ?? const <String, List<String>>{};
+    final frames = info?.frames ?? const <String>{};
     final slivers = <Widget>[];
     if (level.own > 0) {
       if (folder.isEmpty) {
@@ -392,6 +394,7 @@ class _MediaGalleryState extends ConsumerState<MediaGallery> {
             key: Key('folder-${f.path}'),
             title: f.name,
             count: _kind.count(f.count),
+            label: frames.contains(f.path) ? 'Frames' : null,
             open: open,
             onToggle: () => _views.toggle(f.path),
             actions: [
@@ -550,12 +553,14 @@ class _MediaGalleryState extends ConsumerState<MediaGallery> {
       );
     }
     final compact = layout == GalleryLayout.compact;
-    final thumb = compact ? 96.0 : 140.0;
+    // A square item's picture is as tall as its card is wide.
+    final width = _kind.square ? (compact ? 110.0 : 150.0) : (compact ? 150.0 : 220.0);
+    final thumb = _kind.square ? width : (compact ? 96.0 : 140.0);
     return SliverPadding(
       padding: padding,
       sliver: SliverGrid.builder(
         gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-          maxCrossAxisExtent: compact ? 150 : 220,
+          maxCrossAxisExtent: width,
           mainAxisExtent: thumb + (compact ? 50 : 62),
           mainAxisSpacing: 14,
           crossAxisSpacing: 14,
@@ -580,6 +585,7 @@ class _SectionHeader extends StatelessWidget {
     super.key,
     required this.title,
     required this.count,
+    this.label,
     this.open,
     this.onToggle,
     this.actions = const [],
@@ -589,6 +595,9 @@ class _SectionHeader extends StatelessWidget {
 
   final String title;
   final String count;
+
+  /// A label after the count: `Frames` for a folder of token-editor frames.
+  final String? label;
 
   /// Null for a section that doesn't fold.
   final bool? open;
@@ -620,6 +629,7 @@ class _SectionHeader extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Text(count, style: const TextStyle(fontSize: 12, color: GrimoireColors.textMuted)),
+              if (label != null) ...[const SizedBox(width: 8), TagLabel(label!)],
             ],
           ),
         ),
@@ -660,7 +670,11 @@ class _Thumb extends StatelessWidget {
       color: GrimoireColors.input,
       child: Center(
         child: Icon(
-          item.isArchive ? Icons.folder_zip_outlined : kind.icon,
+          item.isArchive
+              ? Icons.folder_zip_outlined
+              : item.isVideo
+              ? Icons.movie_outlined
+              : kind.icon,
           color: GrimoireColors.textMuted,
         ),
       ),
@@ -669,7 +683,7 @@ class _Thumb extends StatelessWidget {
     if (image == null) return placeholder;
     return Image(
       image: image,
-      fit: BoxFit.cover,
+      fit: kind.square ? BoxFit.contain : BoxFit.cover,
       gaplessPlayback: true,
       errorBuilder: (_, _, _) => placeholder,
     );
@@ -692,6 +706,7 @@ class _Badge extends StatelessWidget {
 
 const _archiveColor = Color(0xE65A6EA0);
 const _missingColor = Color(0xE6C8860A);
+const _explicitColor = Color(0xD9B43C3C);
 
 class _ItemCard extends StatelessWidget {
   const _ItemCard({
@@ -728,6 +743,8 @@ class _ItemCard extends StatelessWidget {
                   const Positioned(top: 6, left: 6, child: _Badge('Archive', _archiveColor)),
                 if (item.isMissing)
                   const Positioned(bottom: 6, left: 6, child: _Badge('Missing', _missingColor)),
+                if (item.isExplicit)
+                  const Positioned(bottom: 6, right: 6, child: _Badge('18+', _explicitColor)),
               ],
             ),
           ),
@@ -783,6 +800,7 @@ class _ItemRow extends StatelessWidget {
           Expanded(child: Text(item.name, overflow: TextOverflow.ellipsis)),
           if (item.isArchive) ...[const SizedBox(width: 6), const _Badge('Archive', _archiveColor)],
           if (item.isMissing) ...[const SizedBox(width: 6), const _Badge('Missing', _missingColor)],
+          if (item.isExplicit) ...[const SizedBox(width: 6), const _Badge('18+', _explicitColor)],
           if (item.versions > 0) ...[
             const SizedBox(width: 10),
             Text(

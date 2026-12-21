@@ -356,7 +356,7 @@ void main() {
       expect(m['tags'], ['Night']);
       expect(find.text('Night'), findsOneWidget);
 
-      await tapKey(tester, 'map-shelf');
+      await tapKey(tester, 'item-shelf');
       expect(find.byKey(const Key('map-title')), findsNothing);
     });
 

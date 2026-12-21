@@ -34,9 +34,10 @@ final mapsGallery = GalleryKind(
     return (total: page.total, items: [for (final m in page.maps) _mapItem(client, m)]);
   },
   groups: (client, filter) => client.mapGroups(filter),
-  folderTags: (client) async => {
-    for (final f in (await client.mapFolders()).folders) f.path: f.tags,
-  },
+  folderTags: (client) async => (
+    tags: {for (final f in (await client.mapFolders()).folders) f.path: f.tags},
+    frames: const <String>{},
+  ),
   setFolderTags: (client, path, tags) => client.setMapFolderTags(path, tags),
 );
 

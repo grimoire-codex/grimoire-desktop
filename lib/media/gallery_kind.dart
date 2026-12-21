@@ -12,6 +12,8 @@ class GalleryItem {
     this.thumbnail,
     this.isArchive = false,
     this.isMissing = false,
+    this.isExplicit = false,
+    this.isVideo = false,
     this.versions = 0,
     this.tags = const [],
   });
@@ -25,10 +27,20 @@ class GalleryItem {
   final bool isArchive;
   final bool isMissing;
 
+  /// Marked as explicit (a token for adults).
+  final bool isExplicit;
+
+  /// Animated: shown with a film placeholder when it has no thumbnail.
+  final bool isVideo;
+
   /// How many other versions this item stands for.
   final int versions;
   final List<String> tags;
 }
+
+/// A collection's folders as the gallery labels them: their tags by path, and
+/// those holding token-editor frames.
+typedef FolderInfo = ({Map<String, List<String>> tags, Set<String> frames});
 
 /// One page of a gallery's items, and how many there are in all.
 typedef ItemPage = ({int total, List<GalleryItem> items});
@@ -50,6 +62,7 @@ class GalleryKind {
     required this.folderTags,
     required this.setFolderTags,
     this.emptyHint = '',
+    this.square = false,
   });
 
   /// `map`, `token` or `audio`.
@@ -75,6 +88,10 @@ class GalleryKind {
   /// Shown when the collection is empty.
   final String emptyHint;
 
+  /// Whether items are square pictures shown whole (tokens), rather than
+  /// wide ones cropped to fill their card (maps).
+  final bool square;
+
   final Future<ItemPage> Function(
     GrimoireClient client,
     MediaFilter filter,
@@ -84,7 +101,7 @@ class GalleryKind {
   )
   page;
   final Future<FolderGroupsResponse> Function(GrimoireClient client, MediaFilter filter) groups;
-  final Future<Map<String, List<String>>> Function(GrimoireClient client) folderTags;
+  final Future<FolderInfo> Function(GrimoireClient client) folderTags;
   final Future<void> Function(GrimoireClient client, String path, List<String> tags) setFolderTags;
 
   /// `3 maps`, `1 map`.

@@ -4901,6 +4901,259 @@ class TocResponse {
   Map<String, Object?> toJson() => {'toc': toc.map((e) => e.toJson()).toList()};
 }
 
+/// `GET /tokens/{id}` — token metadata, folder context, and image size.
+///
+/// `pixel_width`/`pixel_height` are None for archives and for any image PIL
+/// cannot open.
+class TokenDetailResponse {
+  const TokenDetailResponse({
+    this.addedAt,
+    this.description,
+    this.fileSize,
+    this.filename = '',
+    this.folderPath = '',
+    this.folderTags = const [],
+    this.hasThumbnail,
+    this.id = '',
+    this.isArchive = false,
+    this.isExplicit = false,
+    this.isMissing = false,
+    this.isVideo = false,
+    this.pixelHeight,
+    this.pixelWidth,
+    this.relativePath = '',
+    this.sourceSystemId,
+    this.tags = const [],
+    this.variantCount = 0,
+    this.variantKind = '',
+    this.variantKinds,
+    this.variantLabel = '',
+    this.variantMainFilename = '',
+    this.variantMainId,
+    this.variantMainKind = '',
+    this.variantMainLabel = '',
+    this.variantParentId,
+    this.variants = const [],
+  });
+
+  factory TokenDetailResponse.fromJson(Map<String, Object?> json) => TokenDetailResponse(
+    addedAt: readString(json['added_at']),
+    description: readString(json['description']),
+    fileSize: readInt(json['file_size']),
+    filename: readString(json['filename']) ?? '',
+    folderPath: readString(json['folder_path']) ?? '',
+    folderTags: readList(json['folder_tags'], (e) => readString(e)) ?? const [],
+    hasThumbnail: readBool(json['has_thumbnail']),
+    id: readString(json['id']) ?? '',
+    isArchive: readBool(json['is_archive']) ?? false,
+    isExplicit: readBool(json['is_explicit']) ?? false,
+    isMissing: readBool(json['is_missing']) ?? false,
+    isVideo: readBool(json['is_video']) ?? false,
+    pixelHeight: readInt(json['pixel_height']),
+    pixelWidth: readInt(json['pixel_width']),
+    relativePath: readString(json['relative_path']) ?? '',
+    sourceSystemId: readString(json['source_system_id']),
+    tags: readList(json['tags'], (e) => readString(e)) ?? const [],
+    variantCount: readInt(json['variant_count']) ?? 0,
+    variantKind: readString(json['variant_kind']) ?? '',
+    variantKinds: readList(json['variant_kinds'], (e) => readString(e)),
+    variantLabel: readString(json['variant_label']) ?? '',
+    variantMainFilename: readString(json['variant_main_filename']) ?? '',
+    variantMainId: readString(json['variant_main_id']),
+    variantMainKind: readString(json['variant_main_kind']) ?? '',
+    variantMainLabel: readString(json['variant_main_label']) ?? '',
+    variantParentId: readString(json['variant_parent_id']),
+    variants: readList(json['variants'], (e) => readObject(e, VariantEntry.fromJson)) ?? const [],
+  );
+
+  final String? addedAt;
+  final String? description;
+  final int? fileSize;
+  final String filename;
+  final String folderPath;
+  final List<String> folderTags;
+  final bool? hasThumbnail;
+  final String id;
+  final bool isArchive;
+  final bool isExplicit;
+  final bool isMissing;
+  final bool isVideo;
+  final int? pixelHeight;
+  final int? pixelWidth;
+  final String relativePath;
+  final String? sourceSystemId;
+  final List<String> tags;
+  final int variantCount;
+  final String variantKind;
+  final List<String>? variantKinds;
+  final String variantLabel;
+  final String variantMainFilename;
+  final String? variantMainId;
+  final String variantMainKind;
+  final String variantMainLabel;
+  final String? variantParentId;
+  final List<VariantEntry> variants;
+
+  Map<String, Object?> toJson() => {
+    'added_at': addedAt,
+    'description': description,
+    'file_size': fileSize,
+    'filename': filename,
+    'folder_path': folderPath,
+    'folder_tags': folderTags.map((e) => e).toList(),
+    'has_thumbnail': hasThumbnail,
+    'id': id,
+    'is_archive': isArchive,
+    'is_explicit': isExplicit,
+    'is_missing': isMissing,
+    'is_video': isVideo,
+    'pixel_height': pixelHeight,
+    'pixel_width': pixelWidth,
+    'relative_path': relativePath,
+    'source_system_id': sourceSystemId,
+    'tags': tags.map((e) => e).toList(),
+    'variant_count': variantCount,
+    'variant_kind': variantKind,
+    'variant_kinds': variantKinds?.map((e) => e).toList(),
+    'variant_label': variantLabel,
+    'variant_main_filename': variantMainFilename,
+    'variant_main_id': variantMainId,
+    'variant_main_kind': variantMainKind,
+    'variant_main_label': variantMainLabel,
+    'variant_parent_id': variantParentId,
+    'variants': variants.map((e) => e.toJson()).toList(),
+  };
+}
+
+class TokenFoldersResponse {
+  const TokenFoldersResponse({this.folders = const [], this.frameFolders = const []});
+
+  factory TokenFoldersResponse.fromJson(Map<String, Object?> json) => TokenFoldersResponse(
+    folders: readList(json['folders'], (e) => readObject(e, FolderTagsOut.fromJson)) ?? const [],
+    frameFolders: readList(json['frame_folders'], (e) => readString(e)) ?? const [],
+  );
+
+  final List<FolderTagsOut> folders;
+  final List<String> frameFolders;
+
+  Map<String, Object?> toJson() => {
+    'folders': folders.map((e) => e.toJson()).toList(),
+    'frame_folders': frameFolders.map((e) => e).toList(),
+  };
+}
+
+class TokenListResponse {
+  const TokenListResponse({this.tokens = const [], this.total = 0});
+
+  factory TokenListResponse.fromJson(Map<String, Object?> json) => TokenListResponse(
+    tokens: readList(json['tokens'], (e) => readObject(e, TokenOut.fromJson)) ?? const [],
+    total: readInt(json['total']) ?? 0,
+  );
+
+  final List<TokenOut> tokens;
+  final int total;
+
+  Map<String, Object?> toJson() => {
+    'tokens': tokens.map((e) => e.toJson()).toList(),
+    'total': total,
+  };
+}
+
+/// One token, as returned by the list endpoint.
+///
+/// `description`/`file_size`/`has_thumbnail` are declared `default=...` on
+/// `Token` rather than NOT NULL, so NULL is still representable (the default
+/// applies at insert only, and rows predating a column migration keep NULL) —
+/// hence Optional. `is_explicit`/`is_missing`/`is_archive` are coalesced with
+/// `bool(...)` by the handler and stay required.
+class TokenOut {
+  const TokenOut({
+    this.addedAt,
+    this.description,
+    this.fileSize,
+    this.filename = '',
+    this.hasThumbnail,
+    this.id = '',
+    this.isArchive = false,
+    this.isExplicit = false,
+    this.isMissing = false,
+    this.isVideo = false,
+    this.relativePath = '',
+    this.tags = const [],
+    this.variantCount = 0,
+    this.variantKinds,
+  });
+
+  factory TokenOut.fromJson(Map<String, Object?> json) => TokenOut(
+    addedAt: readString(json['added_at']),
+    description: readString(json['description']),
+    fileSize: readInt(json['file_size']),
+    filename: readString(json['filename']) ?? '',
+    hasThumbnail: readBool(json['has_thumbnail']),
+    id: readString(json['id']) ?? '',
+    isArchive: readBool(json['is_archive']) ?? false,
+    isExplicit: readBool(json['is_explicit']) ?? false,
+    isMissing: readBool(json['is_missing']) ?? false,
+    isVideo: readBool(json['is_video']) ?? false,
+    relativePath: readString(json['relative_path']) ?? '',
+    tags: readList(json['tags'], (e) => readString(e)) ?? const [],
+    variantCount: readInt(json['variant_count']) ?? 0,
+    variantKinds: readList(json['variant_kinds'], (e) => readString(e)),
+  );
+
+  final String? addedAt;
+  final String? description;
+  final int? fileSize;
+  final String filename;
+  final bool? hasThumbnail;
+  final String id;
+  final bool isArchive;
+  final bool isExplicit;
+  final bool isMissing;
+  final bool isVideo;
+  final String relativePath;
+  final List<String> tags;
+  final int variantCount;
+  final List<String>? variantKinds;
+
+  Map<String, Object?> toJson() => {
+    'added_at': addedAt,
+    'description': description,
+    'file_size': fileSize,
+    'filename': filename,
+    'has_thumbnail': hasThumbnail,
+    'id': id,
+    'is_archive': isArchive,
+    'is_explicit': isExplicit,
+    'is_missing': isMissing,
+    'is_video': isVideo,
+    'relative_path': relativePath,
+    'tags': tags.map((e) => e).toList(),
+    'variant_count': variantCount,
+    'variant_kinds': variantKinds?.map((e) => e).toList(),
+  };
+}
+
+class TokenUpdate {
+  const TokenUpdate({this.description, this.isExplicit, this.tags});
+
+  factory TokenUpdate.fromJson(Map<String, Object?> json) => TokenUpdate(
+    description: readString(json['description']),
+    isExplicit: readBool(json['is_explicit']),
+    tags: readList(json['tags'], (e) => readString(e)),
+  );
+
+  final String? description;
+  final bool? isExplicit;
+  final List<String>? tags;
+
+  Map<String, Object?> toJson() => {
+    'description': description,
+    'is_explicit': isExplicit,
+    'tags': tags?.map((e) => e).toList(),
+  };
+}
+
 /// A player the character could be handed to.
 class TransferCandidate {
   const TransferCandidate({this.name = '', this.userId = ''});

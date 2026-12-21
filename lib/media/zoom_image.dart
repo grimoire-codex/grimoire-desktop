@@ -6,11 +6,21 @@ import '../app/theme.dart';
 /// buttons in its corner. [placeholder] (a thumbnail, say) shows until it
 /// arrives; [error] says so when it can't be loaded.
 class ZoomImage extends StatefulWidget {
-  const ZoomImage({super.key, required this.image, this.placeholder, required this.error});
+  const ZoomImage({
+    super.key,
+    required this.image,
+    this.placeholder,
+    required this.error,
+    this.fit = BoxFit.contain,
+  });
 
   final ImageProvider image;
   final ImageProvider? placeholder;
   final String error;
+
+  /// How the picture fits the view: whole and as large as fits, or no larger
+  /// than it is ([BoxFit.scaleDown]) for a small one like a token.
+  final BoxFit fit;
 
   @override
   State<ZoomImage> createState() => _ZoomImageState();
@@ -85,7 +95,7 @@ class _ZoomImageState extends State<ZoomImage> {
               child: Image(
                 key: const Key('zoom-image'),
                 image: widget.image,
-                fit: BoxFit.contain,
+                fit: widget.fit,
                 gaplessPlayback: true,
                 frameBuilder: (_, child, frame, sync) =>
                     frame == null && !sync ? _waiting() : child,

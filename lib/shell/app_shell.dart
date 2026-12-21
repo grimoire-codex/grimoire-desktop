@@ -95,6 +95,13 @@ class _Sidebar extends ConsumerWidget {
                   selected: path.startsWith('/maps'),
                   onTap: () => context.go('/maps'),
                 ),
+              if (source?.kind == SourceKind.remote && !hidden.hideTokens)
+                _NavItem(
+                  icon: Icons.person_pin_circle_outlined,
+                  label: 'Tokens',
+                  selected: path.startsWith('/tokens'),
+                  onTap: () => context.go('/tokens'),
+                ),
             ],
             if (source?.kind == SourceKind.remote)
               _NavItem(

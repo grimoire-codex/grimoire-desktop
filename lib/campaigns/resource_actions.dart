@@ -86,8 +86,8 @@ Future<void> openResource(
     await context.push('/read/${Uri.encodeComponent(r.resourceId)}');
     return;
   }
-  if (r.resourceType == 'map') {
-    await context.push('/maps/${Uri.encodeComponent(r.resourceId)}');
+  if (r.resourceType == 'map' || r.resourceType == 'token') {
+    await context.push('/${r.resourceType}s/${Uri.encodeComponent(r.resourceId)}');
     return;
   }
   if (viewsInApp(r)) {

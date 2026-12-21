@@ -250,17 +250,36 @@ def render_class(schema_name: str, schema: dict) -> str:
     return "\n".join(lines)
 
 
+def _shape(schema: dict) -> dict:
+    """A schema without its prose, for telling two definitions apart."""
+    return {k: v for k, v in schema.items() if k not in ("description", "title")}
+
+
+def dedupe_same_shape(schemas: dict, names: list[str]) -> list[str]:
+    """[names] with one kept of each set that share a Dart class name.
+
+    Several routers define a model of the same name (`FolderTagsOut` for maps
+    and for tokens); the schema keeps them apart with module prefixes, which
+    the class names drop. When they are the same shape one class serves them
+    all. When they differ the names would collide, which is an error.
+    """
+    kept: dict[str, str] = {}
+    clashing: dict[str, list[str]] = {}
+    for name in names:
+        cls = class_name(name)
+        first = kept.setdefault(cls, name)
+        if first != name and _shape(schemas[first]) != _shape(schemas[name]):
+            clashing.setdefault(cls, [first]).append(name)
+    if clashing:
+        sys.exit(f"schemas share a Dart class name but differ: {clashing}")
+    return list(kept.values())
+
+
 def generate(spec: dict) -> str:
     schemas = spec["components"]["schemas"]
     with open(ROOTS_FILE, encoding="utf-8") as fh:
         roots = [ln.strip() for ln in fh if ln.strip() and not ln.startswith("#")]
-    names = collect(schemas, roots)
-    clashes = {}
-    for name in names:
-        clashes.setdefault(class_name(name), []).append(name)
-    clashing = {k: v for k, v in clashes.items() if len(v) > 1}
-    if clashing:
-        sys.exit(f"schemas share a Dart class name: {clashing}")
+    names = dedupe_same_shape(schemas, collect(schemas, roots))
     body = "\n\n".join(render_class(n, schemas[n]) for n in sorted(names, key=class_name))
     return HEADER + "\n" + body + "\n"
 
