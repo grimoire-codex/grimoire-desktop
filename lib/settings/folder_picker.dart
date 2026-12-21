@@ -9,21 +9,39 @@ import '../widgets/async_body.dart';
 /// One folder's subfolders as the tree holds them.
 typedef _Listing = ({List<BrowseEntry> folders, bool truncated, String? error});
 
-/// Picks a library folder to restrict, and the level: a tree of folders that
-/// opens one folder at a time, with the path also typeable for one the tree
-/// can't list. Pops `(path:, level:)`. Mirrors the web's FolderTree picker.
-class FolderPickerDialog extends ConsumerStatefulWidget {
-  const FolderPickerDialog({super.key});
+/// A tree of the library's folders that opens one folder at a time, for
+/// picking one. Folders [pickable] refuses are still shown, and open when
+/// tapped, so a collection's own folder leads to the ones inside it.
+/// Mirrors the web's FolderTree.
+class FolderTree extends ConsumerStatefulWidget {
+  const FolderTree({
+    super.key,
+    required this.selected,
+    required this.onSelect,
+    required this.pickable,
+    required this.blockedLabel,
+    this.open = const {'', 'books'},
+    this.height = 300,
+  });
+
+  final String? selected;
+  final ValueChanged<String> onSelect;
+  final bool Function(String path) pickable;
+
+  /// Said over a folder that can't be picked.
+  final String blockedLabel;
+
+  /// The folders open at the start.
+  final Set<String> open;
+  final double height;
 
   @override
-  ConsumerState<FolderPickerDialog> createState() => _FolderPickerDialogState();
+  ConsumerState<FolderTree> createState() => _FolderTreeState();
 }
 
-class _FolderPickerDialogState extends ConsumerState<FolderPickerDialog> {
+class _FolderTreeState extends ConsumerState<FolderTree> {
   final _listings = <String, _Listing?>{};
-  final _open = <String>{'', 'books'};
-  final _path = TextEditingController();
-  String _level = 'gm';
+  late final _open = {...widget.open};
 
   @override
   void initState() {
@@ -31,13 +49,6 @@ class _FolderPickerDialogState extends ConsumerState<FolderPickerDialog> {
     for (final p in _open) {
       _load(p);
     }
-    _path.addListener(() => setState(() {}));
-  }
-
-  @override
-  void dispose() {
-    _path.dispose();
-    super.dispose();
   }
 
   Future<void> _load(String path) async {
@@ -105,13 +116,12 @@ class _FolderPickerDialogState extends ConsumerState<FolderPickerDialog> {
   }
 
   Widget _folder(BrowseEntry f, int depth) {
-    final pickable = inBookCollection(f.path);
-    final selected = _path.text.trim() == f.path;
+    final pickable = widget.pickable(f.path);
     final row = InkWell(
       key: Key('folder-${f.path}'),
-      onTap: pickable ? () => _path.text = f.path : () => _toggle(f.path),
+      onTap: pickable ? () => widget.onSelect(f.path) : () => _toggle(f.path),
       child: Container(
-        color: selected ? GrimoireColors.cardHover : null,
+        color: widget.selected == f.path ? GrimoireColors.cardHover : null,
         padding: EdgeInsets.fromLTRB(4.0 + depth * 18, 4, 8, 4),
         child: Row(
           children: [
@@ -140,14 +150,52 @@ class _FolderPickerDialogState extends ConsumerState<FolderPickerDialog> {
         ),
       ),
     );
-    return pickable
-        ? row
-        : Tooltip(message: 'Only folders inside books/ or armory/ can be restricted', child: row);
+    return pickable ? row : Tooltip(message: widget.blockedLabel, child: row);
+  }
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: widget.height,
+    decoration: BoxDecoration(
+      color: GrimoireColors.input,
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: GrimoireColors.border),
+    ),
+    child: ListView(padding: const EdgeInsets.symmetric(vertical: 4), children: _rows('', 0)),
+  );
+}
+
+/// [text] as a library path: no slashes at either end.
+String typedPath(String text) => text.trim().replaceAll(RegExp(r'^/+|/+$'), '');
+
+/// Picks a library folder to restrict, and the level, from the tree or typed
+/// for one the tree can't list. Pops `(path:, level:)`.
+class FolderPickerDialog extends StatefulWidget {
+  const FolderPickerDialog({super.key});
+
+  @override
+  State<FolderPickerDialog> createState() => _FolderPickerDialogState();
+}
+
+class _FolderPickerDialogState extends State<FolderPickerDialog> {
+  final _path = TextEditingController();
+  String _level = 'gm';
+
+  @override
+  void initState() {
+    super.initState();
+    _path.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _path.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final path = _path.text.trim().replaceAll(RegExp(r'^/+|/+$'), '');
+    final path = typedPath(_path.text);
     final ok = inBookCollection(path);
     return AlertDialog(
       key: const Key('folder-picker'),
@@ -163,17 +211,11 @@ class _FolderPickerDialogState extends ConsumerState<FolderPickerDialog> {
               style: TextStyle(color: GrimoireColors.textDim),
             ),
             const SizedBox(height: 12),
-            Container(
-              height: 300,
-              decoration: BoxDecoration(
-                color: GrimoireColors.input,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: GrimoireColors.border),
-              ),
-              child: ListView(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                children: _rows('', 0),
-              ),
+            FolderTree(
+              selected: path,
+              onSelect: (p) => _path.text = p,
+              pickable: inBookCollection,
+              blockedLabel: 'Only folders inside books/ or armory/ can be restricted',
             ),
             const SizedBox(height: 12),
             TextField(

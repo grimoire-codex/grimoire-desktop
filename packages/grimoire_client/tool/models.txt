@@ -182,3 +182,19 @@ BrowseResponse
 DiscoverRequest
 DiscoverResponse
 LinksResponse
+
+# Settings: library tools (admin)
+ScanStatusResponse
+RescanRequest
+CleanupPreviewResponse
+CleanupResponse
+FolderRuleOut
+FolderRulesResponse
+FolderRuleIn
+PreviewRequest
+PreviewResponse
+ApplyRequest
+ApplyTitlesResponse
+NamingRenameResponse
+VariantRulesResponse
+VariantRulesIn

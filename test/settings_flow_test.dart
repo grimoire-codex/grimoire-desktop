@@ -22,12 +22,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('section-profile')), findsOneWidget);
     // Leaving Settings asks too.
-    await tester.tap(find.text('Library'));
+    // The app sidebar's Library, not Settings' own Library area.
+    await tester.tap(
+      find.descendant(
+        of: find.byWidgetPredicate((w) => '${w.runtimeType}' == '_NavItem'),
+        matching: find.text('Library'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('discard-dialog')), findsOneWidget);
     await tapKey(tester, 'discard-confirm');
     expect(find.byKey(const Key('section-profile')), findsNothing);
     expect(s.account.preferences, hasLength(1), reason: 'the email was not saved');
+    expect(find.byKey(const Key('library')), findsOneWidget);
   });
 
   testWidgets('a password change is checked, then made', (tester) async {

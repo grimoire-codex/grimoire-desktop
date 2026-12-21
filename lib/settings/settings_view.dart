@@ -10,6 +10,8 @@ import 'access_sections.dart';
 import 'account_sections.dart';
 import 'connection_sections.dart';
 import 'guest_sections.dart';
+import 'library_sections.dart';
+import 'naming_sections.dart';
 import 'oidc_section.dart';
 import 'people_sections.dart';
 import 'preference_sections.dart';
@@ -178,6 +180,57 @@ final settingsAreas = <SettingsArea>[
       OidcSection(),
       GuestCodesSection(),
       LoginMessageSection(),
+    ],
+  ),
+  SettingsArea(
+    id: 'library',
+    title: 'Library',
+    description:
+        'Keeping the library folder and Grimoire in step: scanning, how files and folders are '
+        'read, and removing the records of files that are gone.',
+    icon: Icons.folder_open_outlined,
+    server: true,
+    entries: const [
+      (id: 'rescan', title: 'Rescan library', keywords: 'scan, index, refresh, new files, ocr'),
+      (
+        id: 'watch',
+        title: 'Watch for changes',
+        keywords: 'watch, inotify, polling, network share, nfs, smb, automatic',
+      ),
+      (
+        id: 'scheduled-rescan',
+        title: 'Scheduled rescan',
+        keywords: 'schedule, nightly, daily, weekly, hourly, time, cleanup',
+      ),
+      (
+        id: 'folder-reading',
+        title: 'Reading folders',
+        keywords: 'category inference, folder names, book folder media, maps, tokens, galleries',
+      ),
+      (
+        id: 'folder-naming',
+        title: 'Folder naming patterns',
+        keywords: 'filenames, titles, rename, pattern, publisher, year, version',
+      ),
+      (
+        id: 'variant-rules',
+        title: 'Variant filename rules',
+        keywords: 'variants, gridless, printer friendly, markers, duplicates',
+      ),
+      (
+        id: 'cleanup',
+        title: 'Database cleanup',
+        keywords: 'missing files, remove records, clean, orphaned',
+      ),
+    ],
+    build: (me, ui) => const [
+      RescanSection(),
+      WatchSection(),
+      ScheduleSection(),
+      FolderReadingSection(),
+      FolderNamingSection(),
+      VariantRulesSection(),
+      CleanupSection(),
     ],
   ),
 ];

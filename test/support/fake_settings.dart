@@ -53,6 +53,18 @@ class FakeSettings {
     'oidc_auto_launch': false,
     'oidc_auto_register': false,
     'oidc_redirect_uri': 'https://grimoire.example/api/auth/openid/callback',
+    'rescan_schedule_enabled': false,
+    'rescan_schedule_interval': 'daily',
+    'rescan_schedule_hour': 2,
+    'rescan_schedule_minute': 0,
+    'rescan_schedule_weekday': 0,
+    'cleanup_on_rescan': false,
+    'library_watch_enabled': true,
+    'library_watch_mode': 'auto',
+    'library_watch_state': {'state': 'watching', 'detail': ''},
+    'library_watch_poll_interval': 120,
+    'disable_folder_category_inference': false,
+    'book_folder_media_in_galleries': false,
     'oidc_client_secret_set': false,
     'oidc_client_secret_length': 0,
   };
@@ -99,6 +111,9 @@ class FakeSettings {
   /// network: the server has made the change, but the answer arrives late.
   bool Function(Map<String, Object?> body)? slowAnswer;
 
+  /// What the watcher will be found doing when the settings are next read.
+  String? watchStateAfter;
+
   /// Sign-in links the link actions report.
   int links = 3;
   var _iconVersion = 0;
@@ -122,7 +137,13 @@ class FakeSettings {
   /// came with an API key, which sign-in settings refuse.
   http.Response? handle(http.Request r, {required bool byKey}) {
     final path = r.url.path;
-    if (path == '/api/settings' && r.method == 'GET') return _json(_out());
+    if (path == '/api/settings' && r.method == 'GET') {
+      if (watchStateAfter case final state?) {
+        values['library_watch_state'] = {'state': state, 'detail': ''};
+        watchStateAfter = null;
+      }
+      return _json(_out());
+    }
     if (path == '/api/settings' && r.method == 'PATCH') {
       return _patch(jsonDecode(r.body) as Map<String, Object?>, byKey: byKey);
     }
@@ -219,6 +240,22 @@ class FakeSettings {
         case 'oidc_button_bg_color' || 'oidc_button_text_color' || 'oidc_button_border_color'
             when '$value'.isNotEmpty && !RegExp(_hex).hasMatch('$value'):
           return refuse('$key must be a hex color')!;
+        case 'rescan_schedule_interval' when !const {'hourly', 'daily', 'weekly'}.contains(value):
+          return refuse('interval must be one of: hourly, daily, weekly')!;
+        case 'rescan_schedule_hour':
+          values[key] = (value as int).clamp(0, 23);
+        case 'rescan_schedule_minute':
+          values[key] = (value as int).clamp(0, 59);
+        case 'rescan_schedule_weekday':
+          values[key] = (value as int).clamp(0, 6);
+        case 'library_watch_enabled' || 'library_watch_mode':
+          values[key] = value;
+          // What the watcher reports a moment after the change.
+          watchStateAfter = values['library_watch_enabled'] != true
+              ? 'off'
+              : values['library_watch_mode'] == 'poll'
+              ? 'polling'
+              : 'watching';
         case 'custom_login_message':
           // The server keeps only its allowed tags; a script goes whole.
           values[key] = '$value'.replaceAll(RegExp(r'<script>.*?</script>'), '');

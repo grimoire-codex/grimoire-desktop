@@ -214,7 +214,7 @@ String? gridWarningText(Map<String, Object?>? warning) {
 }
 
 /// The names of the version kinds, mirroring the web's `variants.kind`.
-const _variantKinds = {
+const variantKindNames = {
   'printer-friendly': 'Printer friendly',
   'form-fillable': 'Form fillable',
   'spreads': 'Two-page spreads',
@@ -230,6 +230,10 @@ const _variantKinds = {
   'remix': 'Remix',
   'slowed': 'Slowed',
   'sped-up': 'Sped up',
+  'presupported': 'Presupported',
+  'unsupported': 'Unsupported',
+  'split': 'Split',
+  'merged': 'Merged',
   'other': 'Other',
 };
 
@@ -273,10 +277,12 @@ String versionName(VersionOption v) {
   final generic = v.kind.isEmpty || v.kind == 'version' || v.kind == 'other';
   if (v.isMain && generic && label.isEmpty) return 'Main version';
   if (generic && label.isEmpty) {
-    return v.filename.isNotEmpty ? v.filename : _variantKinds[v.kind.isEmpty ? 'other' : v.kind]!;
+    return v.filename.isNotEmpty
+        ? v.filename
+        : variantKindNames[v.kind.isEmpty ? 'other' : v.kind]!;
   }
   if (generic) return label;
-  final kind = _variantKinds[v.kind] ?? v.kind;
+  final kind = variantKindNames[v.kind] ?? v.kind;
   return label.isEmpty ? kind : '$kind · $label';
 }
 

@@ -34,6 +34,11 @@ class ServerSettingsController extends AsyncNotifier<SettingsResponse> {
   /// in force.
   Future<void> _queue = Future.value();
 
+  /// Reads the settings again, as the server has them now.
+  Future<void> reload() async {
+    await run((client) => client.serverSettings());
+  }
+
   /// Runs [action], which answers with every setting as it now stands, after
   /// any change already on its way.
   Future<String?> run(Future<SettingsResponse> Function(GrimoireClient client) action) {

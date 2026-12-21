@@ -249,6 +249,37 @@ class ApiKeyWithSecret {
   Map<String, Object?> toJson() => {'api_key': apiKey.toJson(), 'key': key};
 }
 
+class ApplyRequest {
+  const ApplyRequest({this.ids = const [], this.path = ''});
+
+  factory ApplyRequest.fromJson(Map<String, Object?> json) => ApplyRequest(
+    ids: readList(json['ids'], (e) => readString(e)) ?? const [],
+    path: readString(json['path']) ?? '',
+  );
+
+  final List<String> ids;
+  final String path;
+
+  Map<String, Object?> toJson() => {'ids': ids.map((e) => e).toList(), 'path': path};
+}
+
+class ApplyTitlesResponse {
+  const ApplyTitlesResponse({this.skipped = const [], this.updated = const []});
+
+  factory ApplyTitlesResponse.fromJson(Map<String, Object?> json) => ApplyTitlesResponse(
+    skipped: readList(json['skipped'], (e) => readObject(e, SkippedItem.fromJson)) ?? const [],
+    updated: readList(json['updated'], (e) => readString(e)) ?? const [],
+  );
+
+  final List<SkippedItem> skipped;
+  final List<String> updated;
+
+  Map<String, Object?> toJson() => {
+    'skipped': skipped.map((e) => e.toJson()).toList(),
+    'updated': updated.map((e) => e).toList(),
+  };
+}
+
 class AudioChapterOut {
   const AudioChapterOut({this.start = 0, this.title = ''});
 
@@ -2813,6 +2844,113 @@ class CharacterUpdate {
   };
 }
 
+/// Per-collection counts of DB rows removed for missing files.
+class CleanupCounts {
+  const CleanupCounts({
+    this.audio = 0,
+    this.books = 0,
+    this.maps = 0,
+    this.models = 0,
+    this.systems = 0,
+    this.tokens = 0,
+  });
+
+  factory CleanupCounts.fromJson(Map<String, Object?> json) => CleanupCounts(
+    audio: readInt(json['audio']) ?? 0,
+    books: readInt(json['books']) ?? 0,
+    maps: readInt(json['maps']) ?? 0,
+    models: readInt(json['models']) ?? 0,
+    systems: readInt(json['systems']) ?? 0,
+    tokens: readInt(json['tokens']) ?? 0,
+  );
+
+  final int audio;
+  final int books;
+  final int maps;
+  final int models;
+  final int systems;
+  final int tokens;
+
+  Map<String, Object?> toJson() => {
+    'audio': audio,
+    'books': books,
+    'maps': maps,
+    'models': models,
+    'systems': systems,
+    'tokens': tokens,
+  };
+}
+
+/// What a cleanup would remove, worked out without removing anything.
+class CleanupPreviewResponse {
+  const CleanupPreviewResponse({
+    this.libraryUnavailable = false,
+    this.missing = const CollectionCounts(),
+    this.total = const CollectionCounts(),
+  });
+
+  factory CleanupPreviewResponse.fromJson(Map<String, Object?> json) => CleanupPreviewResponse(
+    libraryUnavailable: readBool(json['library_unavailable']) ?? false,
+    missing: readObject(json['missing'], CollectionCounts.fromJson) ?? const CollectionCounts(),
+    total: readObject(json['total'], CollectionCounts.fromJson) ?? const CollectionCounts(),
+  );
+
+  final bool libraryUnavailable;
+  final CollectionCounts missing;
+  final CollectionCounts total;
+
+  Map<String, Object?> toJson() => {
+    'library_unavailable': libraryUnavailable,
+    'missing': missing.toJson(),
+    'total': total.toJson(),
+  };
+}
+
+class CleanupResponse {
+  const CleanupResponse({this.removed = const CleanupCounts()});
+
+  factory CleanupResponse.fromJson(Map<String, Object?> json) => CleanupResponse(
+    removed: readObject(json['removed'], CleanupCounts.fromJson) ?? const CleanupCounts(),
+  );
+
+  final CleanupCounts removed;
+
+  Map<String, Object?> toJson() => {'removed': removed.toJson()};
+}
+
+/// A count per library collection.
+class CollectionCounts {
+  const CollectionCounts({
+    this.audio = 0,
+    this.books = 0,
+    this.maps = 0,
+    this.models = 0,
+    this.tokens = 0,
+  });
+
+  factory CollectionCounts.fromJson(Map<String, Object?> json) => CollectionCounts(
+    audio: readInt(json['audio']) ?? 0,
+    books: readInt(json['books']) ?? 0,
+    maps: readInt(json['maps']) ?? 0,
+    models: readInt(json['models']) ?? 0,
+    tokens: readInt(json['tokens']) ?? 0,
+  );
+
+  final int audio;
+  final int books;
+  final int maps;
+  final int models;
+  final int tokens;
+
+  Map<String, Object?> toJson() => {
+    'audio': audio,
+    'books': books,
+    'maps': maps,
+    'models': models,
+    'tokens': tokens,
+  };
+}
+
 class ContentTypeListResponse {
   const ContentTypeListResponse({this.contentTypes = const []});
 
@@ -3131,6 +3269,76 @@ class FolderGroupsResponse {
   Map<String, Object?> toJson() => {
     'groups': groups.map((e) => e.toJson()).toList(),
     'total': total,
+  };
+}
+
+class FolderRuleIn {
+  const FolderRuleIn({this.path = '', this.pattern = ''});
+
+  factory FolderRuleIn.fromJson(Map<String, Object?> json) => FolderRuleIn(
+    path: readString(json['path']) ?? '',
+    pattern: readString(json['pattern']) ?? '',
+  );
+
+  final String path;
+  final String pattern;
+
+  Map<String, Object?> toJson() => {'path': path, 'pattern': pattern};
+}
+
+class FolderRuleOut {
+  const FolderRuleOut({
+    this.error,
+    this.exists = false,
+    this.path = '',
+    this.pattern = '',
+    this.renderable = false,
+  });
+
+  factory FolderRuleOut.fromJson(Map<String, Object?> json) => FolderRuleOut(
+    error: readString(json['error']),
+    exists: readBool(json['exists']) ?? false,
+    path: readString(json['path']) ?? '',
+    pattern: readString(json['pattern']) ?? '',
+    renderable: readBool(json['renderable']) ?? false,
+  );
+
+  final String? error;
+  final bool exists;
+  final String path;
+  final String pattern;
+  final bool renderable;
+
+  Map<String, Object?> toJson() => {
+    'error': error,
+    'exists': exists,
+    'path': path,
+    'pattern': pattern,
+    'renderable': renderable,
+  };
+}
+
+class FolderRulesResponse {
+  const FolderRulesResponse({
+    this.fields = const [],
+    this.readFields = const [],
+    this.rules = const [],
+  });
+
+  factory FolderRulesResponse.fromJson(Map<String, Object?> json) => FolderRulesResponse(
+    fields: readList(json['fields'], (e) => readString(e)) ?? const [],
+    readFields: readList(json['read_fields'], (e) => readString(e)) ?? const [],
+    rules: readList(json['rules'], (e) => readObject(e, FolderRuleOut.fromJson)) ?? const [],
+  );
+
+  final List<String> fields;
+  final List<String> readFields;
+  final List<FolderRuleOut> rules;
+
+  Map<String, Object?> toJson() => {
+    'fields': fields.map((e) => e).toList(),
+    'read_fields': readFields.map((e) => e).toList(),
+    'rules': rules.map((e) => e.toJson()).toList(),
   };
 }
 
@@ -4347,6 +4555,23 @@ class MemberTokenUploadOut {
   Map<String, Object?> toJson() => {'character_token_path': characterTokenPath};
 }
 
+class NamingRenameResponse {
+  const NamingRenameResponse({this.renamed = const [], this.skipped = const []});
+
+  factory NamingRenameResponse.fromJson(Map<String, Object?> json) => NamingRenameResponse(
+    renamed: readList(json['renamed'], (e) => readObject(e, RenamedItem.fromJson)) ?? const [],
+    skipped: readList(json['skipped'], (e) => readObject(e, SkippedItem.fromJson)) ?? const [],
+  );
+
+  final List<RenamedItem> renamed;
+  final List<SkippedItem> skipped;
+
+  Map<String, Object?> toJson() => {
+    'renamed': renamed.map((e) => e.toJson()).toList(),
+    'skipped': skipped.map((e) => e.toJson()).toList(),
+  };
+}
+
 class OpdsFeedUrl {
   const OpdsFeedUrl({this.url = '', this.version = ''});
 
@@ -4505,6 +4730,118 @@ class PreferencesUpdate {
   };
 }
 
+class PreviewRequest {
+  const PreviewRequest({this.path = '', this.pattern});
+
+  factory PreviewRequest.fromJson(Map<String, Object?> json) =>
+      PreviewRequest(path: readString(json['path']) ?? '', pattern: readString(json['pattern']));
+
+  final String path;
+  final String? pattern;
+
+  Map<String, Object?> toJson() => {'path': path, 'pattern': pattern};
+}
+
+class PreviewResponse {
+  const PreviewResponse({
+    this.path = '',
+    this.pattern = '',
+    this.renderable = false,
+    this.rows = const [],
+    this.total = 0,
+    this.truncated = false,
+    this.writable = false,
+  });
+
+  factory PreviewResponse.fromJson(Map<String, Object?> json) => PreviewResponse(
+    path: readString(json['path']) ?? '',
+    pattern: readString(json['pattern']) ?? '',
+    renderable: readBool(json['renderable']) ?? false,
+    rows: readList(json['rows'], (e) => readObject(e, PreviewRow.fromJson)) ?? const [],
+    total: readInt(json['total']) ?? 0,
+    truncated: readBool(json['truncated']) ?? false,
+    writable: readBool(json['writable']) ?? false,
+  );
+
+  final String path;
+  final String pattern;
+  final bool renderable;
+  final List<PreviewRow> rows;
+  final int total;
+  final bool truncated;
+  final bool writable;
+
+  Map<String, Object?> toJson() => {
+    'path': path,
+    'pattern': pattern,
+    'renderable': renderable,
+    'rows': rows.map((e) => e.toJson()).toList(),
+    'total': total,
+    'truncated': truncated,
+    'writable': writable,
+  };
+}
+
+class PreviewRow {
+  const PreviewRow({
+    this.filename = '',
+    this.id = '',
+    this.longPath = false,
+    this.missing = const [],
+    this.pathLength = 0,
+    this.proposed,
+    this.read,
+    this.readsBack = true,
+    this.relativePath,
+    this.renameStatus = '',
+    this.title,
+    this.titleStatus = '',
+  });
+
+  factory PreviewRow.fromJson(Map<String, Object?> json) => PreviewRow(
+    filename: readString(json['filename']) ?? '',
+    id: readString(json['id']) ?? '',
+    longPath: readBool(json['long_path']) ?? false,
+    missing: readList(json['missing'], (e) => readString(e)) ?? const [],
+    pathLength: readInt(json['path_length']) ?? 0,
+    proposed: readString(json['proposed']),
+    read: readMap(json['read'], (e) => e),
+    readsBack: readBool(json['reads_back']) ?? true,
+    relativePath: readString(json['relative_path']),
+    renameStatus: readString(json['rename_status']) ?? '',
+    title: readString(json['title']),
+    titleStatus: readString(json['title_status']) ?? '',
+  );
+
+  final String filename;
+  final String id;
+  final bool longPath;
+  final List<String> missing;
+  final int pathLength;
+  final String? proposed;
+  final Map<String, Object?>? read;
+  final bool readsBack;
+  final String? relativePath;
+  final String renameStatus;
+  final String? title;
+  final String titleStatus;
+
+  Map<String, Object?> toJson() => {
+    'filename': filename,
+    'id': id,
+    'long_path': longPath,
+    'missing': missing.map((e) => e).toList(),
+    'path_length': pathLength,
+    'proposed': proposed,
+    'read': read,
+    'reads_back': readsBack,
+    'relative_path': relativePath,
+    'rename_status': renameStatus,
+    'title': title,
+    'title_status': titleStatus,
+  };
+}
+
 /// A publisher on a game system: a name with an optional link.
 ///
 /// Mirrors ``systems._schemas.PublisherEntry`` (the request-side model) for use
@@ -4520,6 +4857,41 @@ class PublisherRef {
   final String url;
 
   Map<String, Object?> toJson() => {'name': name, 'url': url};
+}
+
+class RenamedItem {
+  const RenamedItem({this.from = '', this.id = '', this.to = ''});
+
+  factory RenamedItem.fromJson(Map<String, Object?> json) => RenamedItem(
+    from: readString(json['from']) ?? '',
+    id: readString(json['id']) ?? '',
+    to: readString(json['to']) ?? '',
+  );
+
+  final String from;
+  final String id;
+  final String to;
+
+  Map<String, Object?> toJson() => {'from': from, 'id': id, 'to': to};
+}
+
+/// Body for POST /rescan.
+///
+/// scope restricts the rescan to a subtree relative to the library root, e.g.
+/// "books/D&D 5e/adventure" or "maps/Forests".  Omitted = whole library.
+/// metadata_mode controls sidecar metadata re-application on already-indexed books.
+class RescanRequest {
+  const RescanRequest({this.metadataMode = 'new', this.scope});
+
+  factory RescanRequest.fromJson(Map<String, Object?> json) => RescanRequest(
+    metadataMode: readString(json['metadata_mode']) ?? 'new',
+    scope: readString(json['scope']),
+  );
+
+  final String metadataMode;
+  final String? scope;
+
+  Map<String, Object?> toJson() => {'metadata_mode': metadataMode, 'scope': scope};
 }
 
 class ResolveResponse {
@@ -4782,6 +5154,144 @@ class RevokeOtherSessionsResponse {
   final int revoked;
 
   Map<String, Object?> toJson() => {'kept_current': keptCurrent, 'ok': ok, 'revoked': revoked};
+}
+
+/// Live scan state, mirroring `services.library_scan.runner.DEFAULT_STATUS`.
+///
+/// The counters are Optional because the payload can come back from Valkey,
+/// where a status blob written by an older build may predate a counter that was
+/// added since; a strict model would raise on those. `phase` and `ocr_current`
+/// are None whenever no scan is in flight, which is the common case.
+class ScanStatusResponse {
+  const ScanStatusResponse({
+    this.heartbeat,
+    this.indexed,
+    this.kind,
+    this.newAudio,
+    this.newBooks,
+    this.newMaps,
+    this.newModels,
+    this.newTokens,
+    this.ocrCurrent,
+    this.ocrDone,
+    this.phase,
+    this.running = false,
+    this.scannedAudio,
+    this.scannedBooks,
+    this.scannedMaps,
+    this.scannedModels,
+    this.scannedTokens,
+    this.stepDone,
+    this.stepTotal,
+    this.thumbsCurrent,
+    this.thumbsDone,
+    this.toIndex,
+    this.totalAudio,
+    this.totalBooks,
+    this.totalMaps,
+    this.totalModels,
+    this.totalOcr,
+    this.totalThumbs,
+    this.totalTokens,
+    this.updatedBooks,
+  });
+
+  factory ScanStatusResponse.fromJson(Map<String, Object?> json) => ScanStatusResponse(
+    heartbeat: readString(json['heartbeat']),
+    indexed: readInt(json['indexed']),
+    kind: readString(json['kind']),
+    newAudio: readInt(json['new_audio']),
+    newBooks: readInt(json['new_books']),
+    newMaps: readInt(json['new_maps']),
+    newModels: readInt(json['new_models']),
+    newTokens: readInt(json['new_tokens']),
+    ocrCurrent: readString(json['ocr_current']),
+    ocrDone: readInt(json['ocr_done']),
+    phase: readString(json['phase']),
+    running: readBool(json['running']) ?? false,
+    scannedAudio: readInt(json['scanned_audio']),
+    scannedBooks: readInt(json['scanned_books']),
+    scannedMaps: readInt(json['scanned_maps']),
+    scannedModels: readInt(json['scanned_models']),
+    scannedTokens: readInt(json['scanned_tokens']),
+    stepDone: readInt(json['step_done']),
+    stepTotal: readInt(json['step_total']),
+    thumbsCurrent: readString(json['thumbs_current']),
+    thumbsDone: readInt(json['thumbs_done']),
+    toIndex: readInt(json['to_index']),
+    totalAudio: readInt(json['total_audio']),
+    totalBooks: readInt(json['total_books']),
+    totalMaps: readInt(json['total_maps']),
+    totalModels: readInt(json['total_models']),
+    totalOcr: readInt(json['total_ocr']),
+    totalThumbs: readInt(json['total_thumbs']),
+    totalTokens: readInt(json['total_tokens']),
+    updatedBooks: readInt(json['updated_books']),
+  );
+
+  final String? heartbeat;
+  final int? indexed;
+  final String? kind;
+  final int? newAudio;
+  final int? newBooks;
+  final int? newMaps;
+  final int? newModels;
+  final int? newTokens;
+  final String? ocrCurrent;
+  final int? ocrDone;
+  final String? phase;
+  final bool running;
+  final int? scannedAudio;
+  final int? scannedBooks;
+  final int? scannedMaps;
+  final int? scannedModels;
+  final int? scannedTokens;
+  final int? stepDone;
+  final int? stepTotal;
+  final String? thumbsCurrent;
+  final int? thumbsDone;
+  final int? toIndex;
+  final int? totalAudio;
+  final int? totalBooks;
+  final int? totalMaps;
+  final int? totalModels;
+  final int? totalOcr;
+  final int? totalThumbs;
+  final int? totalTokens;
+  final int? updatedBooks;
+
+  Map<String, Object?> toJson() => {
+    'heartbeat': heartbeat,
+    'indexed': indexed,
+    'kind': kind,
+    'new_audio': newAudio,
+    'new_books': newBooks,
+    'new_maps': newMaps,
+    'new_models': newModels,
+    'new_tokens': newTokens,
+    'ocr_current': ocrCurrent,
+    'ocr_done': ocrDone,
+    'phase': phase,
+    'running': running,
+    'scanned_audio': scannedAudio,
+    'scanned_books': scannedBooks,
+    'scanned_maps': scannedMaps,
+    'scanned_models': scannedModels,
+    'scanned_tokens': scannedTokens,
+    'step_done': stepDone,
+    'step_total': stepTotal,
+    'thumbs_current': thumbsCurrent,
+    'thumbs_done': thumbsDone,
+    'to_index': toIndex,
+    'total_audio': totalAudio,
+    'total_books': totalBooks,
+    'total_maps': totalMaps,
+    'total_models': totalModels,
+    'total_ocr': totalOcr,
+    'total_thumbs': totalThumbs,
+    'total_tokens': totalTokens,
+    'updated_books': updatedBooks,
+  };
 }
 
 /// The campaign schedule. ``definition`` is a free-form JSON column, and is
@@ -5868,6 +6378,22 @@ class SheetSourcesOut {
     'books': books.map((e) => e.toJson()).toList(),
     'files': files.map((e) => e.toJson()).toList(),
   };
+}
+
+class SkippedItem {
+  const SkippedItem({this.detail, this.id = '', this.reason = ''});
+
+  factory SkippedItem.fromJson(Map<String, Object?> json) => SkippedItem(
+    detail: readString(json['detail']),
+    id: readString(json['id']) ?? '',
+    reason: readString(json['reason']) ?? '',
+  );
+
+  final String? detail;
+  final String id;
+  final String reason;
+
+  Map<String, Object?> toJson() => {'detail': detail, 'id': id, 'reason': reason};
 }
 
 /// One suggested (system) book for the create wizard.
@@ -7346,6 +7872,62 @@ class VariantEntry {
     'relative_path': relativePath,
     'title': title,
   };
+}
+
+class VariantRule {
+  const VariantRule({
+    this.collection,
+    this.kind,
+    this.label = '',
+    this.match = '',
+    this.value = '',
+  });
+
+  factory VariantRule.fromJson(Map<String, Object?> json) => VariantRule(
+    collection: readString(json['collection']),
+    kind: readString(json['kind']),
+    label: readString(json['label']) ?? '',
+    match: readString(json['match']) ?? '',
+    value: readString(json['value']) ?? '',
+  );
+
+  final String? collection;
+  final String? kind;
+  final String label;
+  final String match;
+  final String value;
+
+  Map<String, Object?> toJson() => {
+    'collection': collection,
+    'kind': kind,
+    'label': label,
+    'match': match,
+    'value': value,
+  };
+}
+
+class VariantRulesIn {
+  const VariantRulesIn({this.rules = const []});
+
+  factory VariantRulesIn.fromJson(Map<String, Object?> json) => VariantRulesIn(
+    rules: readList(json['rules'], (e) => readObject(e, VariantRule.fromJson)) ?? const [],
+  );
+
+  final List<VariantRule> rules;
+
+  Map<String, Object?> toJson() => {'rules': rules.map((e) => e.toJson()).toList()};
+}
+
+class VariantRulesResponse {
+  const VariantRulesResponse({this.rules = const []});
+
+  factory VariantRulesResponse.fromJson(Map<String, Object?> json) => VariantRulesResponse(
+    rules: readList(json['rules'], (e) => readObject(e, VariantRule.fromJson)) ?? const [],
+  );
+
+  final List<VariantRule> rules;
+
+  Map<String, Object?> toJson() => {'rules': rules.map((e) => e.toJson()).toList()};
 }
 
 /// Parsed Universal VTT metadata (`GET /maps/{id}/vtt/data`).

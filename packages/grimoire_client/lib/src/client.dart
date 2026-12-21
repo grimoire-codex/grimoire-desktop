@@ -312,6 +312,97 @@ class GrimoireClient {
     return _bytes(url.path, query: url.queryParameters);
   }
 
+  // ------------------------------------------------------------ library tools
+
+  /// The library scan as it stands (admins only): running or not, its phase
+  /// and counters, and what the last one found.
+  Future<ScanStatusResponse> scanStatus() async =>
+      ScanStatusResponse.fromJson(await _json('GET', '/api/scan-status'));
+
+  /// Starts a rescan of the library, or of folder [scope] within it.
+  /// [metadataMode] is `new`, `missing` or `replace`. Answers `scan_started`,
+  /// or `already_running` when one is under way.
+  Future<String> rescan({String? scope, String metadataMode = 'new'}) async =>
+      '${(await _json(
+        'POST',
+        '/api/rescan',
+        body: RescanRequest(scope: scope, metadataMode: metadataMode).toJson(),
+      ))['status']}';
+
+  /// Asks the running scan to stop: `stop_requested`, or `cleared_stale` for
+  /// one whose process had died, or `not_running`.
+  Future<String> cancelScan() async => '${(await _json('POST', '/api/cancel-scan'))['status']}';
+
+  /// What a cleanup would remove, without removing anything.
+  Future<CleanupPreviewResponse> cleanupPreview() async => CleanupPreviewResponse.fromJson(
+    await _json('GET', '/api/maintenance/cleanup-missing/preview'),
+  );
+
+  /// Removes the records whose files are gone. Refused (409) while the
+  /// library folder looks unmounted, or a scan runs.
+  Future<CleanupResponse> cleanupMissing() async =>
+      CleanupResponse.fromJson(await _json('POST', '/api/maintenance/cleanup-missing'));
+
+  /// Every books folder with a naming pattern, and the fields a pattern may use.
+  Future<FolderRulesResponse> namingRules() async =>
+      FolderRulesResponse.fromJson(await _json('GET', '/api/naming/folders'));
+
+  Future<FolderRuleOut> saveNamingRule(String path, String pattern) async => FolderRuleOut.fromJson(
+    await _json(
+      'PUT',
+      '/api/naming/folders',
+      body: FolderRuleIn(path: path, pattern: pattern).toJson(),
+    ),
+  );
+
+  Future<void> removeNamingRule(String path) =>
+      _send('DELETE', '/api/naming/folders', query: {'path': path});
+
+  /// What [pattern] (the saved one when null) reads from, and would name, the
+  /// books in folder [path]. Changes nothing.
+  Future<PreviewResponse> namingPreview(String path, {String? pattern}) async =>
+      PreviewResponse.fromJson(
+        await _json(
+          'POST',
+          '/api/naming/preview',
+          body: _withoutNulls(PreviewRequest(path: path, pattern: pattern).toJson()),
+        ),
+      );
+
+  /// Sets books [ids]' titles from their filenames, by the saved pattern.
+  Future<ApplyTitlesResponse> applyNamingTitles(String path, List<String> ids) async =>
+      ApplyTitlesResponse.fromJson(
+        await _json(
+          'POST',
+          '/api/naming/apply-titles',
+          body: ApplyRequest(path: path, ids: ids).toJson(),
+        ),
+      );
+
+  /// Renames books [ids]' files onto the saved pattern.
+  Future<NamingRenameResponse> renameToPattern(String path, List<String> ids) async =>
+      NamingRenameResponse.fromJson(
+        await _json(
+          'POST',
+          '/api/naming/rename',
+          body: ApplyRequest(path: path, ids: ids).toJson(),
+        ),
+      );
+
+  /// The library's own filename markers for variant kinds, in order.
+  Future<List<VariantRule>> variantRules() async =>
+      VariantRulesResponse.fromJson(await _json('GET', '/api/naming/variant-rules')).rules;
+
+  /// Replaces every variant rule with [rules], in order.
+  Future<List<VariantRule>> saveVariantRules(List<VariantRule> rules) async =>
+      VariantRulesResponse.fromJson(
+        await _json(
+          'PUT',
+          '/api/naming/variant-rules',
+          body: VariantRulesIn(rules: rules).toJson(),
+        ),
+      ).rules;
+
   /// Revokes the session on the server (best effort) and forgets the credentials.
   Future<void> logout() async {
     final refresh = _credentials.refreshToken;

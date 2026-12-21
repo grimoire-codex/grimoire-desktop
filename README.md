@@ -130,7 +130,10 @@ server that offers only SSO is signed in to with an API key.
      and every user's API keys; and Sign-in: password sign-in, single sign-on (the
      provider, filled in from its discovery document, the client secret, the sign-in
      button's look, role groups and sign-in links), guest invite codes, and the sign-in
-     page's message, written as Markdown with a preview.
+     page's message, written as Markdown with a preview; and Library: rescans with their
+     progress and what they found, watching the folder, a rescan schedule in local time,
+     how folders are read, folder naming patterns previewed before titles are set or files
+     renamed, variant filename rules, and removing the records of missing files.
    - The GM screen, wargames (armies
      and leagues), library extras (compendium, metadata, bulk edits, favorites, tags,
      share links, duplicates, the file manager), and the editors (VTT map editor, token creator).

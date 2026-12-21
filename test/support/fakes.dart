@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grimoire_client/grimoire_client.dart';
+import 'package:grimoire_desktop/settings/library_sections.dart';
 import 'package:grimoire_desktop/app/app.dart';
 import 'package:grimoire_desktop/campaigns/campaign_resources.dart';
 import 'package:grimoire_desktop/campaigns/member_sheet.dart';
@@ -29,6 +30,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import 'fake_account.dart';
+import 'fake_library_tools.dart';
 import 'fake_people.dart';
 import 'fake_settings.dart';
 import 'fake_maps.dart';
@@ -111,6 +113,9 @@ class FakeGrimoire {
 
   /// The admin's server settings, folder restrictions and single sign-on.
   final settings = FakeSettings();
+
+  /// Scans, cleanup, naming patterns and variant rules.
+  final tools = FakeLibraryTools();
 
   /// A tiny PNG, for files that must draw.
   static List<int> get png => _png;
@@ -1210,6 +1215,8 @@ class FakeGrimoire {
       ..ui = uiSettings
       ..values['password_auth_enabled'] = passwordAuth
       ..values['guest_access_enabled'] = guestAccess;
+    final libraryReply = tools.handle(r);
+    if (libraryReply != null) return libraryReply;
     final settingsReply = settings.handle(r, byKey: r.headers['X-API-Key'] != null);
     passwordAuth = settings.values['password_auth_enabled'] == true;
     guestAccess = settings.values['guest_access_enabled'] == true;
@@ -1343,6 +1350,8 @@ Widget testApp({
   FakePlayers? players,
   MemorySoundboardStore? soundboards,
   String? timeZone = 'America/Vancouver',
+  // East of UTC, so a Monday morning is still Sunday there.
+  Duration utcOffset = const Duration(hours: 9),
 }) {
   final playerFactory = players ?? FakePlayers();
   GrimoireClient factory(Uri url, Credentials credentials, CredentialsListener? onChanged) {
@@ -1384,6 +1393,7 @@ Widget testApp({
       trackPlayerFactoryProvider.overrideWithValue(playerFactory.make),
       soundboardStoreProvider.overrideWithValue(soundboards ?? MemorySoundboardStore()),
       localTimeZoneProvider.overrideWithValue(timeZone),
+      utcOffsetProvider.overrideWithValue(utcOffset),
       noteDraftStoreProvider.overrideWithValue(noteDrafts ?? MemoryNoteDraftStore()),
     ],
     child: const GrimoireDesktopApp(),
