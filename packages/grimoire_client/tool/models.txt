@@ -146,3 +146,16 @@ AudioSetsResponse
 AudioSetOut
 AudioSetCreate
 AudioSetUpdate
+
+# Settings: the user's own
+SessionOut
+RevokeOtherSessionsResponse
+PasswordChange
+PreferencesUpdate
+PreferencesResponse
+OpdsStatusResponse
+ApiKeyOut
+ApiKeyCreate
+ApiKeyUpdate
+ApiKeyWithSecret
+ApiKeyPermissionOut

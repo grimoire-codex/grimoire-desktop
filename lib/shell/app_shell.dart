@@ -233,6 +233,13 @@ class _Sidebar extends ConsumerWidget {
                     style: text.bodySmall?.copyWith(color: GrimoireColors.textMuted),
                   ),
                 ),
+              if (!guest)
+                _NavItem(
+                  icon: Icons.settings_outlined,
+                  label: 'Settings',
+                  selected: path.startsWith('/settings'),
+                  onTap: () => context.go('/settings'),
+                ),
               _NavItem(
                 icon: Icons.open_in_new,
                 label: 'Open in browser',

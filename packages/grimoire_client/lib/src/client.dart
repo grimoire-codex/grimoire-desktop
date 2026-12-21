@@ -92,6 +92,89 @@ class GrimoireClient {
   /// The signed-in user. Also the way to check that an API key works.
   Future<AuthMeResponse> me() async => AuthMeResponse.fromJson(await _json('GET', '/api/auth/me'));
 
+  // ------------------------------------------------------ your account
+
+  /// The devices signed in to this account, this one marked `current`.
+  Future<List<SessionOut>> sessions() async =>
+      _list(await _jsonAny('GET', '/api/auth/sessions'), SessionOut.fromJson);
+
+  /// Signs device [sessionId] out.
+  Future<void> revokeSession(String sessionId) =>
+      _send('DELETE', '/api/auth/sessions/${_seg(sessionId)}');
+
+  /// Signs out every device but this one; how many were.
+  Future<int> revokeOtherSessions() async =>
+      RevokeOtherSessionsResponse.fromJson(await _json('DELETE', '/api/auth/sessions/others'))
+          .revoked;
+
+  /// Saves the preferences [changes] sets; the rest stay as they are.
+  Future<PreferencesResponse> updatePreferences(PreferencesUpdate changes) async =>
+      PreferencesResponse.fromJson(
+        await _json('PATCH', '/api/users/me/preferences', body: _withoutNulls(changes.toJson())),
+      );
+
+  /// Goes back to the sidebar stats the admin chose.
+  Future<PreferencesResponse> useDefaultSidebarStats() async => PreferencesResponse.fromJson(
+    await _json('PATCH', '/api/users/me/preferences', body: {'sidebar_stats': null}),
+  );
+
+  /// Changes the password; this device stays signed in.
+  Future<void> changePassword(String current, String next) => _send(
+    'PATCH',
+    '/api/users/me/password',
+    body: PasswordChange(currentPassword: current, newPassword: next).toJson(),
+  );
+
+  /// Deletes this account for good. Refused for an admin.
+  Future<void> deleteAccount() => _send('DELETE', '/api/users/me');
+
+  /// This user's OPDS feed for e-reader apps: whether it's on, and its URLs.
+  Future<OpdsStatusResponse> opds() async =>
+      OpdsStatusResponse.fromJson(await _json('GET', '/api/users/me/opds'));
+
+  /// Turns the feed on, or gives it a new URL, the old one stopping at once.
+  Future<OpdsStatusResponse> regenerateOpds() async =>
+      OpdsStatusResponse.fromJson(await _json('POST', '/api/users/me/opds/generate'));
+
+  /// Turns the feed off; its URL stops working.
+  Future<OpdsStatusResponse> disableOpds() async =>
+      OpdsStatusResponse.fromJson(await _json('DELETE', '/api/users/me/opds'));
+
+  /// This user's API keys, or with [all] every user's (admins only).
+  Future<List<ApiKeyOut>> apiKeys({bool all = false}) async => _list(
+    await _jsonAny('GET', '/api/api-keys', query: {if (all) 'all': 'true'}),
+    ApiKeyOut.fromJson,
+  );
+
+  /// What a key can be given: each area and the levels this user may grant.
+  Future<List<ApiKeyPermissionOut>> apiKeyPermissions() async =>
+      _list(await _jsonAny('GET', '/api/api-keys/permissions'), ApiKeyPermissionOut.fromJson);
+
+  /// Makes a key; its secret comes back this once.
+  Future<ApiKeyWithSecret> createApiKey(ApiKeyCreate key) async => ApiKeyWithSecret.fromJson(
+    await _json('POST', '/api/api-keys', body: _withoutNulls(key.toJson())),
+  );
+
+  /// Renames a key, or changes its areas or when it expires. [neverExpires]
+  /// sends an explicit null expiry; [ApiKeyUpdate.expiresAt] left null keeps it.
+  Future<ApiKeyOut> updateApiKey(
+    String keyId,
+    ApiKeyUpdate changes, {
+    bool neverExpires = false,
+  }) async => ApiKeyOut.fromJson(
+    await _json(
+      'PATCH',
+      '/api/api-keys/${_seg(keyId)}',
+      body: {..._withoutNulls(changes.toJson()), if (neverExpires) 'expires_at': null},
+    ),
+  );
+
+  /// Gives a key a new secret, which comes back this once; the old one stops.
+  Future<ApiKeyWithSecret> regenerateApiKey(String keyId) async =>
+      ApiKeyWithSecret.fromJson(await _json('POST', '/api/api-keys/${_seg(keyId)}/regenerate'));
+
+  Future<void> revokeApiKey(String keyId) => _send('DELETE', '/api/api-keys/${_seg(keyId)}');
+
   /// Revokes the session on the server (best effort) and forgets the credentials.
   Future<void> logout() async {
     final refresh = _credentials.refreshToken;

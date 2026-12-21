@@ -6,6 +6,159 @@
 
 import '../json.dart';
 
+class ApiKeyCreate {
+  const ApiKeyCreate({this.expiresAt, this.name = '', this.permissions});
+
+  factory ApiKeyCreate.fromJson(Map<String, Object?> json) => ApiKeyCreate(
+    expiresAt: readString(json['expires_at']),
+    name: readString(json['name']) ?? '',
+    permissions: readMap(json['permissions'], (e) => readString(e)),
+  );
+
+  final String? expiresAt;
+  final String name;
+  final Map<String, String>? permissions;
+
+  Map<String, Object?> toJson() => {
+    'expires_at': expiresAt,
+    'name': name,
+    'permissions': permissions,
+  };
+}
+
+/// A key as listed: everything but the secret, which is never stored.
+class ApiKeyOut {
+  const ApiKeyOut({
+    this.clientName,
+    this.createdAt,
+    this.expired = false,
+    this.expiresAt,
+    this.id = '',
+    this.kind = 'key',
+    this.lastUsedAt,
+    this.name = '',
+    this.permissions = const {},
+    this.prefix = '',
+    this.redirectHost,
+    this.userId = '',
+    this.username,
+  });
+
+  factory ApiKeyOut.fromJson(Map<String, Object?> json) => ApiKeyOut(
+    clientName: readString(json['client_name']),
+    createdAt: readString(json['created_at']),
+    expired: readBool(json['expired']) ?? false,
+    expiresAt: readString(json['expires_at']),
+    id: readString(json['id']) ?? '',
+    kind: readString(json['kind']) ?? 'key',
+    lastUsedAt: readString(json['last_used_at']),
+    name: readString(json['name']) ?? '',
+    permissions: readMap(json['permissions'], (e) => readString(e)) ?? const {},
+    prefix: readString(json['prefix']) ?? '',
+    redirectHost: readString(json['redirect_host']),
+    userId: readString(json['user_id']) ?? '',
+    username: readString(json['username']),
+  );
+
+  final String? clientName;
+  final String? createdAt;
+  final bool expired;
+  final String? expiresAt;
+  final String id;
+  final String kind;
+  final String? lastUsedAt;
+  final String name;
+  final Map<String, String> permissions;
+  final String prefix;
+  final String? redirectHost;
+  final String userId;
+  final String? username;
+
+  Map<String, Object?> toJson() => {
+    'client_name': clientName,
+    'created_at': createdAt,
+    'expired': expired,
+    'expires_at': expiresAt,
+    'id': id,
+    'kind': kind,
+    'last_used_at': lastUsedAt,
+    'name': name,
+    'permissions': permissions,
+    'prefix': prefix,
+    'redirect_host': redirectHost,
+    'user_id': userId,
+    'username': username,
+  };
+}
+
+class ApiKeyPermissionOut {
+  const ApiKeyPermissionOut({
+    this.description = '',
+    this.group = '',
+    this.id = '',
+    this.levels = const [],
+    this.tags = const [],
+  });
+
+  factory ApiKeyPermissionOut.fromJson(Map<String, Object?> json) => ApiKeyPermissionOut(
+    description: readString(json['description']) ?? '',
+    group: readString(json['group']) ?? '',
+    id: readString(json['id']) ?? '',
+    levels: readList(json['levels'], (e) => readString(e)) ?? const [],
+    tags: readList(json['tags'], (e) => readString(e)) ?? const [],
+  );
+
+  final String description;
+  final String group;
+  final String id;
+  final List<String> levels;
+  final List<String> tags;
+
+  Map<String, Object?> toJson() => {
+    'description': description,
+    'group': group,
+    'id': id,
+    'levels': levels.map((e) => e).toList(),
+    'tags': tags.map((e) => e).toList(),
+  };
+}
+
+/// Every field optional; send ``expires_at: null`` to make a key never expire.
+class ApiKeyUpdate {
+  const ApiKeyUpdate({this.expiresAt, this.name, this.permissions});
+
+  factory ApiKeyUpdate.fromJson(Map<String, Object?> json) => ApiKeyUpdate(
+    expiresAt: readString(json['expires_at']),
+    name: readString(json['name']),
+    permissions: readMap(json['permissions'], (e) => readString(e)),
+  );
+
+  final String? expiresAt;
+  final String? name;
+  final Map<String, String>? permissions;
+
+  Map<String, Object?> toJson() => {
+    'expires_at': expiresAt,
+    'name': name,
+    'permissions': permissions,
+  };
+}
+
+/// Create/regenerate response: the only time the full key is returned.
+class ApiKeyWithSecret {
+  const ApiKeyWithSecret({this.apiKey = const ApiKeyOut(), this.key = ''});
+
+  factory ApiKeyWithSecret.fromJson(Map<String, Object?> json) => ApiKeyWithSecret(
+    apiKey: readObject(json['api_key'], ApiKeyOut.fromJson) ?? const ApiKeyOut(),
+    key: readString(json['key']) ?? '',
+  );
+
+  final ApiKeyOut apiKey;
+  final String key;
+
+  Map<String, Object?> toJson() => {'api_key': apiKey.toJson(), 'key': key};
+}
+
 class AudioChapterOut {
   const AudioChapterOut({this.start = 0, this.title = ''});
 
@@ -3709,6 +3862,41 @@ class MemberTokenUploadOut {
   Map<String, Object?> toJson() => {'character_token_path': characterTokenPath};
 }
 
+class OpdsFeedUrl {
+  const OpdsFeedUrl({this.url = '', this.version = ''});
+
+  factory OpdsFeedUrl.fromJson(Map<String, Object?> json) =>
+      OpdsFeedUrl(url: readString(json['url']) ?? '', version: readString(json['version']) ?? '');
+
+  final String url;
+  final String version;
+
+  Map<String, Object?> toJson() => {'url': url, 'version': version};
+}
+
+class OpdsStatusResponse {
+  const OpdsStatusResponse({this.feedUrl, this.feedUrls, this.hasToken, this.opdsEnabled = false});
+
+  factory OpdsStatusResponse.fromJson(Map<String, Object?> json) => OpdsStatusResponse(
+    feedUrl: readString(json['feed_url']),
+    feedUrls: readList(json['feed_urls'], (e) => readObject(e, OpdsFeedUrl.fromJson)),
+    hasToken: readBool(json['has_token']),
+    opdsEnabled: readBool(json['opds_enabled']) ?? false,
+  );
+
+  final String? feedUrl;
+  final List<OpdsFeedUrl>? feedUrls;
+  final bool? hasToken;
+  final bool opdsEnabled;
+
+  Map<String, Object?> toJson() => {
+    'feed_url': feedUrl,
+    'feed_urls': feedUrls?.map((e) => e.toJson()).toList(),
+    'has_token': hasToken,
+    'opds_enabled': opdsEnabled,
+  };
+}
+
 class OwnerTokenUploadOut {
   const OwnerTokenUploadOut({this.ownerTokenPath = ''});
 
@@ -3718,6 +3906,23 @@ class OwnerTokenUploadOut {
   final String ownerTokenPath;
 
   Map<String, Object?> toJson() => {'owner_token_path': ownerTokenPath};
+}
+
+class PasswordChange {
+  const PasswordChange({this.currentPassword = '', this.newPassword = ''});
+
+  factory PasswordChange.fromJson(Map<String, Object?> json) => PasswordChange(
+    currentPassword: readString(json['current_password']) ?? '',
+    newPassword: readString(json['new_password']) ?? '',
+  );
+
+  final String currentPassword;
+  final String newPassword;
+
+  Map<String, Object?> toJson() => {
+    'current_password': currentPassword,
+    'new_password': newPassword,
+  };
 }
 
 /// Which part of a portrait a frame shows.
@@ -3756,6 +3961,62 @@ class PortraitResponse {
   Map<String, Object?> toJson() => {
     'portrait_path': portraitPath,
     'portrait_version': portraitVersion,
+  };
+}
+
+/// Echoes the stored values, which are all nullable columns.
+class PreferencesResponse {
+  const PreferencesResponse({
+    this.allowExplicit,
+    this.displayName,
+    this.email,
+    this.explicitLocked = false,
+    this.sidebarStats,
+  });
+
+  factory PreferencesResponse.fromJson(Map<String, Object?> json) => PreferencesResponse(
+    allowExplicit: readBool(json['allow_explicit']),
+    displayName: readString(json['display_name']),
+    email: readString(json['email']),
+    explicitLocked: readBool(json['explicit_locked']) ?? false,
+    sidebarStats: readList(json['sidebar_stats'], (e) => readString(e)),
+  );
+
+  final bool? allowExplicit;
+  final String? displayName;
+  final String? email;
+  final bool explicitLocked;
+  final List<String>? sidebarStats;
+
+  Map<String, Object?> toJson() => {
+    'allow_explicit': allowExplicit,
+    'display_name': displayName,
+    'email': email,
+    'explicit_locked': explicitLocked,
+    'sidebar_stats': sidebarStats?.map((e) => e).toList(),
+  };
+}
+
+class PreferencesUpdate {
+  const PreferencesUpdate({this.allowExplicit, this.displayName, this.email, this.sidebarStats});
+
+  factory PreferencesUpdate.fromJson(Map<String, Object?> json) => PreferencesUpdate(
+    allowExplicit: readBool(json['allow_explicit']),
+    displayName: readString(json['display_name']),
+    email: readString(json['email']),
+    sidebarStats: readList(json['sidebar_stats'], (e) => readString(e)),
+  );
+
+  final bool? allowExplicit;
+  final String? displayName;
+  final String? email;
+  final List<String>? sidebarStats;
+
+  Map<String, Object?> toJson() => {
+    'allow_explicit': allowExplicit,
+    'display_name': displayName,
+    'email': email,
+    'sidebar_stats': sidebarStats?.map((e) => e).toList(),
   };
 }
 
@@ -4019,6 +4280,23 @@ class ResourceUpdate {
     'shared_user_ids': sharedUserIds?.map((e) => e).toList(),
     'visibility': visibility,
   };
+}
+
+class RevokeOtherSessionsResponse {
+  const RevokeOtherSessionsResponse({this.keptCurrent = false, this.ok = false, this.revoked = 0});
+
+  factory RevokeOtherSessionsResponse.fromJson(Map<String, Object?> json) =>
+      RevokeOtherSessionsResponse(
+        keptCurrent: readBool(json['kept_current']) ?? false,
+        ok: readBool(json['ok']) ?? false,
+        revoked: readInt(json['revoked']) ?? 0,
+      );
+
+  final bool keptCurrent;
+  final bool ok;
+  final int revoked;
+
+  Map<String, Object?> toJson() => {'kept_current': keptCurrent, 'ok': ok, 'revoked': revoked};
 }
 
 /// The campaign schedule. ``definition`` is a free-form JSON column, and is
@@ -4548,6 +4826,51 @@ class SessionDateCancelOut {
   final String sessionDate;
 
   Map<String, Object?> toJson() => {'is_cancelled': isCancelled, 'session_date': sessionDate};
+}
+
+/// One live session row, as built by `core._session_payload`.
+class SessionOut {
+  const SessionOut({
+    this.createdAt,
+    this.current = false,
+    this.expiresAt,
+    this.id = '',
+    this.ipAddress,
+    this.lastUsedAt,
+    this.origin = '',
+    this.userAgent,
+  });
+
+  factory SessionOut.fromJson(Map<String, Object?> json) => SessionOut(
+    createdAt: readString(json['created_at']),
+    current: readBool(json['current']) ?? false,
+    expiresAt: readString(json['expires_at']),
+    id: readString(json['id']) ?? '',
+    ipAddress: readString(json['ip_address']),
+    lastUsedAt: readString(json['last_used_at']),
+    origin: readString(json['origin']) ?? '',
+    userAgent: readString(json['user_agent']),
+  );
+
+  final String? createdAt;
+  final bool current;
+  final String? expiresAt;
+  final String id;
+  final String? ipAddress;
+  final String? lastUsedAt;
+  final String origin;
+  final String? userAgent;
+
+  Map<String, Object?> toJson() => {
+    'created_at': createdAt,
+    'current': current,
+    'expires_at': expiresAt,
+    'id': id,
+    'ip_address': ipAddress,
+    'last_used_at': lastUsedAt,
+    'origin': origin,
+    'user_agent': userAgent,
+  };
 }
 
 /// One saved track/pad. ``loop`` is only meaningful for a soundboard pad.

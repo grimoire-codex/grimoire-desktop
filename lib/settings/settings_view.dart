@@ -1,0 +1,242 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:grimoire_client/grimoire_client.dart';
+
+import '../app/theme.dart';
+import '../campaigns/campaign_providers.dart';
+import '../sources/current_user.dart';
+import 'account_sections.dart';
+import 'connection_sections.dart';
+import 'preference_sections.dart';
+import 'settings_common.dart';
+
+/// One searchable section of an area.
+typedef SettingsEntry = ({String id, String title, String keywords});
+
+/// An area of Settings: its own page in the rail, made of sections.
+class SettingsArea {
+  const SettingsArea({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.icon,
+    required this.entries,
+    required this.build,
+    this.server = false,
+  });
+
+  final String id;
+  final String title;
+  final String description;
+  final IconData icon;
+
+  /// Whether it is one of the server's (admins only), rather than the user's own.
+  final bool server;
+  final List<SettingsEntry> entries;
+  final List<Widget> Function(AuthMeResponse me, UISettingsResponse? ui) build;
+}
+
+/// Every area, in the rail's order. Mirrors the web's settings `registry.ts`.
+final settingsAreas = <SettingsArea>[
+  SettingsArea(
+    id: 'account',
+    title: 'Account',
+    description:
+        'Your name and email, your password and signed-in devices, and deleting your account.',
+    icon: Icons.person_outline,
+    entries: const [
+      (id: 'profile', title: 'Profile', keywords: 'display name, email, mail, address'),
+      (id: 'password', title: 'Change password', keywords: 'password, reset'),
+      (
+        id: 'sessions',
+        title: 'Signed-in devices',
+        keywords: 'devices, log out, sign out, sessions',
+      ),
+      (id: 'delete-account', title: 'Delete account', keywords: 'remove, close account'),
+    ],
+    build: (me, ui) => const [
+      ProfileSection(),
+      PasswordSection(),
+      SessionsSection(),
+      DeleteAccountSection(),
+    ],
+  ),
+  SettingsArea(
+    id: 'preferences',
+    title: 'Preferences',
+    description: 'What you see, and the stats in your sidebar on the web.',
+    icon: Icons.tune,
+    entries: const [
+      (id: 'explicit', title: 'Content', keywords: 'explicit, adult, 18+, mature'),
+      (id: 'sidebar-stats', title: 'Sidebar stats', keywords: 'stats, counts, sidebar'),
+    ],
+    build: (me, ui) => const [ExplicitSection(), SidebarStatsSection()],
+  ),
+  SettingsArea(
+    id: 'connections',
+    title: 'Connections',
+    description: 'Reading apps and API keys.',
+    icon: Icons.link,
+    entries: const [
+      (id: 'opds', title: 'OPDS feed', keywords: 'e-reader, kavita, panels, chunky, feed, ebook'),
+      (id: 'api-keys', title: 'API keys', keywords: 'token, scripts, mcp, homepage, automation'),
+    ],
+    build: (me, ui) => [
+      const OpdsSection(),
+      if ((ui?.apiKeysEnabled ?? false) && me.apiKeysAllowed) const ApiKeysSection(),
+    ],
+  ),
+];
+
+/// Settings: the user's own areas, and the server's for an admin. Mirrors
+/// the web's `SettingsView`.
+class SettingsView extends ConsumerStatefulWidget {
+  const SettingsView({super.key, this.area});
+
+  final String? area;
+
+  @override
+  ConsumerState<SettingsView> createState() => _SettingsViewState();
+}
+
+class _SettingsViewState extends ConsumerState<SettingsView> {
+  String _query = '';
+
+  Future<void> _open(String area) async {
+    if (area == widget.area) return;
+    if (ref.read(settingsDirtyProvider).isNotEmpty) {
+      if (!await confirmDiscard(context)) return;
+      ref.read(settingsDirtyProvider.notifier).clear();
+    }
+    if (mounted) context.go('/settings/$area');
+  }
+
+  List<SettingsArea> _visible(AuthMeResponse me) => [
+    for (final a in settingsAreas)
+      if (!a.server || me.role == 'admin') a,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final me = ref.watch(currentUserProvider);
+    final ui = ref.watch(uiSettingsProvider).value;
+    final user = me.value;
+    if (user == null) {
+      return me.isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : const Center(child: Text('Sign in to change settings.'));
+    }
+    final areas = _visible(user);
+    final area = areas.where((a) => a.id == widget.area).firstOrNull ?? areas.first;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(width: 240, child: _rail(areas, area)),
+        const VerticalDivider(width: 1),
+        Expanded(
+          child: ListView(
+            key: ValueKey('area-${area.id}'),
+            padding: const EdgeInsets.fromLTRB(32, 24, 32, 40),
+            children: [
+              Text(area.title, style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 4),
+              Text(area.description, style: const TextStyle(color: GrimoireColors.textMuted)),
+              const SizedBox(height: 20),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 820),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: area.build(user, ui),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _rail(List<SettingsArea> areas, SettingsArea current) {
+    final q = _query.toLowerCase();
+    final hits = [
+      if (q.isNotEmpty)
+        for (final a in areas)
+          for (final e in a.entries)
+            if ('${a.title} ${e.title} ${e.keywords}'.toLowerCase().contains(q))
+              (area: a, entry: e),
+    ];
+    Widget item(SettingsArea a) => ListTile(
+      key: Key('area-${a.id}'),
+      dense: true,
+      selected: a.id == current.id,
+      selectedTileColor: GrimoireColors.cardHover,
+      leading: Icon(a.icon, size: 18),
+      title: Text(a.title),
+      onTap: () => _open(a.id),
+    );
+    final own = [
+      for (final a in areas)
+        if (!a.server) a,
+    ];
+    final server = [
+      for (final a in areas)
+        if (a.server) a,
+    ];
+    return Material(
+      color: GrimoireColors.sidebar,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(12, 20, 12, 20),
+        children: [
+          Text('Settings', style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('settings-search'),
+            decoration: const InputDecoration(
+              hintText: 'Search settings',
+              prefixIcon: Icon(Icons.search, size: 18),
+              isDense: true,
+            ),
+            onChanged: (v) => setState(() => _query = v.trim()),
+          ),
+          const SizedBox(height: 12),
+          if (q.isNotEmpty) ...[
+            if (hits.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(8),
+                child: Text('Nothing matches.', style: TextStyle(color: GrimoireColors.textMuted)),
+              ),
+            for (final h in hits)
+              ListTile(
+                key: Key('hit-${h.entry.id}'),
+                dense: true,
+                title: Text(h.entry.title),
+                subtitle: Text(h.area.title),
+                onTap: () => _open(h.area.id),
+              ),
+          ] else ...[
+            const _Group('You'),
+            for (final a in own) item(a),
+            if (server.isNotEmpty) ...[const SizedBox(height: 12), const _Group('Server')],
+            for (final a in server) item(a),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Group extends StatelessWidget {
+  const _Group(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+    child: Text(
+      text.toUpperCase(),
+      style: const TextStyle(fontSize: 11, letterSpacing: 1, color: GrimoireColors.textMuted),
+    ),
+  );
+}

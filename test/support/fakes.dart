@@ -28,6 +28,7 @@ import 'package:grimoire_desktop/widgets/save_file.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'fake_account.dart';
 import 'fake_maps.dart';
 import 'fake_player.dart';
 import 'fake_wiki.dart';
@@ -99,6 +100,9 @@ class FakeGrimoire {
 
   /// Saved playlists and soundboards, by id.
   final audioSets = <String, Map<String, Object?>>{};
+
+  /// The signed-in user's own settings: devices, OPDS feed, API keys.
+  final account = FakeAccount();
 
   /// A tiny PNG, for files that must draw.
   static List<int> get png => _png;
@@ -1187,6 +1191,8 @@ class FakeGrimoire {
     }
     if (!_authorized(r)) return json({'detail': 'Not authenticated'}, 401);
     if (path == '/api/auth/me') return json(user);
+    final accountReply = account.handle(r, me);
+    if (accountReply != null) return accountReply;
     final contentReply = _content(r);
     if (contentReply != null) return contentReply;
     final campaignReply = _campaigns(r);

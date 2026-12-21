@@ -20,6 +20,8 @@ import '../media/token_view.dart';
 import '../media/tokens.dart';
 import '../reader/reader_view.dart';
 import '../search/search_view.dart';
+import '../settings/settings_common.dart';
+import '../settings/settings_view.dart';
 import '../shell/app_shell.dart';
 import '../sources/sources_controller.dart';
 import '../sources/sources_view.dart';
@@ -106,6 +108,17 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (_, state) => SearchView(initialQuery: state.uri.queryParameters['q'] ?? ''),
           ),
           GoRoute(path: '/sources', builder: (_, _) => const SourcesView()),
+          GoRoute(
+            path: '/settings',
+            onExit: (context, _) => leaveSettings(context, ref),
+            builder: (_, _) => const SettingsView(key: Key('settings')),
+          ),
+          GoRoute(
+            path: '/settings/:area',
+            onExit: (context, _) => leaveSettings(context, ref),
+            builder: (_, state) =>
+                SettingsView(key: const Key('settings'), area: state.pathParameters['area']),
+          ),
           GoRoute(path: '/campaigns', builder: (_, _) => const CampaignsView()),
           GoRoute(
             path: '/campaigns/:campaignId',
@@ -152,4 +165,13 @@ bool guestBarred(String path) =>
     path == '/tokens' ||
     path == '/audio' ||
     path == '/search' ||
+    path.startsWith('/settings') ||
     path.startsWith('/system/');
+
+/// Whether Settings may be left: asks first when edits are unsaved.
+Future<bool> leaveSettings(BuildContext context, Ref ref) async {
+  if (ref.read(settingsDirtyProvider).isEmpty) return true;
+  final ok = await confirmDiscard(context);
+  if (ok) ref.read(settingsDirtyProvider.notifier).clear();
+  return ok;
+}
