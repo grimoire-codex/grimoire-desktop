@@ -6,16 +6,57 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../app/theme.dart';
 
+/// The tint behind the GM's secrets.
+const secretTint = Color(0x40C9A84C);
+
+/// A link as [MarkdownView.linkBuilder] is handed it: where it points, its
+/// text already styled, and a way to make it clickable that the view cleans
+/// up after.
+class MarkdownLink {
+  MarkdownLink._(this.href, this.children, this.style, this._recognizers);
+
+  final String href;
+  final List<InlineSpan> children;
+  final TextStyle style;
+  final List<TapGestureRecognizer> _recognizers;
+
+  /// A recognizer calling [onTap], disposed with the view.
+  TapGestureRecognizer tap(VoidCallback onTap) {
+    final r = TapGestureRecognizer()..onTap = onTap;
+    _recognizers.add(r);
+    return r;
+  }
+}
+
+/// Draws a link a caller handles itself; null leaves it to the view.
+typedef MarkdownLinkBuilder = InlineSpan? Function(MarkdownLink link);
+
 /// Markdown drawn as native widgets, the way the web's `WikiMarkdown` reads it
 /// (GitHub-flavoured: tables, strikethrough, autolinks). Raw HTML is shown as
 /// text, never run, and only http(s) links open.
 class MarkdownView extends StatefulWidget {
-  const MarkdownView(this.source, {super.key, this.style});
+  const MarkdownView(
+    this.source, {
+    super.key,
+    this.style,
+    this.linkBuilder,
+    this.secretMark,
+    this.headingKey,
+  });
 
   final String source;
 
   /// The body text style; headings and code are drawn relative to it.
   final TextStyle? style;
+
+  /// Draws links the caller understands, such as a wiki's note links.
+  final MarkdownLinkBuilder? linkBuilder;
+
+  /// A character pair that marks text as the GM's secret, drawn tinted.
+  final String? secretMark;
+
+  /// A key for each heading, by its text, to scroll to it.
+  final Key? Function(String heading)? headingKey;
 
   @override
   State<MarkdownView> createState() => _MarkdownViewState();
@@ -57,16 +98,43 @@ class _MarkdownViewState extends State<MarkdownView> {
         widget.style ?? Theme.of(context).textTheme.bodyMedium ?? const TextStyle(fontSize: 14);
     return _Blocks(
       nodes: _document,
-      builder: _Builder(base: base, recognizers: _recognizers),
+      builder: _Builder(
+        base: base,
+        recognizers: _recognizers,
+        linkBuilder: widget.linkBuilder,
+        headingKey: widget.headingKey,
+        secretMark: widget.secretMark,
+      ),
     );
   }
 }
 
 class _Builder {
-  _Builder({required this.base, required this.recognizers});
+  _Builder({
+    required this.base,
+    required this.recognizers,
+    this.linkBuilder,
+    this.headingKey,
+    this.secretMark,
+  });
 
   final TextStyle base;
   final List<TapGestureRecognizer> recognizers;
+  final MarkdownLinkBuilder? linkBuilder;
+  final Key? Function(String heading)? headingKey;
+
+  /// Pairs of this character mark the GM's secrets in running text. They are
+  /// read as the text is drawn, in order, so a secret may hold formatting.
+  final String? secretMark;
+  bool _inSecret = false;
+
+  _Builder withBase(TextStyle style) => _Builder(
+    base: style,
+    recognizers: recognizers,
+    linkBuilder: linkBuilder,
+    headingKey: headingKey,
+    secretMark: secretMark,
+  );
 
   double get _size => base.fontSize ?? 14;
 
@@ -90,52 +158,93 @@ class _Builder {
     backgroundColor: GrimoireColors.input,
   );
 
-  /// [nodes] as one run of text, styled by the elements they sit in.
-  List<InlineSpan> inline(List<md.Node>? nodes, TextStyle style) => [
+  /// [nodes] as one run of text, styled by the elements they sit in. A run
+  /// starts outside any secret.
+  List<InlineSpan> inline(List<md.Node>? nodes, TextStyle style) {
+    _inSecret = false;
+    return _inline(nodes, style);
+  }
+
+  List<InlineSpan> _inline(List<md.Node>? nodes, TextStyle style) => [
     for (final node in nodes ?? const <md.Node>[]) ..._inlineNode(node, style),
   ];
 
+  TextStyle _secretStyle(TextStyle style) =>
+      _inSecret ? style.copyWith(backgroundColor: secretTint) : style;
+
+  Iterable<InlineSpan> _text(String text, TextStyle style) sync* {
+    final mark = secretMark;
+    if (mark == null || !text.contains(mark)) {
+      yield TextSpan(text: text, style: _secretStyle(style));
+      return;
+    }
+    final parts = text.split(mark);
+    for (var i = 0; i < parts.length; i++) {
+      if (i > 0) {
+        _inSecret = !_inSecret;
+        // Screen readers hear where the secret starts and ends, as on the web.
+        yield TextSpan(text: '', semanticsLabel: _inSecret ? 'GM secret: ' : ' end of GM secret');
+      }
+      if (parts[i].isNotEmpty) yield TextSpan(text: parts[i], style: _secretStyle(style));
+    }
+  }
+
   Iterable<InlineSpan> _inlineNode(md.Node node, TextStyle style) sync* {
     if (node is md.Text) {
-      yield TextSpan(text: node.text, style: style);
+      yield* _text(node.text, style);
       return;
     }
     if (node is! md.Element) return;
     switch (node.tag) {
       case 'em':
-        yield* inline(node.children, style.copyWith(fontStyle: FontStyle.italic));
+        yield* _inline(node.children, style.copyWith(fontStyle: FontStyle.italic));
       case 'strong':
-        yield* inline(node.children, style.copyWith(fontWeight: FontWeight.w700));
+        yield* _inline(node.children, style.copyWith(fontWeight: FontWeight.w700));
       case 'del':
-        yield* inline(node.children, style.copyWith(decoration: TextDecoration.lineThrough));
+        yield* _inline(node.children, style.copyWith(decoration: TextDecoration.lineThrough));
       case 'code':
-        yield TextSpan(text: node.textContent, style: code);
+        // Code is literal: a secret's marks inside it are its pipes again.
+        final mark = secretMark;
+        final text = mark == null ? node.textContent : node.textContent.replaceAll(mark, '||');
+        yield TextSpan(text: text, style: code);
       case 'br':
         yield const TextSpan(text: '\n');
       case 'img':
         final alt = node.attributes['alt'] ?? '';
         if (alt.isNotEmpty) yield TextSpan(text: '[$alt]', style: style);
       case 'a':
-        final href = safeLink(node.attributes['href']);
         final linkStyle = style.copyWith(
           color: GrimoireColors.accent,
           decoration: TextDecoration.underline,
           decorationColor: GrimoireColors.accent.withValues(alpha: 0.5),
         );
+        final custom = linkBuilder?.call(
+          MarkdownLink._(
+            node.attributes['href'] ?? '',
+            _inline(node.children, linkStyle),
+            linkStyle,
+            recognizers,
+          ),
+        );
+        if (custom != null) {
+          yield custom;
+          return;
+        }
+        final href = safeLink(node.attributes['href']);
         if (href == null) {
-          yield* inline(node.children, linkStyle.copyWith(decoration: TextDecoration.none));
+          yield* _inline(node.children, linkStyle.copyWith(decoration: TextDecoration.none));
           return;
         }
         final recognizer = TapGestureRecognizer()
           ..onTap = () => launchUrl(Uri.parse(href), mode: LaunchMode.externalApplication);
         recognizers.add(recognizer);
         yield TextSpan(
-          children: inline(node.children, linkStyle),
+          children: _inline(node.children, linkStyle),
           recognizer: recognizer,
           mouseCursor: SystemMouseCursors.click,
         );
       default:
-        yield* inline(node.children, style);
+        yield* _inline(node.children, style);
     }
   }
 }
@@ -175,6 +284,7 @@ class _Blocks extends StatelessWidget {
       case 'h1' || 'h2' || 'h3' || 'h4' || 'h5' || 'h6':
         final level = int.parse(node.tag.substring(1));
         return Padding(
+          key: b.headingKey?.call(node.textContent),
           padding: EdgeInsets.only(top: level <= 2 ? 4 : 0),
           child: Text.rich(TextSpan(children: b.inline(node.children, b.heading(level)))),
         );
@@ -190,15 +300,13 @@ class _Blocks extends StatelessWidget {
             style: const TextStyle(color: GrimoireColors.textDim),
             child: _Blocks(
               nodes: node.children ?? const [],
-              builder: _Builder(
-                base: b.base.copyWith(color: GrimoireColors.textDim),
-                recognizers: b.recognizers,
-              ),
+              builder: b.withBase(b.base.copyWith(color: GrimoireColors.textDim)),
             ),
           ),
         );
       case 'pre':
-        return Container(
+        final language = _language(node);
+        final code = Container(
           width: double.infinity,
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
@@ -214,6 +322,21 @@ class _Blocks extends StatelessWidget {
             ),
           ),
         );
+        if (language != 'mermaid') return code;
+        // Diagrams are drawn by Mermaid in the browser; here they show
+        // their source, labelled, rather than nothing.
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Diagram (shown as its Mermaid source)',
+              style: b.base.copyWith(fontSize: b._size * 0.8, color: GrimoireColors.textMuted),
+            ),
+            const SizedBox(height: 4),
+            code,
+          ],
+        );
       case 'ul' || 'ol':
         return _list(node);
       case 'table':
@@ -223,6 +346,14 @@ class _Blocks extends StatelessWidget {
         if (children == null || children.isEmpty) return null;
         return Text.rich(TextSpan(children: b.inline(children, b.base)));
     }
+  }
+
+  /// A fenced block's language, from the `language-…` class the parser gives its code.
+  String? _language(md.Element pre) {
+    final code = pre.children?.firstOrNull;
+    if (code is! md.Element) return null;
+    final cls = code.attributes['class'] ?? '';
+    return cls.startsWith('language-') ? cls.substring(9) : null;
   }
 
   Widget _list(md.Element list) {

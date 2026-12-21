@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../campaigns/campaign_view.dart';
 import '../campaigns/campaigns_view.dart';
+import '../campaigns/wiki/notes_view.dart';
+import '../campaigns/wiki/wiki_editor.dart' show activeNoteEditorGuard;
 import '../characters/character_view.dart';
 import '../characters/characters_view.dart';
 import '../connect/connect_view.dart';
@@ -71,6 +73,16 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (_, state) => CampaignView(
               key: ValueKey(state.pathParameters['campaignId']),
               campaignId: state.pathParameters['campaignId']!,
+            ),
+          ),
+          GoRoute(
+            path: '/campaigns/:campaignId/notes',
+            // An edit that won't save itself asks before the notes are left.
+            onExit: (_, _) async => await activeNoteEditorGuard?.call() ?? true,
+            builder: (_, state) => NotesView(
+              key: ValueKey('notes-${state.pathParameters['campaignId']}'),
+              campaignId: state.pathParameters['campaignId']!,
+              initialNote: state.uri.queryParameters['note'],
             ),
           ),
           GoRoute(path: '/characters', builder: (_, _) => const CharactersView()),

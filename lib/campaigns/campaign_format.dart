@@ -59,3 +59,10 @@ GrimoireImage? memberArtImage(
         ),
       )
     : null;
+
+/// A moment as "Jan 3, 2026, 7:30 PM".
+String formatDateTime(DateTime at) {
+  final hour = at.hour % 12 == 0 ? 12 : at.hour % 12;
+  final minute = at.minute.toString().padLeft(2, '0');
+  return '${_months[at.month - 1]} ${at.day}, ${at.year}, $hour:$minute ${at.hour < 12 ? 'AM' : 'PM'}';
+}

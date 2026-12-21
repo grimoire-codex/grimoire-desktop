@@ -97,3 +97,17 @@ MemberTokenUploadOut
 OwnerTokenUploadOut
 MemberSheetOut
 SheetSourcesOut
+
+# Notes wiki
+WikiPageListItem
+WikiPageDetailOut
+WikiPageSummaryOut
+WikiPageCreate
+WikiPageUpdate
+WikiReorder
+WikiPageHiddenOut
+WikiPageTitleOut
+WikiSearchOut
+WikiHistoryOut
+WikiRevisionOut
+WikiTrashItemOut

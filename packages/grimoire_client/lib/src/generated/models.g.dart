@@ -4680,3 +4680,863 @@ class VariantEntry {
     'title': title,
   };
 }
+
+/// A page linking here. ``via_pin`` when a pin on its map is (one of) the links.
+class WikiBacklinkOut {
+  const WikiBacklinkOut({
+    this.icon,
+    this.iconColor,
+    this.id = '',
+    this.pageType,
+    this.parentId,
+    this.sessionDate,
+    this.slug = '',
+    this.sortOrder,
+    this.title = '',
+    this.updatedAt,
+    this.viaPin = false,
+    this.visibility,
+  });
+
+  factory WikiBacklinkOut.fromJson(Map<String, Object?> json) => WikiBacklinkOut(
+    icon: readString(json['icon']),
+    iconColor: readString(json['icon_color']),
+    id: readString(json['id']) ?? '',
+    pageType: readString(json['page_type']),
+    parentId: readString(json['parent_id']),
+    sessionDate: readString(json['session_date']),
+    slug: readString(json['slug']) ?? '',
+    sortOrder: readInt(json['sort_order']),
+    title: readString(json['title']) ?? '',
+    updatedAt: readString(json['updated_at']),
+    viaPin: readBool(json['via_pin']) ?? false,
+    visibility: readString(json['visibility']),
+  );
+
+  final String? icon;
+  final String? iconColor;
+  final String id;
+  final String? pageType;
+  final String? parentId;
+  final String? sessionDate;
+  final String slug;
+  final int? sortOrder;
+  final String title;
+  final String? updatedAt;
+  final bool viaPin;
+  final String? visibility;
+
+  Map<String, Object?> toJson() => {
+    'icon': icon,
+    'icon_color': iconColor,
+    'id': id,
+    'page_type': pageType,
+    'parent_id': parentId,
+    'session_date': sessionDate,
+    'slug': slug,
+    'sort_order': sortOrder,
+    'title': title,
+    'updated_at': updatedAt,
+    'via_pin': viaPin,
+    'visibility': visibility,
+  };
+}
+
+/// One ATX heading from ``wikilinks.extract_headings``.
+class WikiHeadingOut {
+  const WikiHeadingOut({this.level = 0, this.text = ''});
+
+  factory WikiHeadingOut.fromJson(Map<String, Object?> json) =>
+      WikiHeadingOut(level: readInt(json['level']) ?? 0, text: readString(json['text']) ?? '');
+
+  final int level;
+  final String text;
+
+  Map<String, Object?> toJson() => {'level': level, 'text': text};
+}
+
+/// ``list_history`` - a page's versions, newest first.
+class WikiHistoryOut {
+  const WikiHistoryOut({this.canRestore = false, this.pageId = '', this.revisions = const []});
+
+  factory WikiHistoryOut.fromJson(Map<String, Object?> json) => WikiHistoryOut(
+    canRestore: readBool(json['can_restore']) ?? false,
+    pageId: readString(json['page_id']) ?? '',
+    revisions:
+        readList(json['revisions'], (e) => readObject(e, WikiRevisionSummaryOut.fromJson)) ??
+        const [],
+  );
+
+  final bool canRestore;
+  final String pageId;
+  final List<WikiRevisionSummaryOut> revisions;
+
+  Map<String, Object?> toJson() => {
+    'can_restore': canRestore,
+    'page_id': pageId,
+    'revisions': revisions.map((e) => e.toJson()).toList(),
+  };
+}
+
+/// What a map page shows, from ``_wiki_maps.resolve_page_map``.
+///
+/// ``source`` is ``library`` (a library map, by ``id``), ``file`` (the
+/// campaign's own image, by ``id``), ``missing`` (its picture has gone, so
+/// the page renders a placeholder with Replace map and keeps its pins),
+/// ``none`` (no picture chosen yet), or ``hidden`` (a picture this viewer may
+/// not see, such as a map the campaign links as GM-only; no id or name).
+class WikiMapOut {
+  const WikiMapOut({this.hasThumbnail = false, this.id, this.name, this.source = ''});
+
+  factory WikiMapOut.fromJson(Map<String, Object?> json) => WikiMapOut(
+    hasThumbnail: readBool(json['has_thumbnail']) ?? false,
+    id: readString(json['id']),
+    name: readString(json['name']),
+    source: readString(json['source']) ?? '',
+  );
+
+  final bool hasThumbnail;
+  final String? id;
+  final String? name;
+  final String source;
+
+  Map<String, Object?> toJson() => {
+    'has_thumbnail': hasThumbnail,
+    'id': id,
+    'name': name,
+    'source': source,
+  };
+}
+
+/// One pin as this viewer may see it, from ``_wiki_maps.pin_out``.
+class WikiMapPinOut {
+  const WikiMapPinOut({
+    this.canEdit = false,
+    this.icon,
+    this.iconColor,
+    this.id = '',
+    this.label = '',
+    this.sortOrder = 0,
+    this.targetIcon,
+    this.targetIconColor,
+    this.targetPageId,
+    this.targetTitle,
+    this.visibility = '',
+    this.x = 0,
+    this.y = 0,
+  });
+
+  factory WikiMapPinOut.fromJson(Map<String, Object?> json) => WikiMapPinOut(
+    canEdit: readBool(json['can_edit']) ?? false,
+    icon: readString(json['icon']),
+    iconColor: readString(json['icon_color']),
+    id: readString(json['id']) ?? '',
+    label: readString(json['label']) ?? '',
+    sortOrder: readInt(json['sort_order']) ?? 0,
+    targetIcon: readString(json['target_icon']),
+    targetIconColor: readString(json['target_icon_color']),
+    targetPageId: readString(json['target_page_id']),
+    targetTitle: readString(json['target_title']),
+    visibility: readString(json['visibility']) ?? '',
+    x: readDouble(json['x']) ?? 0,
+    y: readDouble(json['y']) ?? 0,
+  );
+
+  final bool canEdit;
+  final String? icon;
+  final String? iconColor;
+  final String id;
+  final String label;
+  final int sortOrder;
+  final String? targetIcon;
+  final String? targetIconColor;
+  final String? targetPageId;
+  final String? targetTitle;
+  final String visibility;
+  final double x;
+  final double y;
+
+  Map<String, Object?> toJson() => {
+    'can_edit': canEdit,
+    'icon': icon,
+    'icon_color': iconColor,
+    'id': id,
+    'label': label,
+    'sort_order': sortOrder,
+    'target_icon': targetIcon,
+    'target_icon_color': targetIconColor,
+    'target_page_id': targetPageId,
+    'target_title': targetTitle,
+    'visibility': visibility,
+    'x': x,
+    'y': y,
+  };
+}
+
+class WikiPageCreate {
+  const WikiPageCreate({
+    this.autosave = false,
+    this.body = '',
+    this.icon,
+    this.iconColor,
+    this.mapFileId,
+    this.mapId,
+    this.pageType = 'note',
+    this.parentId,
+    this.sessionDate,
+    this.sharedUserIds,
+    this.sharedWriteUserIds,
+    this.title = '',
+    this.visibility = 'gm',
+  });
+
+  factory WikiPageCreate.fromJson(Map<String, Object?> json) => WikiPageCreate(
+    autosave: readBool(json['autosave']) ?? false,
+    body: readString(json['body']) ?? '',
+    icon: readString(json['icon']),
+    iconColor: readString(json['icon_color']),
+    mapFileId: readString(json['map_file_id']),
+    mapId: readString(json['map_id']),
+    pageType: readString(json['page_type']) ?? 'note',
+    parentId: readString(json['parent_id']),
+    sessionDate: readString(json['session_date']),
+    sharedUserIds: readList(json['shared_user_ids'], (e) => readString(e)),
+    sharedWriteUserIds: readList(json['shared_write_user_ids'], (e) => readString(e)),
+    title: readString(json['title']) ?? '',
+    visibility: readString(json['visibility']) ?? 'gm',
+  );
+
+  final bool autosave;
+  final String body;
+  final String? icon;
+  final String? iconColor;
+  final String? mapFileId;
+  final String? mapId;
+  final String pageType;
+  final String? parentId;
+  final String? sessionDate;
+  final List<String>? sharedUserIds;
+  final List<String>? sharedWriteUserIds;
+  final String title;
+  final String visibility;
+
+  Map<String, Object?> toJson() => {
+    'autosave': autosave,
+    'body': body,
+    'icon': icon,
+    'icon_color': iconColor,
+    'map_file_id': mapFileId,
+    'map_id': mapId,
+    'page_type': pageType,
+    'parent_id': parentId,
+    'session_date': sessionDate,
+    'shared_user_ids': sharedUserIds?.map((e) => e).toList(),
+    'shared_write_user_ids': sharedWriteUserIds?.map((e) => e).toList(),
+    'title': title,
+    'visibility': visibility,
+  };
+}
+
+/// One page in full, from ``get_page``.
+class WikiPageDetailOut {
+  const WikiPageDetailOut({
+    this.backlinks = const [],
+    this.body,
+    this.campaignId = '',
+    this.canClassify = false,
+    this.canDelete = false,
+    this.canEdit = false,
+    this.createdById,
+    this.createdByName,
+    this.icon,
+    this.iconColor,
+    this.id = '',
+    this.isHidden = false,
+    this.isMine = false,
+    this.map,
+    this.pageType,
+    this.parentId,
+    this.pins = const [],
+    this.sessionDate,
+    this.sharedUserIds = const [],
+    this.sharedWriteUserIds = const [],
+    this.slug = '',
+    this.title = '',
+    this.updatedAt,
+    this.visibility,
+  });
+
+  factory WikiPageDetailOut.fromJson(Map<String, Object?> json) => WikiPageDetailOut(
+    backlinks:
+        readList(json['backlinks'], (e) => readObject(e, WikiBacklinkOut.fromJson)) ?? const [],
+    body: readString(json['body']),
+    campaignId: readString(json['campaign_id']) ?? '',
+    canClassify: readBool(json['can_classify']) ?? false,
+    canDelete: readBool(json['can_delete']) ?? false,
+    canEdit: readBool(json['can_edit']) ?? false,
+    createdById: readString(json['created_by_id']),
+    createdByName: readString(json['created_by_name']),
+    icon: readString(json['icon']),
+    iconColor: readString(json['icon_color']),
+    id: readString(json['id']) ?? '',
+    isHidden: readBool(json['is_hidden']) ?? false,
+    isMine: readBool(json['is_mine']) ?? false,
+    map: readObject(json['map'], WikiMapOut.fromJson),
+    pageType: readString(json['page_type']),
+    parentId: readString(json['parent_id']),
+    pins: readList(json['pins'], (e) => readObject(e, WikiMapPinOut.fromJson)) ?? const [],
+    sessionDate: readString(json['session_date']),
+    sharedUserIds: readList(json['shared_user_ids'], (e) => readString(e)) ?? const [],
+    sharedWriteUserIds: readList(json['shared_write_user_ids'], (e) => readString(e)) ?? const [],
+    slug: readString(json['slug']) ?? '',
+    title: readString(json['title']) ?? '',
+    updatedAt: readString(json['updated_at']),
+    visibility: readString(json['visibility']),
+  );
+
+  final List<WikiBacklinkOut> backlinks;
+  final String? body;
+  final String campaignId;
+  final bool canClassify;
+  final bool canDelete;
+  final bool canEdit;
+  final String? createdById;
+  final String? createdByName;
+  final String? icon;
+  final String? iconColor;
+  final String id;
+  final bool isHidden;
+  final bool isMine;
+  final WikiMapOut? map;
+  final String? pageType;
+  final String? parentId;
+  final List<WikiMapPinOut> pins;
+  final String? sessionDate;
+  final List<String> sharedUserIds;
+  final List<String> sharedWriteUserIds;
+  final String slug;
+  final String title;
+  final String? updatedAt;
+  final String? visibility;
+
+  Map<String, Object?> toJson() => {
+    'backlinks': backlinks.map((e) => e.toJson()).toList(),
+    'body': body,
+    'campaign_id': campaignId,
+    'can_classify': canClassify,
+    'can_delete': canDelete,
+    'can_edit': canEdit,
+    'created_by_id': createdById,
+    'created_by_name': createdByName,
+    'icon': icon,
+    'icon_color': iconColor,
+    'id': id,
+    'is_hidden': isHidden,
+    'is_mine': isMine,
+    'map': map?.toJson(),
+    'page_type': pageType,
+    'parent_id': parentId,
+    'pins': pins.map((e) => e.toJson()).toList(),
+    'session_date': sessionDate,
+    'shared_user_ids': sharedUserIds.map((e) => e).toList(),
+    'shared_write_user_ids': sharedWriteUserIds.map((e) => e).toList(),
+    'slug': slug,
+    'title': title,
+    'updated_at': updatedAt,
+    'visibility': visibility,
+  };
+}
+
+/// ``hide_page`` / ``unhide_page`` — ``{"ok", "hidden"}``.
+class WikiPageHiddenOut {
+  const WikiPageHiddenOut({this.hidden = false, this.ok = false});
+
+  factory WikiPageHiddenOut.fromJson(Map<String, Object?> json) => WikiPageHiddenOut(
+    hidden: readBool(json['hidden']) ?? false,
+    ok: readBool(json['ok']) ?? false,
+  );
+
+  final bool hidden;
+  final bool ok;
+
+  Map<String, Object?> toJson() => {'hidden': hidden, 'ok': ok};
+}
+
+/// A page in ``list_pages``: the summary plus this viewer's permissions.
+class WikiPageListItem {
+  const WikiPageListItem({
+    this.canClassify = false,
+    this.canDelete = false,
+    this.canEdit = false,
+    this.icon,
+    this.iconColor,
+    this.id = '',
+    this.isHidden = false,
+    this.isMine = false,
+    this.pageType,
+    this.parentId,
+    this.sessionDate,
+    this.slug = '',
+    this.sortOrder,
+    this.title = '',
+    this.updatedAt,
+    this.visibility,
+  });
+
+  factory WikiPageListItem.fromJson(Map<String, Object?> json) => WikiPageListItem(
+    canClassify: readBool(json['can_classify']) ?? false,
+    canDelete: readBool(json['can_delete']) ?? false,
+    canEdit: readBool(json['can_edit']) ?? false,
+    icon: readString(json['icon']),
+    iconColor: readString(json['icon_color']),
+    id: readString(json['id']) ?? '',
+    isHidden: readBool(json['is_hidden']) ?? false,
+    isMine: readBool(json['is_mine']) ?? false,
+    pageType: readString(json['page_type']),
+    parentId: readString(json['parent_id']),
+    sessionDate: readString(json['session_date']),
+    slug: readString(json['slug']) ?? '',
+    sortOrder: readInt(json['sort_order']),
+    title: readString(json['title']) ?? '',
+    updatedAt: readString(json['updated_at']),
+    visibility: readString(json['visibility']),
+  );
+
+  final bool canClassify;
+  final bool canDelete;
+  final bool canEdit;
+  final String? icon;
+  final String? iconColor;
+  final String id;
+  final bool isHidden;
+  final bool isMine;
+  final String? pageType;
+  final String? parentId;
+  final String? sessionDate;
+  final String slug;
+  final int? sortOrder;
+  final String title;
+  final String? updatedAt;
+  final String? visibility;
+
+  Map<String, Object?> toJson() => {
+    'can_classify': canClassify,
+    'can_delete': canDelete,
+    'can_edit': canEdit,
+    'icon': icon,
+    'icon_color': iconColor,
+    'id': id,
+    'is_hidden': isHidden,
+    'is_mine': isMine,
+    'page_type': pageType,
+    'parent_id': parentId,
+    'session_date': sessionDate,
+    'slug': slug,
+    'sort_order': sortOrder,
+    'title': title,
+    'updated_at': updatedAt,
+    'visibility': visibility,
+  };
+}
+
+/// A search hit: the summary plus a body excerpt (may be empty).
+class WikiPageSearchHit {
+  const WikiPageSearchHit({
+    this.icon,
+    this.iconColor,
+    this.id = '',
+    this.pageType,
+    this.parentId,
+    this.sessionDate,
+    this.slug = '',
+    this.snippet = '',
+    this.sortOrder,
+    this.title = '',
+    this.updatedAt,
+    this.visibility,
+  });
+
+  factory WikiPageSearchHit.fromJson(Map<String, Object?> json) => WikiPageSearchHit(
+    icon: readString(json['icon']),
+    iconColor: readString(json['icon_color']),
+    id: readString(json['id']) ?? '',
+    pageType: readString(json['page_type']),
+    parentId: readString(json['parent_id']),
+    sessionDate: readString(json['session_date']),
+    slug: readString(json['slug']) ?? '',
+    snippet: readString(json['snippet']) ?? '',
+    sortOrder: readInt(json['sort_order']),
+    title: readString(json['title']) ?? '',
+    updatedAt: readString(json['updated_at']),
+    visibility: readString(json['visibility']),
+  );
+
+  final String? icon;
+  final String? iconColor;
+  final String id;
+  final String? pageType;
+  final String? parentId;
+  final String? sessionDate;
+  final String slug;
+  final String snippet;
+  final int? sortOrder;
+  final String title;
+  final String? updatedAt;
+  final String? visibility;
+
+  Map<String, Object?> toJson() => {
+    'icon': icon,
+    'icon_color': iconColor,
+    'id': id,
+    'page_type': pageType,
+    'parent_id': parentId,
+    'session_date': sessionDate,
+    'slug': slug,
+    'snippet': snippet,
+    'sort_order': sortOrder,
+    'title': title,
+    'updated_at': updatedAt,
+    'visibility': visibility,
+  };
+}
+
+/// A page's metadata, as built by ``wiki._page_summary``.
+///
+/// ``create_page`` / ``update_page`` return exactly this; the list and search
+/// endpoints extend it (see the subclasses below).
+class WikiPageSummaryOut {
+  const WikiPageSummaryOut({
+    this.icon,
+    this.iconColor,
+    this.id = '',
+    this.pageType,
+    this.parentId,
+    this.sessionDate,
+    this.slug = '',
+    this.sortOrder,
+    this.title = '',
+    this.updatedAt,
+    this.visibility,
+  });
+
+  factory WikiPageSummaryOut.fromJson(Map<String, Object?> json) => WikiPageSummaryOut(
+    icon: readString(json['icon']),
+    iconColor: readString(json['icon_color']),
+    id: readString(json['id']) ?? '',
+    pageType: readString(json['page_type']),
+    parentId: readString(json['parent_id']),
+    sessionDate: readString(json['session_date']),
+    slug: readString(json['slug']) ?? '',
+    sortOrder: readInt(json['sort_order']),
+    title: readString(json['title']) ?? '',
+    updatedAt: readString(json['updated_at']),
+    visibility: readString(json['visibility']),
+  );
+
+  final String? icon;
+  final String? iconColor;
+  final String id;
+  final String? pageType;
+  final String? parentId;
+  final String? sessionDate;
+  final String slug;
+  final int? sortOrder;
+  final String title;
+  final String? updatedAt;
+  final String? visibility;
+
+  Map<String, Object?> toJson() => {
+    'icon': icon,
+    'icon_color': iconColor,
+    'id': id,
+    'page_type': pageType,
+    'parent_id': parentId,
+    'session_date': sessionDate,
+    'slug': slug,
+    'sort_order': sortOrder,
+    'title': title,
+    'updated_at': updatedAt,
+    'visibility': visibility,
+  };
+}
+
+/// One autocomplete entry backing the `[[link]]` picker.
+class WikiPageTitleOut {
+  const WikiPageTitleOut({
+    this.ambiguous = false,
+    this.headings = const [],
+    this.id = '',
+    this.parentTitle,
+    this.slug = '',
+    this.title = '',
+  });
+
+  factory WikiPageTitleOut.fromJson(Map<String, Object?> json) => WikiPageTitleOut(
+    ambiguous: readBool(json['ambiguous']) ?? false,
+    headings: readList(json['headings'], (e) => readObject(e, WikiHeadingOut.fromJson)) ?? const [],
+    id: readString(json['id']) ?? '',
+    parentTitle: readString(json['parent_title']),
+    slug: readString(json['slug']) ?? '',
+    title: readString(json['title']) ?? '',
+  );
+
+  final bool ambiguous;
+  final List<WikiHeadingOut> headings;
+  final String id;
+  final String? parentTitle;
+  final String slug;
+  final String title;
+
+  Map<String, Object?> toJson() => {
+    'ambiguous': ambiguous,
+    'headings': headings.map((e) => e.toJson()).toList(),
+    'id': id,
+    'parent_title': parentTitle,
+    'slug': slug,
+    'title': title,
+  };
+}
+
+class WikiPageUpdate {
+  const WikiPageUpdate({
+    this.autosave = false,
+    this.baseBody,
+    this.body,
+    this.icon,
+    this.iconColor,
+    this.mapFileId,
+    this.mapId,
+    this.pageType,
+    this.parentId,
+    this.sessionDate,
+    this.sharedUserIds,
+    this.sharedWriteUserIds,
+    this.title,
+    this.visibility,
+  });
+
+  factory WikiPageUpdate.fromJson(Map<String, Object?> json) => WikiPageUpdate(
+    autosave: readBool(json['autosave']) ?? false,
+    baseBody: readString(json['base_body']),
+    body: readString(json['body']),
+    icon: readString(json['icon']),
+    iconColor: readString(json['icon_color']),
+    mapFileId: readString(json['map_file_id']),
+    mapId: readString(json['map_id']),
+    pageType: readString(json['page_type']),
+    parentId: readString(json['parent_id']),
+    sessionDate: readString(json['session_date']),
+    sharedUserIds: readList(json['shared_user_ids'], (e) => readString(e)),
+    sharedWriteUserIds: readList(json['shared_write_user_ids'], (e) => readString(e)),
+    title: readString(json['title']),
+    visibility: readString(json['visibility']),
+  );
+
+  final bool autosave;
+  final String? baseBody;
+  final String? body;
+  final String? icon;
+  final String? iconColor;
+  final String? mapFileId;
+  final String? mapId;
+  final String? pageType;
+  final String? parentId;
+  final String? sessionDate;
+  final List<String>? sharedUserIds;
+  final List<String>? sharedWriteUserIds;
+  final String? title;
+  final String? visibility;
+
+  Map<String, Object?> toJson() => {
+    'autosave': autosave,
+    'base_body': baseBody,
+    'body': body,
+    'icon': icon,
+    'icon_color': iconColor,
+    'map_file_id': mapFileId,
+    'map_id': mapId,
+    'page_type': pageType,
+    'parent_id': parentId,
+    'session_date': sessionDate,
+    'shared_user_ids': sharedUserIds?.map((e) => e).toList(),
+    'shared_write_user_ids': sharedWriteUserIds?.map((e) => e).toList(),
+    'title': title,
+    'visibility': visibility,
+  };
+}
+
+class WikiReorder {
+  const WikiReorder({this.orderedIds = const []});
+
+  factory WikiReorder.fromJson(Map<String, Object?> json) =>
+      WikiReorder(orderedIds: readList(json['ordered_ids'], (e) => readString(e)) ?? const []);
+
+  final List<String> orderedIds;
+
+  Map<String, Object?> toJson() => {'ordered_ids': orderedIds.map((e) => e).toList()};
+}
+
+/// ``get_revision`` - one version of a page with its text.
+class WikiRevisionOut {
+  const WikiRevisionOut({
+    this.body = '',
+    this.createdAt,
+    this.editedById,
+    this.editedByName,
+    this.id = '',
+    this.pageId = '',
+    this.title = '',
+    this.updatedAt,
+  });
+
+  factory WikiRevisionOut.fromJson(Map<String, Object?> json) => WikiRevisionOut(
+    body: readString(json['body']) ?? '',
+    createdAt: readString(json['created_at']),
+    editedById: readString(json['edited_by_id']),
+    editedByName: readString(json['edited_by_name']),
+    id: readString(json['id']) ?? '',
+    pageId: readString(json['page_id']) ?? '',
+    title: readString(json['title']) ?? '',
+    updatedAt: readString(json['updated_at']),
+  );
+
+  final String body;
+  final String? createdAt;
+  final String? editedById;
+  final String? editedByName;
+  final String id;
+  final String pageId;
+  final String title;
+  final String? updatedAt;
+
+  Map<String, Object?> toJson() => {
+    'body': body,
+    'created_at': createdAt,
+    'edited_by_id': editedById,
+    'edited_by_name': editedByName,
+    'id': id,
+    'page_id': pageId,
+    'title': title,
+    'updated_at': updatedAt,
+  };
+}
+
+/// One version in a page's history, without its text.
+class WikiRevisionSummaryOut {
+  const WikiRevisionSummaryOut({
+    this.createdAt,
+    this.editedById,
+    this.editedByName,
+    this.id = '',
+    this.isCurrent = false,
+    this.title = '',
+    this.updatedAt,
+  });
+
+  factory WikiRevisionSummaryOut.fromJson(Map<String, Object?> json) => WikiRevisionSummaryOut(
+    createdAt: readString(json['created_at']),
+    editedById: readString(json['edited_by_id']),
+    editedByName: readString(json['edited_by_name']),
+    id: readString(json['id']) ?? '',
+    isCurrent: readBool(json['is_current']) ?? false,
+    title: readString(json['title']) ?? '',
+    updatedAt: readString(json['updated_at']),
+  );
+
+  final String? createdAt;
+  final String? editedById;
+  final String? editedByName;
+  final String id;
+  final bool isCurrent;
+  final String title;
+  final String? updatedAt;
+
+  Map<String, Object?> toJson() => {
+    'created_at': createdAt,
+    'edited_by_id': editedById,
+    'edited_by_name': editedByName,
+    'id': id,
+    'is_current': isCurrent,
+    'title': title,
+    'updated_at': updatedAt,
+  };
+}
+
+class WikiSearchOut {
+  const WikiSearchOut({this.query = '', this.results = const []});
+
+  factory WikiSearchOut.fromJson(Map<String, Object?> json) => WikiSearchOut(
+    query: readString(json['query']) ?? '',
+    results:
+        readList(json['results'], (e) => readObject(e, WikiPageSearchHit.fromJson)) ?? const [],
+  );
+
+  final String query;
+  final List<WikiPageSearchHit> results;
+
+  Map<String, Object?> toJson() => {
+    'query': query,
+    'results': results.map((e) => e.toJson()).toList(),
+  };
+}
+
+/// One page in the wiki's trash.
+class WikiTrashItemOut {
+  const WikiTrashItemOut({
+    this.canPurge = false,
+    this.canRestore = false,
+    this.createdByName,
+    this.deletedAt,
+    this.deletedByName,
+    this.expiresAt,
+    this.icon,
+    this.iconColor,
+    this.id = '',
+    this.pageType,
+    this.title = '',
+    this.visibility,
+  });
+
+  factory WikiTrashItemOut.fromJson(Map<String, Object?> json) => WikiTrashItemOut(
+    canPurge: readBool(json['can_purge']) ?? false,
+    canRestore: readBool(json['can_restore']) ?? false,
+    createdByName: readString(json['created_by_name']),
+    deletedAt: readString(json['deleted_at']),
+    deletedByName: readString(json['deleted_by_name']),
+    expiresAt: readString(json['expires_at']),
+    icon: readString(json['icon']),
+    iconColor: readString(json['icon_color']),
+    id: readString(json['id']) ?? '',
+    pageType: readString(json['page_type']),
+    title: readString(json['title']) ?? '',
+    visibility: readString(json['visibility']),
+  );
+
+  final bool canPurge;
+  final bool canRestore;
+  final String? createdByName;
+  final String? deletedAt;
+  final String? deletedByName;
+  final String? expiresAt;
+  final String? icon;
+  final String? iconColor;
+  final String id;
+  final String? pageType;
+  final String title;
+  final String? visibility;
+
+  Map<String, Object?> toJson() => {
+    'can_purge': canPurge,
+    'can_restore': canRestore,
+    'created_by_name': createdByName,
+    'deleted_at': deletedAt,
+    'deleted_by_name': deletedByName,
+    'expires_at': expiresAt,
+    'icon': icon,
+    'icon_color': iconColor,
+    'id': id,
+    'page_type': pageType,
+    'title': title,
+    'visibility': visibility,
+  };
+}

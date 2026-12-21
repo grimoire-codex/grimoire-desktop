@@ -9,6 +9,7 @@ import 'package:grimoire_desktop/campaigns/campaign_resources.dart';
 import 'package:grimoire_desktop/campaigns/member_sheet.dart';
 import 'package:grimoire_desktop/campaigns/sheet_form.dart';
 import 'package:grimoire_desktop/campaigns/time_zone.dart';
+import 'package:grimoire_desktop/campaigns/wiki/wiki_providers.dart';
 import 'package:grimoire_desktop/characters/import/import_dialog.dart';
 import 'package:grimoire_desktop/local/local_providers.dart';
 import 'package:grimoire_desktop/local/pdf_reader.dart';
@@ -22,6 +23,8 @@ import 'package:grimoire_desktop/widgets/pick_image.dart';
 import 'package:grimoire_desktop/widgets/save_file.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+
+import 'fake_wiki.dart';
 
 /// Sources kept in memory instead of preferences and the Keychain.
 class MemorySourceStore implements SourceStore {
@@ -72,6 +75,9 @@ class FakeGrimoire {
   /// Campaigns (CampaignOut JSON). A `has_gm` key decides what a character
   /// placed there reports as `campaign_has_gm`.
   final campaigns = <Map<String, Object?>>[];
+
+  /// The campaigns' notes wikis.
+  final wiki = FakeWiki();
 
   /// Who `/api/auth/me` says is signed in.
   Map<String, Object?> me = {
@@ -738,6 +744,8 @@ class FakeGrimoire {
           b['status']! as String;
       return json({'session_date': date, 'status': b['status'], 'is_cancelled': false});
     }
+    final wikiReply = wiki.handle(r, c, rest, me['id']! as String);
+    if (wikiReply != null) return wikiReply;
     final guestReply = _guests(r, c, rest);
     if (guestReply != null) return guestReply;
     final mediaReply = _memberMedia(r, c, rest);
@@ -1187,6 +1195,7 @@ Widget testApp({
   PickUploadFile? pickUploadFile,
   PickSheet? pickSheet,
   SheetFormEngine? sheetEngine,
+  NoteDraftStore? noteDrafts,
   String? timeZone = 'America/Vancouver',
 }) {
   GrimoireClient factory(Uri url, Credentials credentials, CredentialsListener? onChanged) {
@@ -1220,6 +1229,7 @@ Widget testApp({
       if (pickSheet != null) sheetPickerProvider.overrideWithValue(pickSheet),
       if (sheetEngine != null) sheetFormEngineProvider.overrideWithValue(sheetEngine),
       localTimeZoneProvider.overrideWithValue(timeZone),
+      noteDraftStoreProvider.overrideWithValue(noteDrafts ?? MemoryNoteDraftStore()),
     ],
     child: const GrimoireDesktopApp(),
   );
@@ -1249,4 +1259,18 @@ Future<void> settleIo(WidgetTester tester, bool Function() done, {int attempts =
     await tester.pump();
   }
   await tester.pump();
+}
+
+/// Note drafts kept in memory, as the app keeps them in its preferences.
+class MemoryNoteDraftStore implements NoteDraftStore {
+  final drafts = <String, NoteDraft>{};
+
+  @override
+  Future<NoteDraft?> read(String key) async => drafts[key];
+
+  @override
+  Future<void> write(String key, NoteDraft draft) async => drafts[key] = draft;
+
+  @override
+  Future<void> remove(String key) async => drafts.remove(key);
 }

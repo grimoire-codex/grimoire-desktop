@@ -95,4 +95,24 @@ roll d20
       'A grim crawl.\nFridays\nBring a torch\nand oil\nNotes',
     );
   });
+
+  testWidgets('secret marks tint what they enclose, formatting included, and stay out of code', (
+    tester,
+  ) async {
+    const m = '\uE002';
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: MarkdownView('The ${m}duke **knows**$m all. `a${m}b$m`', secretMark: m),
+        ),
+      ),
+    );
+    expect(spanWith(tester, 'duke ')!.style!.backgroundColor, secretTint);
+    expect(spanWith(tester, 'knows')!.style!.backgroundColor, secretTint);
+    expect(spanWith(tester, ' all. ')!.style!.backgroundColor, isNull);
+    expect(spanWith(tester, 'The ')!.style!.backgroundColor, isNull);
+    // In code the marks are its pipes again.
+    expect(spanWith(tester, 'a||b||'), isNotNull);
+    expect(find.textContaining(m, findRichText: true), findsNothing);
+  });
 }

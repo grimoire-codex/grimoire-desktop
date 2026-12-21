@@ -348,6 +348,12 @@ class _HeaderState extends ConsumerState<_Header> {
           spacing: 8,
           runSpacing: 8,
           children: [
+            FilledButton.icon(
+              key: const Key('campaign-notes'),
+              onPressed: () => context.go('/campaigns/${Uri.encodeComponent(c.id)}/notes'),
+              icon: const Icon(Icons.menu_book_outlined, size: 16),
+              label: const Text('Notes'),
+            ),
             if (r.canManage)
               OutlinedButton.icon(
                 key: const Key('campaign-edit'),

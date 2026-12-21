@@ -859,6 +859,125 @@ class GrimoireClient {
     query: {'mode': unlinkItems ? 'delete_items' : 'uncategorize'},
   );
 
+  // ----------------------------------------------------------------- wiki
+
+  /// The campaign's notes this user may read, in the tree's order. [mine]
+  /// keeps only the ones they wrote; [includeHidden] adds the ones they hid.
+  Future<List<WikiPageListItem>> wikiPages(
+    String campaignId, {
+    bool mine = false,
+    bool includeHidden = false,
+  }) async => _list(
+    await _jsonAny(
+      'GET',
+      '/api/campaigns/${_seg(campaignId)}/wiki',
+      query: {if (mine) 'mine': 'true', if (includeHidden) 'include_hidden': 'true'},
+    ),
+    WikiPageListItem.fromJson,
+  );
+
+  /// One note in full. A player's copy has the GM's ||secrets|| taken out.
+  Future<WikiPageDetailOut> wikiPage(String campaignId, String pageId) async =>
+      WikiPageDetailOut.fromJson(
+        await _json('GET', '/api/campaigns/${_seg(campaignId)}/wiki/${_seg(pageId)}'),
+      );
+
+  Future<WikiPageSummaryOut> createWikiPage(String campaignId, WikiPageCreate page) async =>
+      WikiPageSummaryOut.fromJson(
+        await _json('POST', '/api/campaigns/${_seg(campaignId)}/wiki', body: page.toJson()),
+      );
+
+  /// Saves the fields [changes] sets; the rest stay as they are. Refused with
+  /// 412 when [WikiPageUpdate.baseBody] no longer matches the page, and with
+  /// 409 when an autosave reaches a page other people can see.
+  Future<WikiPageSummaryOut> updateWikiPage(
+    String campaignId,
+    String pageId,
+    WikiPageUpdate changes,
+  ) async => WikiPageSummaryOut.fromJson(
+    await _json(
+      'PATCH',
+      '/api/campaigns/${_seg(campaignId)}/wiki/${_seg(pageId)}',
+      body: {
+        for (final e in changes.toJson().entries)
+          if (e.value != null) e.key: e.value,
+      },
+    ),
+  );
+
+  /// Moves a note to the trash; its subpages move up to its parent.
+  Future<void> deleteWikiPage(String campaignId, String pageId) =>
+      _send('DELETE', '/api/campaigns/${_seg(campaignId)}/wiki/${_seg(pageId)}');
+
+  /// Hides a note, and its subpages, from this user's own view.
+  Future<void> hideWikiPage(String campaignId, String pageId) =>
+      _send('POST', '/api/campaigns/${_seg(campaignId)}/wiki/${_seg(pageId)}/hide');
+
+  Future<void> unhideWikiPage(String campaignId, String pageId) =>
+      _send('DELETE', '/api/campaigns/${_seg(campaignId)}/wiki/${_seg(pageId)}/hide');
+
+  /// Puts the notes this user may move in [orderedIds]' order, in the slots
+  /// they already hold. Notes they can't see or edit keep their places.
+  Future<void> reorderWikiPages(String campaignId, List<String> orderedIds) => _send(
+    'PUT',
+    '/api/campaigns/${_seg(campaignId)}/wiki/reorder',
+    body: WikiReorder(orderedIds: orderedIds).toJson(),
+  );
+
+  /// Notes whose title or text holds [query].
+  Future<WikiSearchOut> searchWiki(String campaignId, String query) async => WikiSearchOut.fromJson(
+    await _json('GET', '/api/campaigns/${_seg(campaignId)}/wiki/search', query: {'q': query}),
+  );
+
+  /// Every note's title and headings, for suggesting `[[links]]`.
+  Future<List<WikiPageTitleOut>> wikiTitles(String campaignId) async => _list(
+    await _jsonAny('GET', '/api/campaigns/${_seg(campaignId)}/wiki/titles'),
+    WikiPageTitleOut.fromJson,
+  );
+
+  /// A note's earlier versions, newest first.
+  Future<WikiHistoryOut> wikiHistory(String campaignId, String pageId) async =>
+      WikiHistoryOut.fromJson(
+        await _json('GET', '/api/campaigns/${_seg(campaignId)}/wiki/${_seg(pageId)}/history'),
+      );
+
+  Future<WikiRevisionOut> wikiRevision(String campaignId, String pageId, String revisionId) async =>
+      WikiRevisionOut.fromJson(
+        await _json(
+          'GET',
+          '/api/campaigns/${_seg(campaignId)}/wiki/${_seg(pageId)}/history/${_seg(revisionId)}',
+        ),
+      );
+
+  /// Saves the note as it read in that version; the current text stays in its history.
+  Future<WikiPageSummaryOut> restoreWikiRevision(
+    String campaignId,
+    String pageId,
+    String revisionId,
+  ) async => WikiPageSummaryOut.fromJson(
+    await _json(
+      'POST',
+      '/api/campaigns/${_seg(campaignId)}/wiki/${_seg(pageId)}/history/${_seg(revisionId)}/restore',
+    ),
+  );
+
+  /// The wiki's deleted notes, kept for 30 days.
+  Future<List<WikiTrashItemOut>> wikiTrash(String campaignId) async => _list(
+    await _jsonAny('GET', '/api/campaigns/${_seg(campaignId)}/wiki/trash'),
+    WikiTrashItemOut.fromJson,
+  );
+
+  Future<WikiPageSummaryOut> restoreWikiTrash(String campaignId, String pageId) async =>
+      WikiPageSummaryOut.fromJson(
+        await _json(
+          'POST',
+          '/api/campaigns/${_seg(campaignId)}/wiki/trash/${_seg(pageId)}/restore',
+        ),
+      );
+
+  Future<void> purgeWikiTrash(String campaignId, String pageId) =>
+      _send('DELETE', '/api/campaigns/${_seg(campaignId)}/wiki/trash/${_seg(pageId)}');
+
   // ----------------------------------------------------------------- tags
 
   Future<List<TagListItem>> tags() async =>

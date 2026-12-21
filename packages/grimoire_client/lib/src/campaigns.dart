@@ -108,6 +108,10 @@ class CampaignRights {
   bool get canAddCharacter =>
       (isOwner || isAcceptedMember) && !campaign.locked && !isArchived && !selfDisabled;
 
+  /// Writing notes, for anyone at the table while the campaign is writable.
+  /// Each note says besides whether this user may edit or delete it.
+  bool get canWriteNotes => !campaign.locked && !isArchived && !selfDisabled;
+
   /// Why the campaign is read-only, naming first the cause the owner can act on.
   String? get readOnlyNotice {
     if (isArchived) return 'This campaign is archived, so it is read-only.';
