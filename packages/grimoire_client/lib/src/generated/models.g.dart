@@ -1510,6 +1510,83 @@ class CatalogResponse {
   };
 }
 
+class CatalogueFolderOut {
+  const CatalogueFolderOut({this.name = '', this.path = '', this.templates = const []});
+
+  factory CatalogueFolderOut.fromJson(Map<String, Object?> json) => CatalogueFolderOut(
+    name: readString(json['name']) ?? '',
+    path: readString(json['path']) ?? '',
+    templates:
+        readList(json['templates'], (e) => readObject(e, CatalogueTemplateOut.fromJson)) ??
+        const [],
+  );
+
+  final String name;
+  final String path;
+  final List<CatalogueTemplateOut> templates;
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'path': path,
+    'templates': templates.map((e) => e.toJson()).toList(),
+  };
+}
+
+/// One community template entry, from ``catalogue.build_tree``.
+///
+/// Every field is bounded/coalesced to a string by ``_clean_str`` there.
+class CatalogueTemplateOut {
+  const CatalogueTemplateOut({
+    this.author = '',
+    this.authorUrl = '',
+    this.availableIn = const [],
+    this.category = '',
+    this.description = '',
+    this.id = '',
+    this.indexUrl,
+    this.name = '',
+    this.system = '',
+    this.version = '',
+  });
+
+  factory CatalogueTemplateOut.fromJson(Map<String, Object?> json) => CatalogueTemplateOut(
+    author: readString(json['author']) ?? '',
+    authorUrl: readString(json['author_url']) ?? '',
+    availableIn: readList(json['available_in'], (e) => readMap(e, (e) => e)) ?? const [],
+    category: readString(json['category']) ?? '',
+    description: readString(json['description']) ?? '',
+    id: readString(json['id']) ?? '',
+    indexUrl: readString(json['index_url']),
+    name: readString(json['name']) ?? '',
+    system: readString(json['system']) ?? '',
+    version: readString(json['version']) ?? '',
+  );
+
+  final String author;
+  final String authorUrl;
+  final List<Map<String, Object?>> availableIn;
+  final String category;
+  final String description;
+  final String id;
+  final String? indexUrl;
+  final String name;
+  final String system;
+  final String version;
+
+  Map<String, Object?> toJson() => {
+    'author': author,
+    'author_url': authorUrl,
+    'available_in': availableIn.map((e) => e).toList(),
+    'category': category,
+    'description': description,
+    'id': id,
+    'index_url': indexUrl,
+    'name': name,
+    'system': system,
+    'version': version,
+  };
+}
+
 class CategoryCreate {
   const CategoryCreate({this.icon, this.iconColor, this.kind = '', this.name = ''});
 
@@ -4778,6 +4855,26 @@ class WikiHistoryOut {
   };
 }
 
+class WikiImportOut {
+  const WikiImportOut({this.format = '', this.imported = 0, this.pages = const []});
+
+  factory WikiImportOut.fromJson(Map<String, Object?> json) => WikiImportOut(
+    format: readString(json['format']) ?? '',
+    imported: readInt(json['imported']) ?? 0,
+    pages: readList(json['pages'], (e) => readObject(e, WikiPageSummaryOut.fromJson)) ?? const [],
+  );
+
+  final String format;
+  final int imported;
+  final List<WikiPageSummaryOut> pages;
+
+  Map<String, Object?> toJson() => {
+    'format': format,
+    'imported': imported,
+    'pages': pages.map((e) => e.toJson()).toList(),
+  };
+}
+
 /// What a map page shows, from ``_wiki_maps.resolve_page_map``.
 ///
 /// ``source`` is ``library`` (a library map, by ``id``), ``file`` (the
@@ -5565,6 +5662,318 @@ class WikiSearchOut {
   Map<String, Object?> toJson() => {
     'query': query,
     'results': results.map((e) => e.toJson()).toList(),
+  };
+}
+
+class WikiTemplateBrowseOut {
+  const WikiTemplateBrowseOut({
+    this.campaignSystem = '',
+    this.defaultIndexUrl,
+    this.downloadedIds = const [],
+    this.folders = const [],
+    this.generated = '',
+    this.indexUrl = '',
+    this.isCustomUrl = false,
+  });
+
+  factory WikiTemplateBrowseOut.fromJson(Map<String, Object?> json) => WikiTemplateBrowseOut(
+    campaignSystem: readString(json['campaign_system']) ?? '',
+    defaultIndexUrl: readString(json['default_index_url']),
+    downloadedIds: readList(json['downloaded_ids'], (e) => readString(e)) ?? const [],
+    folders:
+        readList(json['folders'], (e) => readObject(e, CatalogueFolderOut.fromJson)) ?? const [],
+    generated: readString(json['generated']) ?? '',
+    indexUrl: readString(json['index_url']) ?? '',
+    isCustomUrl: readBool(json['is_custom_url']) ?? false,
+  );
+
+  final String campaignSystem;
+  final String? defaultIndexUrl;
+  final List<String> downloadedIds;
+  final List<CatalogueFolderOut> folders;
+  final String generated;
+  final String indexUrl;
+  final bool isCustomUrl;
+
+  Map<String, Object?> toJson() => {
+    'campaign_system': campaignSystem,
+    'default_index_url': defaultIndexUrl,
+    'downloaded_ids': downloadedIds.map((e) => e).toList(),
+    'folders': folders.map((e) => e.toJson()).toList(),
+    'generated': generated,
+    'index_url': indexUrl,
+    'is_custom_url': isCustomUrl,
+  };
+}
+
+class WikiTemplateDefaults {
+  const WikiTemplateDefaults({
+    this.icon = '',
+    this.iconColor = '',
+    this.pageType = 'note',
+    this.title = '',
+    this.visibility = 'gm',
+  });
+
+  factory WikiTemplateDefaults.fromJson(Map<String, Object?> json) => WikiTemplateDefaults(
+    icon: readString(json['icon']) ?? '',
+    iconColor: readString(json['icon_color']) ?? '',
+    pageType: readString(json['page_type']) ?? 'note',
+    title: readString(json['title']) ?? '',
+    visibility: readString(json['visibility']) ?? 'gm',
+  );
+
+  final String icon;
+  final String iconColor;
+  final String pageType;
+  final String title;
+  final String visibility;
+
+  Map<String, Object?> toJson() => {
+    'icon': icon,
+    'icon_color': iconColor,
+    'page_type': pageType,
+    'title': title,
+    'visibility': visibility,
+  };
+}
+
+/// The page defaults a template seeds a new page with.
+///
+/// Read out of the body's frontmatter with ``.get(key, "")`` defaults, so every
+/// field is a plain string even when the block is absent.
+class WikiTemplateDefaultsOut {
+  const WikiTemplateDefaultsOut({
+    this.icon = '',
+    this.iconColor = '',
+    this.pageType = '',
+    this.title = '',
+    this.visibility = '',
+  });
+
+  factory WikiTemplateDefaultsOut.fromJson(Map<String, Object?> json) => WikiTemplateDefaultsOut(
+    icon: readString(json['icon']) ?? '',
+    iconColor: readString(json['icon_color']) ?? '',
+    pageType: readString(json['page_type']) ?? '',
+    title: readString(json['title']) ?? '',
+    visibility: readString(json['visibility']) ?? '',
+  );
+
+  final String icon;
+  final String iconColor;
+  final String pageType;
+  final String title;
+  final String visibility;
+
+  Map<String, Object?> toJson() => {
+    'icon': icon,
+    'icon_color': iconColor,
+    'page_type': pageType,
+    'title': title,
+    'visibility': visibility,
+  };
+}
+
+/// A template including its body, from ``wiki_templates._detail``.
+class WikiTemplateDetailOut {
+  const WikiTemplateDetailOut({
+    this.body = '',
+    this.category = '',
+    this.createdAt,
+    this.defaults = const WikiTemplateDefaultsOut(),
+    this.description = '',
+    this.id = '',
+    this.name = '',
+    this.sourceId,
+    this.sourceUrl,
+    this.sourceVersion,
+    this.system = '',
+  });
+
+  factory WikiTemplateDetailOut.fromJson(Map<String, Object?> json) => WikiTemplateDetailOut(
+    body: readString(json['body']) ?? '',
+    category: readString(json['category']) ?? '',
+    createdAt: readString(json['created_at']),
+    defaults:
+        readObject(json['defaults'], WikiTemplateDefaultsOut.fromJson) ??
+        const WikiTemplateDefaultsOut(),
+    description: readString(json['description']) ?? '',
+    id: readString(json['id']) ?? '',
+    name: readString(json['name']) ?? '',
+    sourceId: readString(json['source_id']),
+    sourceUrl: readString(json['source_url']),
+    sourceVersion: readString(json['source_version']),
+    system: readString(json['system']) ?? '',
+  );
+
+  final String body;
+  final String category;
+  final String? createdAt;
+  final WikiTemplateDefaultsOut defaults;
+  final String description;
+  final String id;
+  final String name;
+  final String? sourceId;
+  final String? sourceUrl;
+  final String? sourceVersion;
+  final String system;
+
+  Map<String, Object?> toJson() => {
+    'body': body,
+    'category': category,
+    'created_at': createdAt,
+    'defaults': defaults.toJson(),
+    'description': description,
+    'id': id,
+    'name': name,
+    'source_id': sourceId,
+    'source_url': sourceUrl,
+    'source_version': sourceVersion,
+    'system': system,
+  };
+}
+
+class WikiTemplateInput {
+  const WikiTemplateInput({
+    this.body = '',
+    this.category = '',
+    this.defaults,
+    this.description = '',
+    this.name = '',
+  });
+
+  factory WikiTemplateInput.fromJson(Map<String, Object?> json) => WikiTemplateInput(
+    body: readString(json['body']) ?? '',
+    category: readString(json['category']) ?? '',
+    defaults: readObject(json['defaults'], WikiTemplateDefaults.fromJson),
+    description: readString(json['description']) ?? '',
+    name: readString(json['name']) ?? '',
+  );
+
+  final String body;
+  final String category;
+  final WikiTemplateDefaults? defaults;
+  final String description;
+  final String name;
+
+  Map<String, Object?> toJson() => {
+    'body': body,
+    'category': category,
+    'defaults': defaults?.toJson(),
+    'description': description,
+    'name': name,
+  };
+}
+
+class WikiTemplateListOut {
+  const WikiTemplateListOut({
+    this.authoredSystem = '',
+    this.campaignSystem = '',
+    this.categories = const [],
+    this.downloadsEnabled = false,
+    this.templates = const [],
+  });
+
+  factory WikiTemplateListOut.fromJson(Map<String, Object?> json) => WikiTemplateListOut(
+    authoredSystem: readString(json['authored_system']) ?? '',
+    campaignSystem: readString(json['campaign_system']) ?? '',
+    categories: readList(json['categories'], (e) => readString(e)) ?? const [],
+    downloadsEnabled: readBool(json['downloads_enabled']) ?? false,
+    templates:
+        readList(json['templates'], (e) => readObject(e, WikiTemplateSummaryOut.fromJson)) ??
+        const [],
+  );
+
+  final String authoredSystem;
+  final String campaignSystem;
+  final List<String> categories;
+  final bool downloadsEnabled;
+  final List<WikiTemplateSummaryOut> templates;
+
+  Map<String, Object?> toJson() => {
+    'authored_system': authoredSystem,
+    'campaign_system': campaignSystem,
+    'categories': categories.map((e) => e).toList(),
+    'downloads_enabled': downloadsEnabled,
+    'templates': templates.map((e) => e.toJson()).toList(),
+  };
+}
+
+/// One template's metadata, from ``wiki_templates._summary``.
+///
+/// ``system``/``category``/``description`` are coalesced by the serializer
+/// (``t.system or ""``), so they are required despite being nullable columns.
+class WikiTemplateSummaryOut {
+  const WikiTemplateSummaryOut({
+    this.category = '',
+    this.createdAt,
+    this.description = '',
+    this.id = '',
+    this.name = '',
+    this.sourceId,
+    this.sourceUrl,
+    this.sourceVersion,
+    this.system = '',
+  });
+
+  factory WikiTemplateSummaryOut.fromJson(Map<String, Object?> json) => WikiTemplateSummaryOut(
+    category: readString(json['category']) ?? '',
+    createdAt: readString(json['created_at']),
+    description: readString(json['description']) ?? '',
+    id: readString(json['id']) ?? '',
+    name: readString(json['name']) ?? '',
+    sourceId: readString(json['source_id']),
+    sourceUrl: readString(json['source_url']),
+    sourceVersion: readString(json['source_version']),
+    system: readString(json['system']) ?? '',
+  );
+
+  final String category;
+  final String? createdAt;
+  final String description;
+  final String id;
+  final String name;
+  final String? sourceId;
+  final String? sourceUrl;
+  final String? sourceVersion;
+  final String system;
+
+  Map<String, Object?> toJson() => {
+    'category': category,
+    'created_at': createdAt,
+    'description': description,
+    'id': id,
+    'name': name,
+    'source_id': sourceId,
+    'source_url': sourceUrl,
+    'source_version': sourceVersion,
+    'system': system,
+  };
+}
+
+class WikiTemplateUpdate {
+  const WikiTemplateUpdate({this.body, this.category, this.defaults, this.description, this.name});
+
+  factory WikiTemplateUpdate.fromJson(Map<String, Object?> json) => WikiTemplateUpdate(
+    body: readString(json['body']),
+    category: readString(json['category']),
+    defaults: readObject(json['defaults'], WikiTemplateDefaults.fromJson),
+    description: readString(json['description']),
+    name: readString(json['name']),
+  );
+
+  final String? body;
+  final String? category;
+  final WikiTemplateDefaults? defaults;
+  final String? description;
+  final String? name;
+
+  Map<String, Object?> toJson() => {
+    'body': body,
+    'category': category,
+    'defaults': defaults?.toJson(),
+    'description': description,
+    'name': name,
   };
 }
 

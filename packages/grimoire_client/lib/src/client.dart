@@ -1012,6 +1012,132 @@ class GrimoireClient {
   Future<void> purgeWikiTrash(String campaignId, String pageId) =>
       _send('DELETE', '/api/campaigns/${_seg(campaignId)}/wiki/trash/${_seg(pageId)}');
 
+  /// The wiki as a file: [format] `md` (a zip of one Markdown file per note),
+  /// `mdfile` (every note in one Markdown file) or `json` (a Grimoire bundle).
+  /// Holds only what this user may read, without the GM's secrets for a player.
+  Future<Download> exportWiki(String campaignId, String format) async => Download._of(
+    await _send(
+      'GET',
+      '/api/campaigns/${_seg(campaignId)}/wiki/export',
+      query: {'format': format},
+      accept: '*/*',
+    ),
+  );
+
+  /// Adds notes from one file: Markdown, a zip of it, a Grimoire JSON bundle or
+  /// a LegendKeeper export. Existing notes are never overwritten.
+  Future<WikiImportOut> importWiki(String campaignId, Upload file) async => WikiImportOut.fromJson(
+    await _json('POST', '/api/campaigns/${_seg(campaignId)}/wiki/import', body: file),
+  );
+
+  /// Adds notes from a folder's Markdown files, each named by its path inside
+  /// the folder, so folders become parent notes. Sent in one request so links
+  /// between them resolve together.
+  Future<WikiImportOut> importWikiFolder(
+    String campaignId,
+    List<({String path, List<int> bytes})> files,
+  ) async => WikiImportOut.fromJson(
+    await _json(
+      'POST',
+      '/api/campaigns/${_seg(campaignId)}/wiki/import',
+      body: _Parts(
+        [
+          for (final f in files)
+            (
+              field: 'files',
+              upload: Upload(
+                f.bytes,
+                filename: f.path.split('/').last,
+                contentType: 'text/markdown',
+              ),
+            ),
+        ],
+        [for (final f in files) (name: 'paths', value: f.path)],
+      ),
+    ),
+  );
+
+  /// The campaign's note templates, with what the server allows.
+  Future<WikiTemplateListOut> wikiTemplates(String campaignId) async =>
+      WikiTemplateListOut.fromJson(
+        await _json('GET', '/api/campaigns/${_seg(campaignId)}/wiki/templates'),
+      );
+
+  /// One template, its page defaults apart from its text.
+  Future<WikiTemplateDetailOut> wikiTemplate(String campaignId, String templateId) async =>
+      WikiTemplateDetailOut.fromJson(
+        await _json('GET', '/api/campaigns/${_seg(campaignId)}/wiki/templates/${_seg(templateId)}'),
+      );
+
+  Future<WikiTemplateDetailOut> createWikiTemplate(
+    String campaignId,
+    WikiTemplateInput template,
+  ) async => WikiTemplateDetailOut.fromJson(
+    await _json(
+      'POST',
+      '/api/campaigns/${_seg(campaignId)}/wiki/templates',
+      body: _withoutNulls(template.toJson()),
+    ),
+  );
+
+  /// Null fields stay as they are.
+  Future<WikiTemplateDetailOut> updateWikiTemplate(
+    String campaignId,
+    String templateId,
+    WikiTemplateUpdate changes,
+  ) async => WikiTemplateDetailOut.fromJson(
+    await _json(
+      'PATCH',
+      '/api/campaigns/${_seg(campaignId)}/wiki/templates/${_seg(templateId)}',
+      body: _withoutNulls(changes.toJson()),
+    ),
+  );
+
+  Future<void> deleteWikiTemplate(String campaignId, String templateId) =>
+      _send('DELETE', '/api/campaigns/${_seg(campaignId)}/wiki/templates/${_seg(templateId)}');
+
+  /// Adds a template from a Markdown file or an exported template zip.
+  Future<WikiTemplateDetailOut> uploadWikiTemplate(String campaignId, Upload file) async =>
+      WikiTemplateDetailOut.fromJson(
+        await _json('POST', '/api/campaigns/${_seg(campaignId)}/wiki/templates/upload', body: file),
+      );
+
+  /// A template as the community repository's folder, zipped.
+  Future<Download> exportWikiTemplate(String campaignId, String templateId) async => Download._of(
+    await _send(
+      'GET',
+      '/api/campaigns/${_seg(campaignId)}/wiki/templates/${_seg(templateId)}/export',
+      accept: '*/*',
+    ),
+  );
+
+  /// The community catalogue of templates, in folders. [refresh] skips the
+  /// server's cached copy.
+  Future<WikiTemplateBrowseOut> browseWikiTemplates(
+    String campaignId, {
+    bool refresh = false,
+  }) async => WikiTemplateBrowseOut.fromJson(
+    await _json(
+      'GET',
+      '/api/campaigns/${_seg(campaignId)}/wiki/templates/browse',
+      query: {if (refresh) 'refresh': 'true'},
+    ),
+  );
+
+  /// Copies a catalogue template into the campaign, from [indexUrl] when it is
+  /// in more than one catalogue.
+  Future<WikiTemplateDetailOut> downloadWikiTemplate(
+    String campaignId,
+    String templateId, {
+    String? indexUrl,
+  }) async => WikiTemplateDetailOut.fromJson(
+    await _json(
+      'POST',
+      '/api/campaigns/${_seg(campaignId)}/wiki/templates/download/${_seg(templateId)}',
+      query: {'index_url': indexUrl},
+    ),
+  );
+
   // ----------------------------------------------------------------- tags
 
   Future<List<TagListItem>> tags() async =>
@@ -1253,17 +1379,22 @@ class GrimoireClient {
     Map<String, String>? extraHeaders,
   ) async {
     final http.BaseRequest request;
-    if (body is Upload) {
+    if (body is Upload || body is _Parts) {
       // Rebuilt on every attempt: a multipart request can only be sent once.
+      final parts = body is Upload ? _Parts([(field: 'file', upload: body)]) : body as _Parts;
       request = http.MultipartRequest(method, url)
-        ..files.add(
-          http.MultipartFile.fromBytes(
-            'file',
-            body.bytes,
-            filename: body.filename,
-            contentType: MediaType.parse(body.contentType),
-          ),
-        );
+        ..files.addAll([
+          for (final f in parts.files)
+            http.MultipartFile.fromBytes(
+              f.field,
+              f.upload.bytes,
+              filename: f.upload.filename,
+              contentType: MediaType.parse(f.upload.contentType),
+            ),
+          // A part without a file name is a form field. Sent as parts rather
+          // than `fields`, which can't repeat a name.
+          for (final f in parts.fields) http.MultipartFile.fromString(f.name, f.value),
+        ]);
     } else {
       request = http.Request(method, url);
       if (body != null) {
@@ -1447,6 +1578,14 @@ String? dispositionFilename(String? header) {
   ).firstMatch(header);
   final name = (plain?.group(2) ?? plain?.group(1))?.trim();
   return name == null || name.isEmpty ? null : name;
+}
+
+/// Several files and form fields in one multipart request.
+class _Parts {
+  const _Parts(this.files, [this.fields = const []]);
+
+  final List<({String field, Upload upload})> files;
+  final List<({String name, String value})> fields;
 }
 
 /// A file to upload, sent as the multipart part `file`.

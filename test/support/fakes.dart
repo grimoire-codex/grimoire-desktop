@@ -9,7 +9,9 @@ import 'package:grimoire_desktop/campaigns/campaign_resources.dart';
 import 'package:grimoire_desktop/campaigns/member_sheet.dart';
 import 'package:grimoire_desktop/campaigns/sheet_form.dart';
 import 'package:grimoire_desktop/campaigns/time_zone.dart';
+import 'package:grimoire_desktop/campaigns/wiki/wiki_io.dart';
 import 'package:grimoire_desktop/campaigns/wiki/wiki_providers.dart';
+import 'package:grimoire_desktop/campaigns/wiki/wiki_templates.dart';
 import 'package:grimoire_desktop/characters/import/import_dialog.dart';
 import 'package:grimoire_desktop/local/local_providers.dart';
 import 'package:grimoire_desktop/local/pdf_reader.dart';
@@ -1207,6 +1209,9 @@ Widget testApp({
   PickSheet? pickSheet,
   SheetFormEngine? sheetEngine,
   NoteDraftStore? noteDrafts,
+  PickNoteFile? pickNoteFile,
+  PickNoteFolder? pickNoteFolder,
+  PickTemplateFile? pickTemplateFile,
   String? timeZone = 'America/Vancouver',
 }) {
   GrimoireClient factory(Uri url, Credentials credentials, CredentialsListener? onChanged) {
@@ -1239,6 +1244,9 @@ Widget testApp({
       if (pickUploadFile != null) uploadFilePickerProvider.overrideWithValue(pickUploadFile),
       if (pickSheet != null) sheetPickerProvider.overrideWithValue(pickSheet),
       if (sheetEngine != null) sheetFormEngineProvider.overrideWithValue(sheetEngine),
+      if (pickNoteFile != null) noteFilePickerProvider.overrideWithValue(pickNoteFile),
+      if (pickNoteFolder != null) noteFolderPickerProvider.overrideWithValue(pickNoteFolder),
+      if (pickTemplateFile != null) templateFilePickerProvider.overrideWithValue(pickTemplateFile),
       localTimeZoneProvider.overrideWithValue(timeZone),
       noteDraftStoreProvider.overrideWithValue(noteDrafts ?? MemoryNoteDraftStore()),
     ],

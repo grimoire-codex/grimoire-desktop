@@ -12,9 +12,11 @@ import '../campaign_providers.dart';
 import 'campaign_icons.dart';
 import 'wiki_editor.dart';
 import 'wiki_history.dart';
+import 'wiki_io.dart';
 import 'wiki_markdown.dart';
 import 'wiki_page.dart';
 import 'wiki_providers.dart';
+import 'wiki_templates.dart';
 import 'wiki_tree.dart';
 import 'wiki_visibility.dart';
 
@@ -32,7 +34,7 @@ class NotesView extends ConsumerStatefulWidget {
   ConsumerState<NotesView> createState() => _NotesViewState();
 }
 
-typedef _Creating = ({String parentId, String pageType, NoteDraft? draft});
+typedef _Creating = ({String parentId, String pageType, NoteDraft? draft, WikiPageFields? start});
 
 class _NotesViewState extends ConsumerState<NotesView> implements WikiTreeActions, NotePageActions {
   late String? _selectedId = widget.initialNote;
@@ -178,7 +180,11 @@ class _NotesViewState extends ConsumerState<NotesView> implements WikiTreeAction
   });
 
   @override
-  Future<void> newNote({String parentId = '', String pageType = 'note'}) async {
+  Future<void> newNote({
+    String parentId = '',
+    String pageType = 'note',
+    WikiPageFields? start,
+  }) async {
     if (!await _mayLeave() || !mounted) return;
     final draft = await _offerDraft(null);
     if (!mounted) return;
@@ -188,6 +194,7 @@ class _NotesViewState extends ConsumerState<NotesView> implements WikiTreeAction
         parentId: draft?.fields.parentId ?? parentId,
         pageType: draft?.pageType ?? pageType,
         draft: draft,
+        start: draft == null ? start : null,
       );
       _editing = false;
       _selection.clear();
@@ -333,6 +340,20 @@ class _NotesViewState extends ConsumerState<NotesView> implements WikiTreeAction
     wikiChanged(ref, _id);
   }
 
+  Future<void> _import() => showDialog<void>(
+    context: context,
+    builder: (_) => WikiImportDialog(campaignId: _id),
+  );
+
+  /// Picks a template, then opens a new page that starts from it.
+  Future<void> _templates(CampaignRights rights) async {
+    final start = await showDialog<TemplateStart>(
+      context: context,
+      builder: (_) => WikiTemplatesDialog(rights: rights),
+    );
+    if (start != null && mounted) await newNote(pageType: start.pageType, start: start.fields);
+  }
+
   // ------------------------------------------------------------ the page
 
   @override
@@ -455,6 +476,7 @@ class _NotesViewState extends ConsumerState<NotesView> implements WikiTreeAction
     parentId: _creating?.parentId ?? '',
     pageType: _creating?.pageType ?? 'note',
     draft: page == null ? _creating?.draft : _editDraft,
+    start: page == null ? _creating?.start : null,
     draftKey: _draftKey,
     onSaved: _closeEditor,
     onStored: (id, {required created}) {
@@ -642,17 +664,37 @@ class _NotesViewState extends ConsumerState<NotesView> implements WikiTreeAction
             ),
           ),
           const Divider(height: 1),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              key: const Key('wiki-trash'),
-              onPressed: () => showDialog<void>(
-                context: context,
-                builder: (_) => WikiTrashDialog(campaignId: _id),
+          const SizedBox(height: 4),
+          // Export is every member's, archived campaigns included; import and
+          // templates write pages, so they are the GM's while it's open.
+          Wrap(
+            spacing: 2,
+            children: [
+              WikiExportButton(campaignId: _id, campaignName: rights.campaign.name),
+              if (rights.canManage && !rights.isArchived) ...[
+                TextButton.icon(
+                  key: const Key('wiki-import'),
+                  onPressed: _selection.isEmpty ? _import : null,
+                  icon: const Icon(Icons.upload_outlined, size: 16),
+                  label: const Text('Import'),
+                ),
+                TextButton.icon(
+                  key: const Key('wiki-templates'),
+                  onPressed: () => _templates(rights),
+                  icon: const Icon(Icons.dashboard_customize_outlined, size: 16),
+                  label: const Text('Templates'),
+                ),
+              ],
+              TextButton.icon(
+                key: const Key('wiki-trash'),
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => WikiTrashDialog(campaignId: _id),
+                ),
+                icon: const Icon(Icons.delete_outline, size: 16),
+                label: const Text('Trash'),
               ),
-              icon: const Icon(Icons.delete_outline, size: 16),
-              label: const Text('Trash'),
-            ),
+            ],
           ),
         ],
       ),

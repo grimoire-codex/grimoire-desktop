@@ -743,3 +743,76 @@ List<String> audioEmbedIds(String body) => [
   for (final m in wikiLinkPattern.allMatches(maskFences(body).text))
     if (m[1]!.trim().toLowerCase().startsWith('audio:')) m[1]!.trim().substring(6).trim(),
 ];
+
+// ------------------------------------------------- templates and import
+
+/// The server's limits on one import, checked first so a folder that is too
+/// big is refused before it is sent.
+const wikiImportMaxFiles = 2000;
+const wikiImportMaxBytes = 25 * 1024 * 1024;
+
+/// Whether the file at [path] in a picked folder is imported: Markdown or
+/// text, and not inside a dot folder such as a vault's `.obsidian/`.
+bool isImportableNotePath(String path) {
+  final segments = path.replaceAll(r'\', '/').split('/');
+  if (segments.any((s) => s.startsWith('.'))) return false;
+  return RegExp(r'\.(md|markdown|txt)$', caseSensitive: false).hasMatch(segments.last);
+}
+
+/// A new note's starting point from template [t]: its page defaults and text.
+/// Outside a group campaign every note is the GM's own.
+({WikiPageFields fields, String pageType}) templateStart(
+  WikiTemplateDetailOut t, {
+  String parentId = '',
+  bool group = true,
+}) {
+  final d = t.defaults;
+  return (
+    fields: WikiPageFields(
+      title: d.title.trim().isNotEmpty ? d.title : t.name,
+      body: t.body,
+      icon: d.icon,
+      iconColor: d.iconColor,
+      visibility: group && d.visibility.isNotEmpty ? d.visibility : 'gm',
+      parentId: parentId,
+    ),
+    pageType: d.pageType.isEmpty ? 'note' : d.pageType,
+  );
+}
+
+/// Templates by category in the server's order; one without a category is
+/// filed under General.
+Map<String, List<WikiTemplateSummaryOut>> templatesByCategory(
+  List<WikiTemplateSummaryOut> templates,
+) {
+  final out = <String, List<WikiTemplateSummaryOut>>{};
+  for (final t in templates) {
+    final key = t.category.trim().isEmpty ? 'General' : t.category.trim();
+    (out[key] ??= []).add(t);
+  }
+  return out;
+}
+
+/// What a template is labelled with: "Created by you" for one the GM wrote,
+/// else the game system it was written for, if any.
+String templateOrigin(WikiTemplateSummaryOut t, String authoredSystem) =>
+    authoredSystem.isNotEmpty && t.system == authoredSystem ? 'Created by you' : t.system;
+
+/// The catalogue folder to open first: the one holding a template for the
+/// campaign's game system.
+String? catalogueFolderFor(List<CatalogueFolderOut> folders, String system) {
+  if (system.isEmpty) return null;
+  return folders.where((f) => f.templates.any((t) => t.system == system)).firstOrNull?.path;
+}
+
+/// The catalogues template [t] can be downloaded from, by index URL.
+List<String> catalogueSources(CatalogueTemplateOut t) => [
+  for (final s in t.availableIn)
+    if (s['index_url'] case final String url when url.isNotEmpty) url,
+];
+
+/// A catalogue URL as a short name: its host.
+String catalogueName(String url) {
+  final host = Uri.tryParse(url)?.host ?? '';
+  return host.isEmpty ? url : host;
+}

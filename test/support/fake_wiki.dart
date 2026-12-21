@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'fake_wiki_io.dart';
+
 /// A campaign's notes wiki on the fake server, following the real one's
 /// rules where the app depends on them: autosaves that refuse shared notes
 /// (409) and text changed elsewhere (412), sharing only by the author, stub
@@ -29,6 +31,12 @@ class FakeWiki {
 
   /// Library maps this user may not see, on a page that shows one.
   final hiddenMaps = <String>{};
+
+  /// Import, export and note templates.
+  late final io = FakeWikiIo(
+    (cid, title, body, parentId) =>
+        _summary(add(cid, title, body: body, parentId: parentId, visibility: 'gm')),
+  );
 
   var _seq = 0;
   var _clock = 0;
@@ -248,6 +256,8 @@ class FakeWiki {
     Map<String, Object?> body() =>
         r.body.isEmpty ? {} : (jsonDecode(r.body) as Map).cast<String, Object?>();
     final sub = rest == 'wiki' ? '' : rest.substring(5);
+    final ioReply = io.handle(r, campaign, sub, me);
+    if (ioReply != null) return ioReply;
 
     switch ((r.method, sub)) {
       case ('GET', ''):

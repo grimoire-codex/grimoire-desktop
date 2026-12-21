@@ -48,6 +48,7 @@ class NoteEditor extends ConsumerStatefulWidget {
     this.parentId = '',
     this.pageType = 'note',
     this.draft,
+    this.start,
     required this.draftKey,
     required this.onSaved,
     required this.onStored,
@@ -64,6 +65,10 @@ class NoteEditor extends ConsumerStatefulWidget {
 
   /// An unsaved edit to start from.
   final NoteDraft? draft;
+
+  /// What a new note starts as, such as a template's text. Unlike [draft] it
+  /// counts as unchanged: nothing is saved until it is edited or Save is pressed.
+  final WikiPageFields? start;
 
   /// Where a draft of this note is kept, by note id (null for a new note).
   final String Function(String? pageId) draftKey;
@@ -87,7 +92,7 @@ typedef _Stored = ({String? id, WikiPageFields fields, String? updatedAt});
 
 class NoteEditorState extends ConsumerState<NoteEditor> {
   late final WikiPageFields _opened = widget.page == null
-      ? WikiPageFields(parentId: widget.parentId)
+      ? widget.start ?? WikiPageFields(parentId: widget.parentId)
       : WikiPageFields.of(widget.page!);
   late WikiPageFields _fields = widget.draft?.fields ?? _opened;
   late _Stored _stored = (id: widget.page?.id, fields: _opened, updatedAt: widget.page?.updatedAt);

@@ -113,3 +113,9 @@ WikiRevisionOut
 WikiTrashItemOut
 WikiMapPinCreate
 WikiMapPinUpdate
+WikiImportOut
+WikiTemplateListOut
+WikiTemplateDetailOut
+WikiTemplateInput
+WikiTemplateUpdate
+WikiTemplateBrowseOut
