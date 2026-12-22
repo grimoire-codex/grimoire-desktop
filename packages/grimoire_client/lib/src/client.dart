@@ -1915,6 +1915,78 @@ class GrimoireClient {
     ),
   );
 
+  // ------------------------------------------------------------ compendium
+
+  /// What a system's compendium holds: its content types and counts, and the
+  /// packs and sheets linked to it.
+  Future<CompendiumSummary> compendium(String systemId) async =>
+      CompendiumSummary.fromJson(await _json('GET', '/api/systems/${_seg(systemId)}/compendium'));
+
+  /// One page of a content type, searched and narrowed by [filters] (field to value).
+  Future<CompendiumBrowseResponse> compendiumBrowse(
+    String systemId,
+    String contentType, {
+    String search = '',
+    int page = 1,
+    int pageSize = 50,
+    Map<String, String> filters = const {},
+  }) async => CompendiumBrowseResponse.fromJson(
+    await _json(
+      'GET',
+      '/api/systems/${_seg(systemId)}/compendium/${_seg(contentType)}',
+      query: {
+        if (search.trim().isNotEmpty) 'search': search.trim(),
+        'page': '$page',
+        'page_size': '$pageSize',
+        for (final e in filters.entries)
+          if (e.value.isNotEmpty) 'filter[${e.key}]': e.value,
+      },
+    ),
+  );
+
+  /// One entry, with the definition of its type.
+  Future<CompendiumEntryDetail> compendiumEntry(
+    String systemId,
+    String contentType,
+    String entryId, {
+    String? origin,
+  }) async => CompendiumEntryDetail.fromJson(
+    await _json(
+      'GET',
+      '/api/systems/${_seg(systemId)}/compendium/${_seg(contentType)}/${_seg(entryId)}',
+      query: {'origin': origin},
+    ),
+  );
+
+  /// Entries of every type in a system's compendium matching [q].
+  Future<List<CompendiumSearchResult>> compendiumSearch(
+    String systemId,
+    String q, {
+    int limit = 50,
+  }) async =>
+      CompendiumSearchResponse.fromJson(
+        await _json(
+          'GET',
+          '/api/systems/${_seg(systemId)}/compendium/search',
+          query: {'q': q, 'limit': '$limit'},
+        ),
+      ).results ??
+      const [];
+
+  /// Links content packs and character sheets to a system's compendium (GMs
+  /// and admins). A list left out stays as it is.
+  Future<CompendiumSummary> setCompendiumLinks(
+    String systemId, {
+    List<String>? packIds,
+    List<String>? sheetIds,
+  }) async => CompendiumSummary.fromJson(
+    await _json(
+      'PUT',
+      '/api/systems/${_seg(systemId)}/compendium/links',
+      body: {'pack_ids': ?packIds, 'sheet_ids': ?sheetIds},
+    ),
+  );
+
   // ------------------------------------------------------------ browsing
 
   /// Your saved filters for one list (`systems`, `books`, `maps`...).

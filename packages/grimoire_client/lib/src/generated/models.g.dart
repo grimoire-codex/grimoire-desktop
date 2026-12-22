@@ -3530,6 +3530,483 @@ class CollectionCounts {
   };
 }
 
+class CompendiumBrowseResponse {
+  const CompendiumBrowseResponse({
+    this.contentType = const CompendiumType(),
+    this.entries = const [],
+    this.filtersAvailable,
+    this.filtersWithoutParent,
+    this.page = 0,
+    this.pageSize = 0,
+    this.total = 0,
+  });
+
+  factory CompendiumBrowseResponse.fromJson(Map<String, Object?> json) => CompendiumBrowseResponse(
+    contentType:
+        readObject(json['content_type'], CompendiumType.fromJson) ?? const CompendiumType(),
+    entries: readList(json['entries'], (e) => readObject(e, CompendiumEntry.fromJson)) ?? const [],
+    filtersAvailable: readMap(
+      json['filters_available'],
+      (e) => readList(e, (e) => readObject(e, FilterOption.fromJson)),
+    ),
+    filtersWithoutParent: readMap(json['filters_without_parent'], (e) => readBool(e)),
+    page: readInt(json['page']) ?? 0,
+    pageSize: readInt(json['page_size']) ?? 0,
+    total: readInt(json['total']) ?? 0,
+  );
+
+  final CompendiumType contentType;
+  final List<CompendiumEntry> entries;
+  final Map<String, List<FilterOption>>? filtersAvailable;
+  final Map<String, bool>? filtersWithoutParent;
+  final int page;
+  final int pageSize;
+  final int total;
+
+  Map<String, Object?> toJson() => {
+    'content_type': contentType.toJson(),
+    'entries': entries.map((e) => e.toJson()).toList(),
+    'filters_available': filtersAvailable,
+    'filters_without_parent': filtersWithoutParent,
+    'page': page,
+    'page_size': pageSize,
+    'total': total,
+  };
+}
+
+/// One compendium entry, from a pack or a ruleset.
+class CompendiumEntry {
+  const CompendiumEntry({
+    this.contentType = '',
+    this.data,
+    this.display = '',
+    this.entryId = '',
+    this.name = '',
+    this.origin = '',
+    this.ownerName = '',
+    this.rowId,
+    this.ruleset = false,
+    this.rulesetId,
+    this.rulesetName = '',
+    this.schemaId = '',
+    this.source = '',
+  });
+
+  factory CompendiumEntry.fromJson(Map<String, Object?> json) => CompendiumEntry(
+    contentType: readString(json['content_type']) ?? '',
+    data: readMap(json['data'], (e) => e),
+    display: readString(json['display']) ?? '',
+    entryId: readString(json['entry_id']) ?? '',
+    name: readString(json['name']) ?? '',
+    origin: readString(json['origin']) ?? '',
+    ownerName: readString(json['owner_name']) ?? '',
+    rowId: readString(json['row_id']),
+    ruleset: readBool(json['ruleset']) ?? false,
+    rulesetId: readString(json['ruleset_id']),
+    rulesetName: readString(json['ruleset_name']) ?? '',
+    schemaId: readString(json['schema_id']) ?? '',
+    source: readString(json['source']) ?? '',
+  );
+
+  final String contentType;
+  final Map<String, Object?>? data;
+  final String display;
+  final String entryId;
+  final String name;
+  final String origin;
+  final String ownerName;
+  final String? rowId;
+  final bool ruleset;
+  final String? rulesetId;
+  final String rulesetName;
+  final String schemaId;
+  final String source;
+
+  Map<String, Object?> toJson() => {
+    'content_type': contentType,
+    'data': data,
+    'display': display,
+    'entry_id': entryId,
+    'name': name,
+    'origin': origin,
+    'owner_name': ownerName,
+    'row_id': rowId,
+    'ruleset': ruleset,
+    'ruleset_id': rulesetId,
+    'ruleset_name': rulesetName,
+    'schema_id': schemaId,
+    'source': source,
+  };
+}
+
+/// An entry with the definition it renders by.
+class CompendiumEntryDetail {
+  const CompendiumEntryDetail({
+    this.contentType = '',
+    this.data,
+    this.display = '',
+    this.entryId = '',
+    this.name = '',
+    this.origin = '',
+    this.ownerName = '',
+    this.rowId,
+    this.ruleset = false,
+    this.rulesetId,
+    this.rulesetName = '',
+    this.schemaId = '',
+    this.source = '',
+    this.typeDefinition = const CompendiumType(),
+  });
+
+  factory CompendiumEntryDetail.fromJson(Map<String, Object?> json) => CompendiumEntryDetail(
+    contentType: readString(json['content_type']) ?? '',
+    data: readMap(json['data'], (e) => e),
+    display: readString(json['display']) ?? '',
+    entryId: readString(json['entry_id']) ?? '',
+    name: readString(json['name']) ?? '',
+    origin: readString(json['origin']) ?? '',
+    ownerName: readString(json['owner_name']) ?? '',
+    rowId: readString(json['row_id']),
+    ruleset: readBool(json['ruleset']) ?? false,
+    rulesetId: readString(json['ruleset_id']),
+    rulesetName: readString(json['ruleset_name']) ?? '',
+    schemaId: readString(json['schema_id']) ?? '',
+    source: readString(json['source']) ?? '',
+    typeDefinition:
+        readObject(json['type_definition'], CompendiumType.fromJson) ?? const CompendiumType(),
+  );
+
+  final String contentType;
+  final Map<String, Object?>? data;
+  final String display;
+  final String entryId;
+  final String name;
+  final String origin;
+  final String ownerName;
+  final String? rowId;
+  final bool ruleset;
+  final String? rulesetId;
+  final String rulesetName;
+  final String schemaId;
+  final String source;
+  final CompendiumType typeDefinition;
+
+  Map<String, Object?> toJson() => {
+    'content_type': contentType,
+    'data': data,
+    'display': display,
+    'entry_id': entryId,
+    'name': name,
+    'origin': origin,
+    'owner_name': ownerName,
+    'row_id': rowId,
+    'ruleset': ruleset,
+    'ruleset_id': rulesetId,
+    'ruleset_name': rulesetName,
+    'schema_id': schemaId,
+    'source': source,
+    'type_definition': typeDefinition.toJson(),
+  };
+}
+
+/// The packs and sheets to link. A list left out is left as it is.
+class CompendiumLinks {
+  const CompendiumLinks({this.packIds, this.sheetIds});
+
+  factory CompendiumLinks.fromJson(Map<String, Object?> json) => CompendiumLinks(
+    packIds: readList(json['pack_ids'], (e) => readString(e)),
+    sheetIds: readList(json['sheet_ids'], (e) => readString(e)),
+  );
+
+  final List<String>? packIds;
+  final List<String>? sheetIds;
+
+  Map<String, Object?> toJson() => {
+    'pack_ids': packIds?.map((e) => e).toList(),
+    'sheet_ids': sheetIds?.map((e) => e).toList(),
+  };
+}
+
+/// A content pack linked to the system, with the credit it is shown under.
+class CompendiumPack {
+  const CompendiumPack({
+    this.attribution = '',
+    this.description = '',
+    this.entryCount = 0,
+    this.installed = true,
+    this.license = '',
+    this.licenseUrl = '',
+    this.name = '',
+    this.packId = '',
+    this.schemaId = '',
+    this.sourceUrl = '',
+    this.version = '',
+  });
+
+  factory CompendiumPack.fromJson(Map<String, Object?> json) => CompendiumPack(
+    attribution: readString(json['attribution']) ?? '',
+    description: readString(json['description']) ?? '',
+    entryCount: readInt(json['entry_count']) ?? 0,
+    installed: readBool(json['installed']) ?? true,
+    license: readString(json['license']) ?? '',
+    licenseUrl: readString(json['license_url']) ?? '',
+    name: readString(json['name']) ?? '',
+    packId: readString(json['pack_id']) ?? '',
+    schemaId: readString(json['schema_id']) ?? '',
+    sourceUrl: readString(json['source_url']) ?? '',
+    version: readString(json['version']) ?? '',
+  );
+
+  final String attribution;
+  final String description;
+  final int entryCount;
+  final bool installed;
+  final String license;
+  final String licenseUrl;
+  final String name;
+  final String packId;
+  final String schemaId;
+  final String sourceUrl;
+  final String version;
+
+  Map<String, Object?> toJson() => {
+    'attribution': attribution,
+    'description': description,
+    'entry_count': entryCount,
+    'installed': installed,
+    'license': license,
+    'license_url': licenseUrl,
+    'name': name,
+    'pack_id': packId,
+    'schema_id': schemaId,
+    'source_url': sourceUrl,
+    'version': version,
+  };
+}
+
+class CompendiumSearchResponse {
+  const CompendiumSearchResponse({this.results});
+
+  factory CompendiumSearchResponse.fromJson(Map<String, Object?> json) => CompendiumSearchResponse(
+    results: readList(json['results'], (e) => readObject(e, CompendiumSearchResult.fromJson)),
+  );
+
+  final List<CompendiumSearchResult>? results;
+
+  Map<String, Object?> toJson() => {'results': results?.map((e) => e.toJson()).toList()};
+}
+
+/// A search hit, with its type's label and the systems it appears in.
+class CompendiumSearchResult {
+  const CompendiumSearchResult({
+    this.contentType = '',
+    this.data,
+    this.display = '',
+    this.entryId = '',
+    this.name = '',
+    this.origin = '',
+    this.ownerName = '',
+    this.rowId,
+    this.ruleset = false,
+    this.rulesetId,
+    this.rulesetName = '',
+    this.schemaId = '',
+    this.source = '',
+    this.systems,
+    this.typeLabel = '',
+  });
+
+  factory CompendiumSearchResult.fromJson(Map<String, Object?> json) => CompendiumSearchResult(
+    contentType: readString(json['content_type']) ?? '',
+    data: readMap(json['data'], (e) => e),
+    display: readString(json['display']) ?? '',
+    entryId: readString(json['entry_id']) ?? '',
+    name: readString(json['name']) ?? '',
+    origin: readString(json['origin']) ?? '',
+    ownerName: readString(json['owner_name']) ?? '',
+    rowId: readString(json['row_id']),
+    ruleset: readBool(json['ruleset']) ?? false,
+    rulesetId: readString(json['ruleset_id']),
+    rulesetName: readString(json['ruleset_name']) ?? '',
+    schemaId: readString(json['schema_id']) ?? '',
+    source: readString(json['source']) ?? '',
+    systems: readList(json['systems'], (e) => readObject(e, CompendiumSystemRef.fromJson)),
+    typeLabel: readString(json['type_label']) ?? '',
+  );
+
+  final String contentType;
+  final Map<String, Object?>? data;
+  final String display;
+  final String entryId;
+  final String name;
+  final String origin;
+  final String ownerName;
+  final String? rowId;
+  final bool ruleset;
+  final String? rulesetId;
+  final String rulesetName;
+  final String schemaId;
+  final String source;
+  final List<CompendiumSystemRef>? systems;
+  final String typeLabel;
+
+  Map<String, Object?> toJson() => {
+    'content_type': contentType,
+    'data': data,
+    'display': display,
+    'entry_id': entryId,
+    'name': name,
+    'origin': origin,
+    'owner_name': ownerName,
+    'row_id': rowId,
+    'ruleset': ruleset,
+    'ruleset_id': rulesetId,
+    'ruleset_name': rulesetName,
+    'schema_id': schemaId,
+    'source': source,
+    'systems': systems?.map((e) => e.toJson()).toList(),
+    'type_label': typeLabel,
+  };
+}
+
+/// A character sheet linked to the system.
+class CompendiumSheet {
+  const CompendiumSheet({
+    this.available = false,
+    this.name = '',
+    this.schemaId = '',
+    this.serverWide = false,
+    this.system = '',
+  });
+
+  factory CompendiumSheet.fromJson(Map<String, Object?> json) => CompendiumSheet(
+    available: readBool(json['available']) ?? false,
+    name: readString(json['name']) ?? '',
+    schemaId: readString(json['schema_id']) ?? '',
+    serverWide: readBool(json['server_wide']) ?? false,
+    system: readString(json['system']) ?? '',
+  );
+
+  final bool available;
+  final String name;
+  final String schemaId;
+  final bool serverWide;
+  final String system;
+
+  Map<String, Object?> toJson() => {
+    'available': available,
+    'name': name,
+    'schema_id': schemaId,
+    'server_wide': serverWide,
+    'system': system,
+  };
+}
+
+class CompendiumSummary {
+  const CompendiumSummary({
+    this.canEdit = false,
+    this.contentTypes,
+    this.packs,
+    this.sheets,
+    this.systemId = '',
+  });
+
+  factory CompendiumSummary.fromJson(Map<String, Object?> json) => CompendiumSummary(
+    canEdit: readBool(json['can_edit']) ?? false,
+    contentTypes: readList(json['content_types'], (e) => readObject(e, CompendiumType.fromJson)),
+    packs: readList(json['packs'], (e) => readObject(e, CompendiumPack.fromJson)),
+    sheets: readList(json['sheets'], (e) => readObject(e, CompendiumSheet.fromJson)),
+    systemId: readString(json['system_id']) ?? '',
+  );
+
+  final bool canEdit;
+  final List<CompendiumType>? contentTypes;
+  final List<CompendiumPack>? packs;
+  final List<CompendiumSheet>? sheets;
+  final String systemId;
+
+  Map<String, Object?> toJson() => {
+    'can_edit': canEdit,
+    'content_types': contentTypes?.map((e) => e.toJson()).toList(),
+    'packs': packs?.map((e) => e.toJson()).toList(),
+    'sheets': sheets?.map((e) => e.toJson()).toList(),
+    'system_id': systemId,
+  };
+}
+
+class CompendiumSystemRef {
+  const CompendiumSystemRef({this.id = '', this.name = ''});
+
+  factory CompendiumSystemRef.fromJson(Map<String, Object?> json) =>
+      CompendiumSystemRef(id: readString(json['id']) ?? '', name: readString(json['name']) ?? '');
+
+  final String id;
+  final String name;
+
+  Map<String, Object?> toJson() => {'id': id, 'name': name};
+}
+
+/// A content type with entries in the compendium, and how it lists.
+class CompendiumType {
+  const CompendiumType({
+    this.compactDisplay = '',
+    this.entryCount = 0,
+    this.fields,
+    this.filterDepends,
+    this.filterFields,
+    this.icon = '',
+    this.identityField = 'name',
+    this.label = '',
+    this.labelPlural = '',
+    this.name = '',
+    this.searchFields,
+    this.sortDefault,
+  });
+
+  factory CompendiumType.fromJson(Map<String, Object?> json) => CompendiumType(
+    compactDisplay: readString(json['compact_display']) ?? '',
+    entryCount: readInt(json['entry_count']) ?? 0,
+    fields: readMap(json['fields'], (e) => e),
+    filterDepends: readMap(json['filter_depends'], (e) => readString(e)),
+    filterFields: readList(json['filter_fields'], (e) => readString(e)),
+    icon: readString(json['icon']) ?? '',
+    identityField: readString(json['identity_field']) ?? 'name',
+    label: readString(json['label']) ?? '',
+    labelPlural: readString(json['label_plural']) ?? '',
+    name: readString(json['name']) ?? '',
+    searchFields: readList(json['search_fields'], (e) => readString(e)),
+    sortDefault: readList(json['sort_default'], (e) => readString(e)),
+  );
+
+  final String compactDisplay;
+  final int entryCount;
+  final Map<String, Object?>? fields;
+  final Map<String, String>? filterDepends;
+  final List<String>? filterFields;
+  final String icon;
+  final String identityField;
+  final String label;
+  final String labelPlural;
+  final String name;
+  final List<String>? searchFields;
+  final List<String>? sortDefault;
+
+  Map<String, Object?> toJson() => {
+    'compact_display': compactDisplay,
+    'entry_count': entryCount,
+    'fields': fields,
+    'filter_depends': filterDepends,
+    'filter_fields': filterFields?.map((e) => e).toList(),
+    'icon': icon,
+    'identity_field': identityField,
+    'label': label,
+    'label_plural': labelPlural,
+    'name': name,
+    'search_fields': searchFields?.map((e) => e).toList(),
+    'sort_default': sortDefault?.map((e) => e).toList(),
+  };
+}
+
 class ContentTypeListResponse {
   const ContentTypeListResponse({this.contentTypes = const []});
 

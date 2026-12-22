@@ -246,3 +246,10 @@ ShelfGroupsResponse
 ShelfFacetsResponse
 BookFoldersResponse
 BookFolderOut
+
+# Library extras: the compendium
+CompendiumSummary
+CompendiumBrowseResponse
+CompendiumEntryDetail
+CompendiumSearchResponse
+CompendiumLinks

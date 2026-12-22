@@ -164,8 +164,13 @@ server that offers only SSO is signed in to with an API key.
      right-click): its details, favorite, adding it to a campaign, downloading it or one
      of its versions, starting it over, and Re-OCR or re-scan for GMs and admins; and
      reading progress kept on this computer, so a book opens where it was left, shows how
-     far through it is, and the last five opened wait at the top of the library. Still to
-     come: containers and the compendium, metadata editing, scrapers and Grimoire Codex DB, bulk edits, the
+     far through it is, and the last five opened wait at the top of the library; a
+     collection's games searched, sorted, filtered and drawn as the library is, with its
+     shared books beneath; and a system's compendium: its content types, a search across
+     them, each type searched and narrowed by its own filters (one waiting on another
+     where it narrows within it) a page at a time, each entry drawn as the sheet's
+     catalogue draws it, the packs' credits, and for GMs and admins the content packs and
+     character sheets linked to it. Still to come: metadata editing, scrapers and Grimoire Codex DB, bulk edits, the
      Favorites and Tags pages, share links, duplicates and the file manager.
    - The GM screen, wargames (armies
      and leagues), and the editors (VTT map editor, token creator).

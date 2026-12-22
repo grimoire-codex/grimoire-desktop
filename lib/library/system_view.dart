@@ -17,13 +17,14 @@ import '../widgets/open_url.dart';
 import '../widgets/save_file.dart';
 import '../widgets/snippet_text.dart';
 import 'book_tile.dart';
+import 'compendium_view.dart';
 import 'browse_providers.dart';
 import 'library_prefs.dart';
 import 'library_providers.dart';
 import 'library_view.dart';
 import 'shelf_filters.dart';
 import 'system_card.dart';
-import 'system_filters.dart' show tell;
+import 'system_filters.dart' show SystemToolbar, tell;
 
 /// One game system: what it is, the games inside it, and its shelf of books
 /// by category and folder (or as one list), sorted, filtered and searched.
@@ -57,6 +58,7 @@ class _SystemPageState extends ConsumerState<_SystemPage> {
   final _search = TextEditingController();
   Timer? _debounce;
   String _query = '';
+  bool _compendiumTab = false;
 
   /// Categories the reader opened or closed; the rest follow the default.
   final _cats = <String, bool>{};
@@ -131,6 +133,8 @@ class _SystemPageState extends ConsumerState<_SystemPage> {
     );
     final facets = ref.watch(shelfFacetsProvider(system.id)).value ?? const ShelfFacetsResponse();
     final groups = ref.watch(shelfGroupsProvider((systemId: system.id, query: query)));
+    final compendium = ref.watch(compendiumProvider(system.id)).value;
+    final container = system.containerKind.isNotEmpty;
     final folderTags = onServer
         ? ref.watch(bookFolderTagsProvider(system.id)).value ?? const <String, List<String>>{}
         : const <String, List<String>>{};
@@ -151,74 +155,192 @@ class _SystemPageState extends ConsumerState<_SystemPage> {
           key: const Key('system-scroll'),
           slivers: [
             SliverToBoxAdapter(child: _header(context, onServer, admin)),
-            if (system.children.isNotEmpty) ...[
-              _SectionHeader('Games', system.children.length),
-              SliverToBoxAdapter(child: SystemGrid(systems: system.children, shrinkWrap: true)),
-            ],
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(28, 16, 28, 8),
-              sliver: SliverToBoxAdapter(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 10,
-                  children: [
-                    Row(
+            if (hasCompendium(compendium)) SliverToBoxAdapter(child: _tabs()),
+            if (_compendiumTab && compendium != null)
+              SliverToBoxAdapter(
+                child: CompendiumTab(systemId: system.id, summary: compendium),
+              )
+            else ...[
+              if (system.children.isNotEmpty) ..._children(c, box.maxWidth - 56),
+              if (!container || (groups.value?.total ?? 0) > 0 || state.activeCount > 0)
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(28, 16, 28, 8),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 10,
                       children: [
-                        Text('Books', style: Theme.of(context).textTheme.titleMedium),
-                        const SizedBox(width: 8),
-                        Text(
-                          '${groups.value?.total ?? ''}',
-                          key: const Key('shelf-total'),
-                          style: const TextStyle(color: GrimoireColors.textMuted),
-                        ),
-                        const Spacer(),
-                        SizedBox(
-                          width: 280,
-                          child: TextField(
-                            key: const Key('system-search'),
-                            controller: _search,
-                            decoration: InputDecoration(
-                              hintText: 'Search ${system.name}',
-                              prefixIcon: const Icon(Icons.search, size: 18),
-                              isDense: true,
-                              suffixIcon: _search.text.isEmpty
-                                  ? null
-                                  : IconButton(
-                                      tooltip: 'Clear',
-                                      icon: const Icon(Icons.close, size: 16),
-                                      onPressed: () {
-                                        _search.clear();
-                                        setState(() => _query = '');
-                                      },
-                                    ),
+                        Row(
+                          children: [
+                            Text(
+                              container ? 'Shared books' : 'Books',
+                              style: Theme.of(context).textTheme.titleMedium,
                             ),
-                            onChanged: _onSearch,
-                          ),
+                            const SizedBox(width: 8),
+                            Text(
+                              '${groups.value?.total ?? ''}',
+                              key: const Key('shelf-total'),
+                              style: const TextStyle(color: GrimoireColors.textMuted),
+                            ),
+                            const Spacer(),
+                            SizedBox(
+                              width: 280,
+                              child: TextField(
+                                key: const Key('system-search'),
+                                controller: _search,
+                                decoration: InputDecoration(
+                                  hintText: 'Search ${system.name}',
+                                  prefixIcon: const Icon(Icons.search, size: 18),
+                                  isDense: true,
+                                  suffixIcon: _search.text.isEmpty
+                                      ? null
+                                      : IconButton(
+                                          tooltip: 'Clear',
+                                          icon: const Icon(Icons.close, size: 16),
+                                          onPressed: () {
+                                            _search.clear();
+                                            setState(() => _query = '');
+                                          },
+                                        ),
+                                ),
+                                onChanged: _onSearch,
+                              ),
+                            ),
+                          ],
                         ),
+                        if (!_searching)
+                          BookToolbar(
+                            list: _list,
+                            state: state,
+                            facets: facets,
+                            viewMode: mode,
+                            onViewMode: (m) =>
+                                ref.read(libraryPrefsProvider.notifier).set('bookView', m.name),
+                            grouped: grouped,
+                            onGrouped: (v) =>
+                                ref.read(libraryPrefsProvider.notifier).set('booksGrouped', v),
+                          ),
                       ],
                     ),
-                    if (!_searching)
-                      BookToolbar(
-                        list: _list,
-                        state: state,
-                        facets: facets,
-                        viewMode: mode,
-                        onViewMode: (m) =>
-                            ref.read(libraryPrefsProvider.notifier).set('bookView', m.name),
-                        grouped: grouped,
-                        onGrouped: (v) =>
-                            ref.read(libraryPrefsProvider.notifier).set('booksGrouped', v),
-                      ),
-                  ],
+                  ),
                 ),
-              ),
-            ),
-            if (_searching) ..._searchSlivers(c) else ..._shelfSlivers(c, groups, grouped),
+              if (_searching)
+                ..._searchSlivers(c)
+              else if (!container || (groups.value?.total ?? 0) > 0 || state.activeCount > 0)
+                ..._shelfSlivers(c, groups, grouped),
+            ],
             const SliverToBoxAdapter(child: SizedBox(height: 40)),
           ],
         );
       },
     );
+  }
+
+  Widget _tabs() => Padding(
+    padding: const EdgeInsets.fromLTRB(28, 8, 28, 0),
+    child: Align(
+      alignment: Alignment.centerLeft,
+      child: SegmentedButton<bool>(
+        key: const Key('system-tabs'),
+        showSelectedIcon: false,
+        segments: const [
+          ButtonSegment(
+            value: false,
+            label: Text('Books', key: Key('tab-books')),
+            icon: Icon(Icons.menu_book_outlined, size: 16),
+          ),
+          ButtonSegment(
+            value: true,
+            label: Text('Compendium', key: Key('tab-compendium')),
+            icon: Icon(Icons.auto_stories_outlined, size: 16),
+          ),
+        ],
+        selected: {_compendiumTab},
+        onSelectionChanged: (v) => setState(() => _compendiumTab = v.first),
+      ),
+    ),
+  );
+
+  /// The games inside a system. A container's are searched, sorted, filtered
+  /// and drawn as the library's grid is; another system's just listed.
+  List<Widget> _children(_ShelfContext c, double width) {
+    if (system.containerKind.isEmpty) {
+      return [
+        _SectionHeader('Games', system.children.length),
+        SliverToBoxAdapter(child: SystemGrid(systems: system.children, shrinkWrap: true)),
+      ];
+    }
+    final list = 'children:${system.id}';
+    final state = openingState(ref, list, 'systems');
+    final favorites = ref.watch(favoritesProvider).value ?? const <String>{};
+    final mode = ViewMode.parse(ref.watch(libraryPrefsProvider)['systemView']);
+    final shown = applySystemSortFilter(
+      system.children,
+      state,
+      isFavorite: (id) => favorites.contains('system:$id'),
+    );
+    return [
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(28, 20, 28, 4),
+        sliver: SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 10,
+            children: [
+              Row(
+                children: [
+                  Text('Games', style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(width: 8),
+                  Text(
+                    shown.length == system.children.length
+                        ? '${shown.length}'
+                        : '${shown.length} of ${system.children.length}',
+                    key: const Key('children-count'),
+                    style: const TextStyle(color: GrimoireColors.textMuted),
+                  ),
+                  const Spacer(),
+                  SizedBox(
+                    width: 240,
+                    child: TextField(
+                      key: const Key('children-search'),
+                      decoration: const InputDecoration(
+                        hintText: 'Search these games',
+                        prefixIcon: Icon(Icons.search, size: 18),
+                        isDense: true,
+                      ),
+                      onChanged: (v) => ref
+                          .read(listSortFilterProvider.notifier)
+                          .set(list, state.withFilter('search', v)),
+                    ),
+                  ),
+                ],
+              ),
+              SystemToolbar(
+                list: list,
+                scope: 'systems',
+                state: state,
+                systems: system.children,
+                viewMode: mode,
+                onViewMode: (m) =>
+                    ref.read(libraryPrefsProvider.notifier).set('systemView', m.name),
+              ),
+            ],
+          ),
+        ),
+      ),
+      if (shown.isEmpty)
+        const SliverToBoxAdapter(child: _Quiet('No games match these filters.'))
+      else
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(28, 8, 28, 12),
+          sliver: SliverGrid.builder(
+            gridDelegate: GridGeometry(mode, width).delegate,
+            itemCount: shown.length,
+            itemBuilder: (_, i) =>
+                SystemCard(key: ValueKey(shown[i].id), system: shown[i], mode: mode),
+          ),
+        ),
+    ];
   }
 
   // ------------------------------------------------------------ the header
