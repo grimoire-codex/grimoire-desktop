@@ -160,8 +160,12 @@ server that offers only SSO is signed in to with an API key.
      list with each book's badges (new, 18+, missing, how its text was read, versions,
      product code, linked), a search within the system over titles and pages, the system's
      favorite, pin, links and archive download, folder tags for GMs and admins, and
-     rescans of a system, category or folder for admins. Still to come: book actions and
-     reading progress, containers and the compendium, metadata editing, scrapers and Grimoire Codex DB, bulk edits, the
+     rescans of a system, category or folder for admins; each book's menu (also on a
+     right-click): its details, favorite, adding it to a campaign, downloading it or one
+     of its versions, starting it over, and Re-OCR or re-scan for GMs and admins; and
+     reading progress kept on this computer, so a book opens where it was left, shows how
+     far through it is, and the last five opened wait at the top of the library. Still to
+     come: containers and the compendium, metadata editing, scrapers and Grimoire Codex DB, bulk edits, the
      Favorites and Tags pages, share links, duplicates and the file manager.
    - The GM screen, wargames (armies
      and leagues), and the editors (VTT map editor, token creator).

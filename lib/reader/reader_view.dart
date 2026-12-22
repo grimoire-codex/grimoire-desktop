@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../app/theme.dart';
 import '../library/library_providers.dart';
+import '../library/reading.dart';
 import '../widgets/async_body.dart';
 import '../library/library_repository.dart';
 import 'page_image.dart';
@@ -19,10 +20,12 @@ import 'toc_panel.dart';
 /// Reads a book as rendered pages in one continuous scroll: rendered by the
 /// server for a remote library, on this Mac for a local one.
 class ReaderView extends ConsumerWidget {
-  const ReaderView({super.key, required this.bookId, this.initialPage = 1});
+  const ReaderView({super.key, required this.bookId, this.initialPage});
 
   final String bookId;
-  final int initialPage;
+
+  /// The page asked for; otherwise the book opens where it was left.
+  final int? initialPage;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -43,7 +46,7 @@ class _Reader extends ConsumerStatefulWidget {
   const _Reader({required this.book, required this.initialPage});
 
   final BookDetail book;
-  final int initialPage;
+  final int? initialPage;
 
   @override
   ConsumerState<_Reader> createState() => _ReaderState();
@@ -74,10 +77,16 @@ class _ReaderState extends ConsumerState<_Reader> {
   @override
   void initState() {
     super.initState();
-    _page = widget.initialPage.clamp(1, _pageCount);
+    final reading = ref.read(readingProvider);
+    _page = (widget.initialPage ?? reading.pages[widget.book.id] ?? 1).clamp(1, _pageCount);
     _pageField.text = '$_page';
     _scroll.addListener(_trackPage);
+    final progress = ref.read(readingProvider.notifier);
+    Future.microtask(() => progress.opened(widget.book));
   }
+
+  /// Remembers where the book is open, so it opens there next time.
+  void _remember(int page) => ref.read(readingProvider.notifier).turned(widget.book.id, page);
 
   @override
   void dispose() {
@@ -94,6 +103,7 @@ class _ReaderState extends ConsumerState<_Reader> {
     if (clamped != _page) {
       setState(() => _page = clamped);
       _pageField.text = '$clamped';
+      _remember(clamped);
     }
   }
 
@@ -103,6 +113,7 @@ class _ReaderState extends ConsumerState<_Reader> {
     _scroll.jumpTo(math.min((target - 1) * _extent, _scroll.position.maxScrollExtent));
     setState(() => _page = target);
     _pageField.text = '$target';
+    _remember(target);
   }
 
   void _scrollBy(double delta) {

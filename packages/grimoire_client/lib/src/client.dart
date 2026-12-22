@@ -675,6 +675,18 @@ class GrimoireClient {
         ),
       );
 
+  /// A book's file as stored, read as it arrives rather than held in memory.
+  Future<StreamedDownload> streamBookFile(String bookId) =>
+      _stream('/api/books/${_seg(bookId)}/file');
+
+  /// Reads a scanned book again with OCR, at [ocrDpi] (72-600) or the server's
+  /// default. GMs and admins.
+  Future<void> reocrBook(String bookId, {int? ocrDpi}) =>
+      _send('POST', '/api/books/${_seg(bookId)}/reindex', query: {'ocr_dpi': ocrDpi?.toString()});
+
+  /// Reads a book's file again and rebuilds its search index. GMs and admins.
+  Future<void> rescanBook(String bookId) => _send('POST', '/api/books/${_seg(bookId)}/rescan');
+
   /// An archive of books, as the server packs it: a whole system
   /// (`system`), one category (`system_category`) or one folder (`book_folder`).
   Future<StreamedDownload> streamBookArchive(

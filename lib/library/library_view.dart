@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:grimoire_client/grimoire_client.dart';
 
 import '../app/theme.dart';
@@ -12,6 +13,7 @@ import 'browse_providers.dart';
 import 'letter_rail.dart';
 import 'library_prefs.dart';
 import 'library_providers.dart';
+import 'reading.dart';
 import 'system_card.dart';
 import 'system_filters.dart';
 
@@ -183,7 +185,7 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
     final runs = railKind == null ? const <IndexRun>[] : buildRuns(shown, railKind, (s) => s.name);
     final rail = railWorthwhile(shown.length, runs.length);
     final count = shown.length == gridSystems.length
-        ? '${gridSystems.length} systems'
+        ? (gridSystems.length == 1 ? '1 system' : '${gridSystems.length} systems')
         : 'Displaying ${shown.length} of ${gridSystems.length} systems';
 
     if (empty) {
@@ -266,6 +268,8 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
                       slivers: [
                         const SliverToBoxAdapter(child: SizedBox(height: 8)),
                         SliverToBoxAdapter(child: _pins(all)),
+                        if (widget.gameType != 'wargame')
+                          const SliverToBoxAdapter(child: RecentlyOpened()),
                         if (special.isNotEmpty) SliverToBoxAdapter(child: _special(special)),
                         if (shown.isEmpty && gridSystems.isNotEmpty)
                           SliverToBoxAdapter(child: _noMatch(state))
@@ -444,4 +448,175 @@ class SystemGrid extends ConsumerWidget {
     itemCount: systems.length,
     itemBuilder: (context, i) => SystemCard(key: ValueKey(systems[i].id), system: systems[i]),
   );
+}
+
+/// The books opened lately, each where it was left: opened there again with a
+/// click, or taken off the list. Folds away, and remembers that.
+class RecentlyOpened extends ConsumerWidget {
+  const RecentlyOpened({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final reading = ref.watch(readingProvider);
+    if (reading.recent.isEmpty) return const SizedBox.shrink();
+    final folded = ref.watch(libraryPrefsProvider)['recentCollapsed'] == true;
+    final library = ref.watch(activeLibraryProvider);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(28, 0, 28, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            key: const Key('recent-toggle'),
+            borderRadius: BorderRadius.circular(6),
+            onTap: () => ref.read(libraryPrefsProvider.notifier).set('recentCollapsed', !folded),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(folded ? Icons.chevron_right : Icons.expand_more, size: 18),
+                  const SizedBox(width: 4),
+                  const Text(
+                    'RECENTLY OPENED',
+                    style: TextStyle(
+                      fontSize: 13,
+                      letterSpacing: 0.8,
+                      color: GrimoireColors.textDim,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (!folded) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (final b in reading.recent)
+                  _RecentChip(
+                    book: b,
+                    page: reading.pages[b.id],
+                    cover: b.hasThumbnail
+                        ? library?.bookCover(b.id, version: b.coverVersion)
+                        : null,
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _RecentChip extends ConsumerWidget {
+  const _RecentChip({required this.book, required this.page, required this.cover});
+
+  final RecentBook book;
+  final int? page;
+  final ImageProvider? cover;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final total = book.pageCount;
+    final progress = page == null || total == null || total <= 0
+        ? null
+        : (page! / total).clamp(0.0, 1.0);
+    return Material(
+      key: Key('recent-${book.id}'),
+      color: GrimoireColors.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: const BorderSide(color: GrimoireColors.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: SizedBox(
+        width: 250,
+        child: Stack(
+          children: [
+            InkWell(
+              onTap: () => context.push(
+                '/read/${Uri.encodeComponent(book.id)}${page == null ? '' : '?page=$page'}',
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 8, 28, 8),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(3),
+                      child: SizedBox(
+                        width: 28,
+                        height: 36,
+                        child: cover == null
+                            ? const ColoredBox(
+                                color: GrimoireColors.bgDeep,
+                                child: Icon(
+                                  Icons.description_outlined,
+                                  size: 14,
+                                  color: GrimoireColors.textMuted,
+                                ),
+                              )
+                            : Image(
+                                image: cover!,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) =>
+                                    const ColoredBox(color: GrimoireColors.bgDeep),
+                              ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            book.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                          ),
+                          if (progress != null)
+                            Text(
+                              'p. $page / ${total ?? '?'}',
+                              style: const TextStyle(fontSize: 11, color: GrimoireColors.accent),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Positioned(
+              top: 2,
+              right: 2,
+              child: IconButton(
+                key: Key('recent-remove-${book.id}'),
+                tooltip: 'Remove from recently opened',
+                iconSize: 14,
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.close),
+                onPressed: () => ref.read(readingProvider.notifier).forget(book.id),
+              ),
+            ),
+            if (progress != null)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 2,
+                  backgroundColor: GrimoireColors.bgDeep,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }

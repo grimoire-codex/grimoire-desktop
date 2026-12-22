@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grimoire_desktop/sources/source.dart';
 import 'package:path/path.dart' as p;
@@ -61,6 +62,15 @@ void main() {
     // Shelved under its category folder, so the book itself just gives its pages.
     expect(find.byKey(const Key('cat-Modules')), findsOneWidget);
     expect(find.text('4 pages'), findsWidgets);
+    // A folder's book has details, but nothing a server would keep or send.
+    await tester.tap(find.byTooltip('More actions').first);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('book-action-details')), findsOneWidget);
+    expect(find.byKey(const Key('book-action-download')), findsNothing);
+    expect(find.byKey(const Key('book-action-favorite')), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('book-action-details')), findsNothing);
 
     await tester.tap(find.text('Dead Planet'));
     await settleIo(tester, () => showing('of 4'));

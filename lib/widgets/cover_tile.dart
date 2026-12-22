@@ -13,6 +13,7 @@ class CoverTile extends StatefulWidget {
     this.placeholderIcon = Icons.menu_book_outlined,
     this.badge,
     this.corner,
+    this.progress,
   });
 
   final String title;
@@ -26,6 +27,9 @@ class CoverTile extends StatefulWidget {
 
   /// A control over the cover's top right (a favorite heart).
   final Widget? corner;
+
+  /// How far through it the reader is, 0 to 1, as a bar along the cover's foot.
+  final double? progress;
 
   @override
   State<CoverTile> createState() => _CoverTileState();
@@ -95,6 +99,21 @@ class _CoverTileState extends State<CoverTile> {
                         ),
                       ),
                     if (widget.corner != null) Positioned(right: 2, top: 2, child: widget.corner!),
+                    if (widget.progress case final p?)
+                      Positioned(
+                        left: 1,
+                        right: 1,
+                        bottom: 1,
+                        child: ClipRRect(
+                          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(5)),
+                          child: LinearProgressIndicator(
+                            key: const Key('reading-progress'),
+                            value: p,
+                            minHeight: 3,
+                            backgroundColor: GrimoireColors.bgDeep,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),

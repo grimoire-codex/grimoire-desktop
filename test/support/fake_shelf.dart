@@ -16,6 +16,12 @@ class FakeShelf {
   /// Favorites (`book:<id>`), shared with the browse fake.
   Set<String> favorites = {};
 
+  /// Re-reads asked for: `reindex <id> <dpi>` or `rescan <id>`.
+  final bookJobs = <String>[];
+
+  /// Book files downloaded, by id.
+  final downloads = <String>[];
+
   http.Response? handle(
     http.Request r,
     List<Map<String, Object?>> systems,
@@ -30,6 +36,33 @@ class FakeShelf {
         200,
         headers: {'content-type': 'application/zip'},
       );
+    }
+    final job = RegExp(r'^/api/books/([^/]+)/(file|reindex|rescan)$').firstMatch(path);
+    if (job != null) {
+      final id = Uri.decodeComponent(job.group(1)!);
+      // A book's versions are books too.
+      final known = {
+        for (final b in books) ...[
+          b['id'],
+          for (final v in (b['variants'] as List?) ?? const []) (v as Map)['id'],
+        ],
+      };
+      if (!known.contains(id)) return _json({'detail': 'Not found'}, 404);
+      switch ((r.method, job.group(2))) {
+        case ('GET', 'file'):
+          downloads.add(id);
+          return http.Response.bytes(
+            utf8.encode('%PDF'),
+            200,
+            headers: {'content-type': 'application/pdf'},
+          );
+        case ('POST', 'reindex'):
+          bookJobs.add('reindex $id ${q['ocr_dpi'] ?? 'default'}');
+          return _json({'status': 'queued', 'ocr_dpi': q['ocr_dpi']});
+        case ('POST', 'rescan'):
+          bookJobs.add('rescan $id');
+          return _json({'status': 'queued'});
+      }
     }
     final m = RegExp(r'^/api/systems/([^/]+)/(books|book-groups|book-facets|book-folders)$')
         .firstMatch(path);

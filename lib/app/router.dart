@@ -47,7 +47,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/read/:bookId',
         builder: (_, state) => ReaderView(
           bookId: state.pathParameters['bookId']!,
-          initialPage: int.tryParse(state.uri.queryParameters['page'] ?? '') ?? 1,
+          initialPage: int.tryParse(state.uri.queryParameters['page'] ?? ''),
         ),
       ),
       ShellRoute(

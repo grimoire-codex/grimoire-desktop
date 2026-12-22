@@ -6,7 +6,9 @@ import 'package:grimoire_client/grimoire_client.dart';
 import '../app/theme.dart';
 import '../widgets/cover_tile.dart';
 import 'library_prefs.dart';
+import 'book_actions.dart';
 import 'library_providers.dart';
+import 'reading.dart';
 import 'system_card.dart';
 
 /// What a book's tile says under its title: its category (left out on a
@@ -62,6 +64,22 @@ class BookTile extends ConsumerWidget {
         ? null
         : library?.bookCover(book.id, version: book.coverVersion);
     final badges = bookBadges(book, DateTime.now().toUtc());
+    final progress = ref.watch(readingProvider.select((r) => r.progress(book.id, book.pageCount)));
+    final page = ref.watch(readingProvider.select((r) => r.pages[book.id]));
+    return GestureDetector(
+      onSecondaryTapDown: (d) => showBookMenuAt(context, ref, book, d.globalPosition),
+      child: _tile(context, ref, cover, badges, progress, page),
+    );
+  }
+
+  Widget _tile(
+    BuildContext context,
+    WidgetRef ref,
+    ImageProvider? cover,
+    List<BookBadge> badges,
+    double? progress,
+    int? page,
+  ) {
     if (mode != ViewMode.list) {
       // A card has room for one: the one that matters most.
       final first = badges
@@ -72,7 +90,14 @@ class BookTile extends ConsumerWidget {
         subtitle: bookSubtitle(book, showCategory: showCategory),
         image: cover,
         badge: mode == ViewMode.compact ? null : first?.text,
-        corner: FavoriteHeart(type: 'book', id: book.id, size: mode == ViewMode.compact ? 14 : 18),
+        corner: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            FavoriteHeart(type: 'book', id: book.id, size: mode == ViewMode.compact ? 14 : 18),
+            BookMenuButton(book: book, size: mode == ViewMode.compact ? 14 : 18),
+          ],
+        ),
+        progress: progress,
         onTap: () => openBook(context, book),
       );
     }
@@ -117,11 +142,24 @@ class BookTile extends ConsumerWidget {
                   children: [
                     Text(book.title, maxLines: 1, overflow: TextOverflow.ellipsis),
                     Text(
-                      bookSubtitle(book, showCategory: showCategory),
+                      [
+                        bookSubtitle(book, showCategory: showCategory),
+                        if (page != null && book.pageCount != null) 'p. $page / ${book.pageCount}',
+                      ].where((t) => t.isNotEmpty).join(' · '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 12, color: GrimoireColors.textMuted),
                     ),
+                    if (progress != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4, right: 40),
+                        child: LinearProgressIndicator(
+                          key: const Key('reading-progress'),
+                          value: progress,
+                          minHeight: 2,
+                          backgroundColor: GrimoireColors.bgDeep,
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -135,6 +173,7 @@ class BookTile extends ConsumerWidget {
                 ),
               ),
               FavoriteHeart(type: 'book', id: book.id, size: 16),
+              BookMenuButton(book: book, size: 16),
             ],
           ),
         ),
