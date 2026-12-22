@@ -10,6 +10,8 @@ import '../characters/character_view.dart';
 import '../characters/characters_view.dart';
 import '../connect/connect_view.dart';
 import '../connect/welcome_view.dart';
+import '../duplicates/duplicates_view.dart';
+import '../duplicates/review_view.dart';
 import '../library/favorites_view.dart';
 import '../library/library_view.dart';
 import '../library/tags_view.dart';
@@ -114,6 +116,31 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/tags',
             builder: (_, state) => TagsView(tag: state.uri.queryParameters['tag']),
           ),
+          GoRoute(
+            path: '/duplicates',
+            builder: (_, state) => DuplicatesView(
+              key: ValueKey(state.uri.toString()),
+              filterType: state.uri.queryParameters['type'] ?? '',
+              match: state.uri.queryParameters['match'] ?? '',
+            ),
+          ),
+          GoRoute(
+            path: '/duplicates/review/:type',
+            builder: (_, state) {
+              final q = state.uri.queryParameters;
+              return DuplicateReviewView(
+                key: ValueKey(state.uri.toString()),
+                type: state.pathParameters['type']!,
+                group: q['group'],
+                ids: [
+                  for (final id in (q['ids'] ?? '').split(','))
+                    if (id.isNotEmpty) id,
+                ],
+                filterType: q['type'] ?? '',
+                match: q['match'] ?? '',
+              );
+            },
+          ),
           GoRoute(path: '/sources', builder: (_, _) => const SourcesView()),
           GoRoute(
             path: '/settings',
@@ -175,6 +202,7 @@ bool guestBarred(String path) =>
     path == '/favorites' ||
     path == '/tags' ||
     path.startsWith('/settings') ||
+    path.startsWith('/duplicates') ||
     path.startsWith('/system/');
 
 /// Whether Settings may be left: asks first when edits are unsaved.

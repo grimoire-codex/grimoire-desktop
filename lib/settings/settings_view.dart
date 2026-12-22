@@ -254,6 +254,11 @@ final settingsAreas = <SettingsArea>[
         keywords: 'variants, gridless, printer friendly, markers, duplicates',
       ),
       (
+        id: 'duplicates',
+        title: 'Duplicate detection',
+        keywords: 'duplicates, copies, merge, identical, same file, versions, dedupe',
+      ),
+      (
         id: 'cleanup',
         title: 'Database cleanup',
         keywords: 'missing files, remove records, clean, orphaned',
@@ -266,6 +271,7 @@ final settingsAreas = <SettingsArea>[
       FolderReadingSection(),
       FolderNamingSection(),
       VariantRulesSection(),
+      DuplicatesSection(),
       CleanupSection(),
     ],
   ),

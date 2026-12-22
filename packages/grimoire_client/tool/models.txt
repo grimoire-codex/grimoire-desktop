@@ -272,3 +272,27 @@ TagRenamedResponse
 
 # Library extras: share links
 ShareLinkOut
+
+# Library extras: duplicates
+ScanStatus
+ScanTriggerResult
+GroupListResponse
+DuplicateGroupOut
+GroupMember
+DismissalListResponse
+DismissalOut
+MergeResult
+MergeFieldChange
+MergeFile
+MergeItem
+ReferenceTally
+MergeWarning
+MergeBatchResult
+MergeBatchOutcome
+CompareResult
+CompareItem
+CompareDifference
+VariantMain
+LinkResult
+MergeMetadataResult
+GroupEdge

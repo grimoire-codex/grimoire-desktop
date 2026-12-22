@@ -27,6 +27,11 @@ List<T>? readList<T extends Object>(Object? v, T? Function(Object?) read) {
   return out;
 }
 
+/// [v]'s items read by [read], keeping those that are null or don't parse as
+/// null, so each stays in its place.
+List<T?>? readNullableList<T extends Object>(Object? v, T? Function(Object?) read) =>
+    v is List ? [for (final item in v) read(item)] : null;
+
 /// A string-keyed map of [v]'s values read by [read], dropping any that don't parse.
 Map<String, T>? readMap<T extends Object>(Object? v, T? Function(Object?) read) {
   if (v is! Map) return null;

@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grimoire_client/grimoire_client.dart';
 
 import '../app/theme.dart';
+import '../duplicates/duplicates_view.dart' show canManageDuplicatesProvider;
+import '../duplicates/merge.dart';
 import '../media/add_to_campaign.dart';
 import '../settings/settings_common.dart' show confirmDiscard;
 import '../sources/client_providers.dart';
@@ -33,6 +35,12 @@ class BulkSelection extends ChangeNotifier {
     this.kind = kind;
     ids.clear();
     _anchor = null;
+    notifyListeners();
+  }
+
+  /// Unpicks [gone]: items a merge took away.
+  void drop(Iterable<String> gone) {
+    ids.removeAll(gone);
     notifyListeners();
   }
 
@@ -202,6 +210,19 @@ class _BulkBarState extends ConsumerState<BulkBar> {
     }
   }
 
+  Future<void> _merge() async {
+    final done = await showMergeDialog(context, type: 'book', ids: [...s.ids]);
+    if (done == null || !mounted) return;
+    s.drop(done.removedIds);
+    widget.onChanged();
+    final n = done.removedIds.length;
+    _say(
+      done.action == 'merged'
+          ? (n == 1 ? 'Merged 1 copy into the one kept.' : 'Merged $n copies into the one kept.')
+          : (n == 1 ? 'Filed 1 as a version.' : 'Filed $n as versions.'),
+    );
+  }
+
   Future<void> _edit() async {
     final saved = await showDialog<bool>(
       context: context,
@@ -260,6 +281,15 @@ class _BulkBarState extends ConsumerState<BulkBar> {
                           userId: ref.read(currentUserProvider).value?.id,
                         ),
                   child: const Text('Add to campaign…'),
+                ),
+              if (books && ref.watch(canManageDuplicatesProvider))
+                Tooltip(
+                  message: mergeSelectionProblem(n) ?? 'Merge the copies into one',
+                  child: OutlinedButton(
+                    key: const Key('bulk-merge'),
+                    onPressed: mergeSelectionProblem(n) != null || _busy ? null : _merge,
+                    child: const Text('Merge…'),
+                  ),
                 ),
               FilledButton(
                 key: const Key('bulk-edit'),

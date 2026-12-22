@@ -196,8 +196,15 @@ server that offers only SSO is signed in to with an API key.
      and share links: a public link to a book, map, token or track, made from the book menu,
      the reader or the item's page (a label, an expiry, an optional password), copied as the
      share page or the file itself, revoked and deleted, with your own links in Settings, the
-     roles that may share under Access, and each user's links in People.
-     Still to come: duplicates and the file manager.
+     roles that may share under Access, and each user's links in People; and duplicate
+     detection for admins: a scan at a chosen accuracy over chosen collections, its groups
+     filtered by kind and match, merged on the spot (the dry run first: what moves, what is
+     filled in, which files leave the disk) or all identical ones at once, and a review queue
+     with every copy side by side (synced pages, the fields that differ, metadata copied onto
+     the keeper, copies left out, linked as versions of a chosen kind, or marked as not
+     duplicates, all from the keyboard), the dismissed sets restored, and books picked on a
+     system page merged into one.
+     Still to come: the file manager.
    - The GM screen, wargames (armies
      and leagues), and the editors (VTT map editor, token creator).
 4. **Shipping.** Developer ID signing and notarization, a DMG, and Sparkle updates.

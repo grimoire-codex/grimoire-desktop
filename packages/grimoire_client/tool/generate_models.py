@@ -160,7 +160,11 @@ def resolve(node: dict) -> tuple[Type, bool]:
     if kind == "array":
         item, item_nullable = resolve(node.get("items", {}))
         item_dart = item.dart + ("?" if item_nullable else "")
-        read = f"readList({{v}}, (e) => {item.read.format(v='e')})"
+        # A list whose items may be null keeps them: they hold places (a
+        # comparison's columns), so dropping one would shift the rest.
+        # (Unions, read as Object, still drop what doesn't parse.)
+        reader = "readNullableList" if item_nullable and item.dart != "Object" else "readList"
+        read = f"{reader}({{v}}, (e) => {item.read.format(v='e')})"
         write = f"{{v}}.map((e) => {item.write.format(v='e') if not item_nullable else 'e'}).toList()"
         if item_nullable and item.write != "{v}":
             write = f"{{v}}.map((e) => e == null ? null : {item.write.format(v='e')}).toList()"

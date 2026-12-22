@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:grimoire_client/grimoire_client.dart';
 
 import '../app/theme.dart';
@@ -565,6 +566,30 @@ class FolderReadingSection extends ConsumerWidget {
                 'Set by the BOOK_FOLDER_MEDIA_IN_GALLERIES environment variable (now $v).',
           ),
         ],
+      ),
+    ),
+  );
+}
+
+/// The way into duplicate detection: a page of its own, so reviewing copies
+/// gets the whole window and no stray click here can remove a file.
+class DuplicatesSection extends StatelessWidget {
+  const DuplicatesSection({super.key});
+
+  @override
+  Widget build(BuildContext context) => SettingsSection(
+    key: const Key('section-duplicates'),
+    title: 'Duplicate detection',
+    description:
+        'Find files that look like copies of each other, then decide what to do with them. '
+        'Nothing is ever deleted automatically.',
+    child: Align(
+      alignment: Alignment.centerLeft,
+      child: OutlinedButton.icon(
+        key: const Key('open-duplicates'),
+        onPressed: () => context.go('/duplicates'),
+        icon: const Icon(Icons.copy_all_outlined, size: 18),
+        label: const Text('Open duplicate detection'),
       ),
     ),
   );

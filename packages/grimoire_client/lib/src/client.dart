@@ -815,6 +815,133 @@ class GrimoireClient {
     body: {'delete_file': deleteFile},
   );
 
+  // Duplicate detection (admins): a scan, its groups, and settling them.
+
+  /// How the duplicate scan stands, or how the last one ended.
+  Future<ScanStatus> duplicateScanStatus() async =>
+      ScanStatus.fromJson(await _json('GET', '/api/duplicates/scan-status'));
+
+  /// Starts a scan of [types] (all of them when empty) at [accuracy].
+  Future<ScanTriggerResult> startDuplicateScan(List<String> types, String accuracy) async =>
+      ScanTriggerResult.fromJson(
+        await _json(
+          'POST',
+          '/api/duplicates/scan',
+          body: {'resource_types': types, 'accuracy': accuracy},
+        ),
+      );
+
+  /// Stops the running scan. Its status says whether one was running
+  /// (`not_running`) or a stuck one was cleared (`cleared_stale`).
+  Future<ScanTriggerResult> cancelDuplicateScan() async =>
+      ScanTriggerResult.fromJson(await _json('POST', '/api/duplicates/cancel-scan'));
+
+  /// The groups the last scan found, most likely first.
+  Future<GroupListResponse> duplicateGroups({int limit = 200}) async => GroupListResponse.fromJson(
+    await _json('GET', '/api/duplicates/groups', query: {'limit': '$limit'}),
+  );
+
+  /// Two to four copies of [type] side by side, with how their fields differ.
+  Future<CompareResult> compareDuplicates(String type, List<String> ids) async =>
+      CompareResult.fromJson(
+        await _json('GET', '/api/duplicates/compare', query: {'resource_type': type, 'ids': ids}),
+      );
+
+  /// Merges [mergeIds] into [keepId] (the server's pick when null), moving
+  /// everything that points at them; with [dryRun], only says what it would do.
+  Future<MergeResult> mergeDuplicates(
+    String type, {
+    String? keepId,
+    required List<String> mergeIds,
+    bool deleteFiles = false,
+    bool dryRun = false,
+  }) async => MergeResult.fromJson(
+    await _json(
+      'POST',
+      '/api/duplicates/merge',
+      body: {
+        'resource_type': type,
+        'keep_id': ?keepId,
+        'merge_ids': mergeIds,
+        'delete_files': deleteFiles,
+        'dry_run': dryRun,
+      },
+    ),
+  );
+
+  /// Several merges ([groupMerge]'s) behind one confirmation.
+  Future<MergeBatchResult> mergeDuplicatesBatch(
+    List<Map<String, Object?>> merges, {
+    bool deleteFiles = false,
+    bool dryRun = false,
+  }) async => MergeBatchResult.fromJson(
+    await _json(
+      'POST',
+      '/api/duplicates/merge-batch',
+      body: {'merges': merges, 'delete_files': deleteFiles, 'dry_run': dryRun},
+    ),
+  );
+
+  /// Files [children] (`{id, kind, label}`) under [parentId] as its versions.
+  /// [parentKind] and [parentLabel] say what the parent is; null leaves them.
+  Future<LinkResult> linkVersions(
+    String type,
+    String parentId,
+    List<Map<String, String>> children, {
+    String? parentKind,
+    String? parentLabel,
+  }) async => LinkResult.fromJson(
+    await _json(
+      'POST',
+      '/api/duplicates/link',
+      body: {
+        'resource_type': type,
+        'parent_id': parentId,
+        'children': children,
+        'parent_kind': ?parentKind,
+        'parent_label': ?parentLabel,
+      },
+    ),
+  );
+
+  /// Copies [fields] from copy [sourceId] onto [targetId].
+  Future<MergeMetadataResult> copyDuplicateMetadata(
+    String type, {
+    required String sourceId,
+    required String targetId,
+    required List<String> fields,
+  }) async => MergeMetadataResult.fromJson(
+    await _json(
+      'POST',
+      '/api/duplicates/merge-metadata',
+      body: {
+        'resource_type': type,
+        'source_id': sourceId,
+        'target_id': targetId,
+        'fields': fields,
+        'overwrite': true,
+      },
+    ),
+  );
+
+  /// Marks copies [ids] as not duplicates: later scans leave them apart.
+  Future<DismissalOut> dismissDuplicates(String type, List<String> ids, {String note = ''}) async =>
+      DismissalOut.fromJson(
+        await _json(
+          'POST',
+          '/api/duplicates/dismiss',
+          body: {'resource_type': type, 'member_ids': ids, 'note': note},
+        ),
+      );
+
+  /// Every set marked as not duplicates.
+  Future<List<DismissalOut>> duplicateDismissals() async =>
+      DismissalListResponse.fromJson(await _json('GET', '/api/duplicates/dismissals')).dismissals;
+
+  /// Undoes dismissal [id]; the next scan may group them again.
+  Future<void> undismissDuplicates(String id) =>
+      _send('DELETE', '/api/duplicates/dismissals/${_seg(id)}');
+
   // A book on other systems' shelves (GMs and admins).
 
   /// The systems a book is shown on besides its own.
@@ -2508,10 +2635,14 @@ class GrimoireClient {
   // ----------------------------------------------------------- transport
 
   /// [path] resolved against [baseUrl], keeping any sub-path the server sits under.
-  Uri resolve(String path, [Map<String, String?>? query]) {
-    final params = <String, String>{
-      for (final e in (query ?? const <String, String?>{}).entries)
-        if (e.value != null) e.key: e.value!,
+  /// A query value is a string, or a list of strings sent as the name repeated.
+  Uri resolve(String path, [Map<String, Object?>? query]) {
+    final params = <String, Object>{
+      for (final e in (query ?? const <String, Object?>{}).entries)
+        if (e.value case final String v)
+          e.key: v
+        else if (e.value case final Iterable<Object?> list)
+          e.key: [for (final v in list) '$v'],
     };
     return baseUrl.replace(
       path: '${baseUrl.path}$path',
@@ -2529,23 +2660,23 @@ class GrimoireClient {
   Future<Map<String, Object?>> _json(
     String method,
     String path, {
-    Map<String, String?>? query,
+    Map<String, Object?>? query,
     Object? body,
     bool auth = true,
   }) async => _decodeObject(await _send(method, path, query: query, body: body, auth: auth));
 
-  Future<Object?> _jsonAny(String method, String path, {Map<String, String?>? query}) async {
+  Future<Object?> _jsonAny(String method, String path, {Map<String, Object?>? query}) async {
     final response = await _send(method, path, query: query);
     return _decode(response);
   }
 
-  Future<Uint8List> _bytes(String path, {Map<String, String?>? query}) async =>
+  Future<Uint8List> _bytes(String path, {Map<String, Object?>? query}) async =>
       (await _send('GET', path, query: query, accept: 'image/*,*/*')).bodyBytes;
 
   Future<http.Response> _send(
     String method,
     String path, {
-    Map<String, String?>? query,
+    Map<String, Object?>? query,
     Object? body,
     bool auth = true,
     String accept = 'application/json',
@@ -2576,7 +2707,7 @@ class GrimoireClient {
 
   /// A GET whose body is handed over as it arrives: for files too big to
   /// hold in memory. Retried once after a token refresh, like [_send].
-  Future<StreamedDownload> _stream(String path, {Map<String, String?>? query}) async {
+  Future<StreamedDownload> _stream(String path, {Map<String, Object?>? query}) async {
     final response = await _openStream(path, query: query);
     return StreamedDownload(
       response.stream,
@@ -2588,7 +2719,7 @@ class GrimoireClient {
   /// The answer to a GET, its body still to be read; refused answers throw.
   Future<http.StreamedResponse> _openStream(
     String path, {
-    Map<String, String?>? query,
+    Map<String, Object?>? query,
     Map<String, String> headers = const {},
   }) async {
     final url = resolve(path, query);

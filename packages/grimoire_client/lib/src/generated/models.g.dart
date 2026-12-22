@@ -3838,6 +3838,168 @@ class CollectionCounts {
   };
 }
 
+class CompareDifference {
+  const CompareDifference({this.field = '', this.same = false, this.values = const []});
+
+  factory CompareDifference.fromJson(Map<String, Object?> json) => CompareDifference(
+    field: readString(json['field']) ?? '',
+    same: readBool(json['same']) ?? false,
+    values: readNullableList(json['values'], (e) => readString(e)) ?? const [],
+  );
+
+  final String field;
+  final bool same;
+  final List<String?> values;
+
+  Map<String, Object?> toJson() => {
+    'field': field,
+    'same': same,
+    'values': values.map((e) => e).toList(),
+  };
+}
+
+/// One side of a side-by-side comparison.
+class CompareItem {
+  const CompareItem({
+    this.contentHash,
+    this.createdAt,
+    this.description,
+    this.fileSize = 0,
+    this.filename = '',
+    this.gameSystemId,
+    this.gameSystemName,
+    this.hasThumbnail = false,
+    this.id = '',
+    this.isMissing = false,
+    this.mimeType,
+    this.pageCount,
+    this.referenceCounts = const {},
+    this.relativePath = '',
+    this.suggestedKind = '',
+    this.suggestedLabel = '',
+    this.tags = const [],
+    this.title,
+    this.variantKind = '',
+    this.variantLabel = '',
+    this.variantMain,
+    this.variantParentId,
+    this.variants = const [],
+  });
+
+  factory CompareItem.fromJson(Map<String, Object?> json) => CompareItem(
+    contentHash: readString(json['content_hash']),
+    createdAt: readString(json['created_at']),
+    description: readString(json['description']),
+    fileSize: readInt(json['file_size']) ?? 0,
+    filename: readString(json['filename']) ?? '',
+    gameSystemId: readString(json['game_system_id']),
+    gameSystemName: readString(json['game_system_name']),
+    hasThumbnail: readBool(json['has_thumbnail']) ?? false,
+    id: readString(json['id']) ?? '',
+    isMissing: readBool(json['is_missing']) ?? false,
+    mimeType: readString(json['mime_type']),
+    pageCount: readInt(json['page_count']),
+    referenceCounts: readMap(json['reference_counts'], (e) => readInt(e)) ?? const {},
+    relativePath: readString(json['relative_path']) ?? '',
+    suggestedKind: readString(json['suggested_kind']) ?? '',
+    suggestedLabel: readString(json['suggested_label']) ?? '',
+    tags: readList(json['tags'], (e) => readString(e)) ?? const [],
+    title: readString(json['title']),
+    variantKind: readString(json['variant_kind']) ?? '',
+    variantLabel: readString(json['variant_label']) ?? '',
+    variantMain: readObject(json['variant_main'], VariantMain.fromJson),
+    variantParentId: readString(json['variant_parent_id']),
+    variants: readList(json['variants'], (e) => readObject(e, VariantEntry.fromJson)) ?? const [],
+  );
+
+  final String? contentHash;
+  final String? createdAt;
+  final String? description;
+  final int fileSize;
+  final String filename;
+  final String? gameSystemId;
+  final String? gameSystemName;
+  final bool hasThumbnail;
+  final String id;
+  final bool isMissing;
+  final String? mimeType;
+  final int? pageCount;
+  final Map<String, int> referenceCounts;
+  final String relativePath;
+  final String suggestedKind;
+  final String suggestedLabel;
+  final List<String> tags;
+  final String? title;
+  final String variantKind;
+  final String variantLabel;
+  final VariantMain? variantMain;
+  final String? variantParentId;
+  final List<VariantEntry> variants;
+
+  Map<String, Object?> toJson() => {
+    'content_hash': contentHash,
+    'created_at': createdAt,
+    'description': description,
+    'file_size': fileSize,
+    'filename': filename,
+    'game_system_id': gameSystemId,
+    'game_system_name': gameSystemName,
+    'has_thumbnail': hasThumbnail,
+    'id': id,
+    'is_missing': isMissing,
+    'mime_type': mimeType,
+    'page_count': pageCount,
+    'reference_counts': referenceCounts,
+    'relative_path': relativePath,
+    'suggested_kind': suggestedKind,
+    'suggested_label': suggestedLabel,
+    'tags': tags.map((e) => e).toList(),
+    'title': title,
+    'variant_kind': variantKind,
+    'variant_label': variantLabel,
+    'variant_main': variantMain?.toJson(),
+    'variant_parent_id': variantParentId,
+    'variants': variants.map((e) => e.toJson()).toList(),
+  };
+}
+
+class CompareResult {
+  const CompareResult({
+    this.differences = const [],
+    this.items = const [],
+    this.mergeableFields = const [],
+    this.pageCountMin = 0,
+    this.resourceType = '',
+    this.suggestedParentId,
+  });
+
+  factory CompareResult.fromJson(Map<String, Object?> json) => CompareResult(
+    differences:
+        readList(json['differences'], (e) => readObject(e, CompareDifference.fromJson)) ?? const [],
+    items: readList(json['items'], (e) => readObject(e, CompareItem.fromJson)) ?? const [],
+    mergeableFields: readList(json['mergeable_fields'], (e) => readString(e)) ?? const [],
+    pageCountMin: readInt(json['page_count_min']) ?? 0,
+    resourceType: readString(json['resource_type']) ?? '',
+    suggestedParentId: readString(json['suggested_parent_id']),
+  );
+
+  final List<CompareDifference> differences;
+  final List<CompareItem> items;
+  final List<String> mergeableFields;
+  final int pageCountMin;
+  final String resourceType;
+  final String? suggestedParentId;
+
+  Map<String, Object?> toJson() => {
+    'differences': differences.map((e) => e.toJson()).toList(),
+    'items': items.map((e) => e.toJson()).toList(),
+    'mergeable_fields': mergeableFields.map((e) => e).toList(),
+    'page_count_min': pageCountMin,
+    'resource_type': resourceType,
+    'suggested_parent_id': suggestedParentId,
+  };
+}
+
 class CompendiumBrowseResponse {
   const CompendiumBrowseResponse({
     this.contentType = const CompendiumType(),
@@ -4513,6 +4675,99 @@ class DiscoverResponse {
   };
 }
 
+class DismissalListResponse {
+  const DismissalListResponse({this.dismissals = const []});
+
+  factory DismissalListResponse.fromJson(Map<String, Object?> json) => DismissalListResponse(
+    dismissals:
+        readList(json['dismissals'], (e) => readObject(e, DismissalOut.fromJson)) ?? const [],
+  );
+
+  final List<DismissalOut> dismissals;
+
+  Map<String, Object?> toJson() => {'dismissals': dismissals.map((e) => e.toJson()).toList()};
+}
+
+class DismissalOut {
+  const DismissalOut({
+    this.createdAt,
+    this.id = '',
+    this.memberIds = const [],
+    this.memberNames = const [],
+    this.note = '',
+    this.resourceType = '',
+  });
+
+  factory DismissalOut.fromJson(Map<String, Object?> json) => DismissalOut(
+    createdAt: readString(json['created_at']),
+    id: readString(json['id']) ?? '',
+    memberIds: readList(json['member_ids'], (e) => readString(e)) ?? const [],
+    memberNames: readList(json['member_names'], (e) => readString(e)) ?? const [],
+    note: readString(json['note']) ?? '',
+    resourceType: readString(json['resource_type']) ?? '',
+  );
+
+  final String? createdAt;
+  final String id;
+  final List<String> memberIds;
+  final List<String> memberNames;
+  final String note;
+  final String resourceType;
+
+  Map<String, Object?> toJson() => {
+    'created_at': createdAt,
+    'id': id,
+    'member_ids': memberIds.map((e) => e).toList(),
+    'member_names': memberNames.map((e) => e).toList(),
+    'note': note,
+    'resource_type': resourceType,
+  };
+}
+
+class DuplicateGroupOut {
+  const DuplicateGroupOut({
+    this.confidence = 0,
+    this.edges = const [],
+    this.id = '',
+    this.members = const [],
+    this.reasonText = '',
+    this.reasons = const [],
+    this.resourceType = '',
+    this.suggestedParentId,
+  });
+
+  factory DuplicateGroupOut.fromJson(Map<String, Object?> json) => DuplicateGroupOut(
+    confidence: readDouble(json['confidence']) ?? 0,
+    edges: readList(json['edges'], (e) => readObject(e, GroupEdge.fromJson)) ?? const [],
+    id: readString(json['id']) ?? '',
+    members: readList(json['members'], (e) => readObject(e, GroupMember.fromJson)) ?? const [],
+    reasonText: readString(json['reason_text']) ?? '',
+    reasons: readList(json['reasons'], (e) => readString(e)) ?? const [],
+    resourceType: readString(json['resource_type']) ?? '',
+    suggestedParentId: readString(json['suggested_parent_id']),
+  );
+
+  final double confidence;
+  final List<GroupEdge> edges;
+  final String id;
+  final List<GroupMember> members;
+  final String reasonText;
+  final List<String> reasons;
+  final String resourceType;
+  final String? suggestedParentId;
+
+  Map<String, Object?> toJson() => {
+    'confidence': confidence,
+    'edges': edges.map((e) => e.toJson()).toList(),
+    'id': id,
+    'members': members.map((e) => e.toJson()).toList(),
+    'reason_text': reasonText,
+    'reasons': reasons.map((e) => e).toList(),
+    'resource_type': resourceType,
+    'suggested_parent_id': suggestedParentId,
+  };
+}
+
 /// One invitable user from ``eligible_members``.
 class EligibleMemberOut {
   const EligibleMemberOut({
@@ -5168,6 +5423,111 @@ class GenresResponse {
   final List<GenreOut> genres;
 
   Map<String, Object?> toJson() => {'genres': genres.map((e) => e.toJson()).toList()};
+}
+
+/// One pairwise match inside a group — the unit review actually works in.
+class GroupEdge {
+  const GroupEdge({this.a = '', this.b = '', this.reason = '', this.score = 0.0});
+
+  factory GroupEdge.fromJson(Map<String, Object?> json) => GroupEdge(
+    a: readString(json['a']) ?? '',
+    b: readString(json['b']) ?? '',
+    reason: readString(json['reason']) ?? '',
+    score: readDouble(json['score']) ?? 0.0,
+  );
+
+  final String a;
+  final String b;
+  final String reason;
+  final double score;
+
+  Map<String, Object?> toJson() => {'a': a, 'b': b, 'reason': reason, 'score': score};
+}
+
+/// A page of candidate groups from the most recent completed scan.
+class GroupListResponse {
+  const GroupListResponse({this.groups = const [], this.scanId, this.total = 0});
+
+  factory GroupListResponse.fromJson(Map<String, Object?> json) => GroupListResponse(
+    groups: readList(json['groups'], (e) => readObject(e, DuplicateGroupOut.fromJson)) ?? const [],
+    scanId: readString(json['scan_id']),
+    total: readInt(json['total']) ?? 0,
+  );
+
+  final List<DuplicateGroupOut> groups;
+  final String? scanId;
+  final int total;
+
+  Map<String, Object?> toJson() => {
+    'groups': groups.map((e) => e.toJson()).toList(),
+    'scan_id': scanId,
+    'total': total,
+  };
+}
+
+/// One candidate inside a group, with everything the review row shows.
+class GroupMember {
+  const GroupMember({
+    this.contentHash,
+    this.fileSize = 0,
+    this.filename = '',
+    this.gameSystemName,
+    this.hasThumbnail = false,
+    this.id = '',
+    this.isMissing = false,
+    this.pageCount,
+    this.referenceCounts = const {},
+    this.relativePath = '',
+    this.suggestedKind = 'other',
+    this.suggestedLabel = '',
+    this.title,
+  });
+
+  factory GroupMember.fromJson(Map<String, Object?> json) => GroupMember(
+    contentHash: readString(json['content_hash']),
+    fileSize: readInt(json['file_size']) ?? 0,
+    filename: readString(json['filename']) ?? '',
+    gameSystemName: readString(json['game_system_name']),
+    hasThumbnail: readBool(json['has_thumbnail']) ?? false,
+    id: readString(json['id']) ?? '',
+    isMissing: readBool(json['is_missing']) ?? false,
+    pageCount: readInt(json['page_count']),
+    referenceCounts: readMap(json['reference_counts'], (e) => readInt(e)) ?? const {},
+    relativePath: readString(json['relative_path']) ?? '',
+    suggestedKind: readString(json['suggested_kind']) ?? 'other',
+    suggestedLabel: readString(json['suggested_label']) ?? '',
+    title: readString(json['title']),
+  );
+
+  final String? contentHash;
+  final int fileSize;
+  final String filename;
+  final String? gameSystemName;
+  final bool hasThumbnail;
+  final String id;
+  final bool isMissing;
+  final int? pageCount;
+  final Map<String, int> referenceCounts;
+  final String relativePath;
+  final String suggestedKind;
+  final String suggestedLabel;
+  final String? title;
+
+  Map<String, Object?> toJson() => {
+    'content_hash': contentHash,
+    'file_size': fileSize,
+    'filename': filename,
+    'game_system_name': gameSystemName,
+    'has_thumbnail': hasThumbnail,
+    'id': id,
+    'is_missing': isMissing,
+    'page_count': pageCount,
+    'reference_counts': referenceCounts,
+    'relative_path': relativePath,
+    'suggested_kind': suggestedKind,
+    'suggested_label': suggestedLabel,
+    'title': title,
+  };
 }
 
 /// One guest account, with the campaign it is scoped to and its inviter.
@@ -5902,6 +6262,30 @@ class LinkRef {
   Map<String, Object?> toJson() => {'label': label, 'url': url};
 }
 
+/// Per-item outcome, mirroring the bulk-update contract.
+///
+/// A bad id in a batch skips that one item rather than failing the request, so
+/// the user keeps the links that were valid.
+class LinkResult {
+  const LinkResult({this.errors = const [], this.linked = const [], this.parentId = ''});
+
+  factory LinkResult.fromJson(Map<String, Object?> json) => LinkResult(
+    errors: readList(json['errors'], (e) => readMap(e, (e) => e)) ?? const [],
+    linked: readList(json['linked'], (e) => readString(e)) ?? const [],
+    parentId: readString(json['parent_id']) ?? '',
+  );
+
+  final List<Map<String, Object?>> errors;
+  final List<String> linked;
+  final String parentId;
+
+  Map<String, Object?> toJson() => {
+    'errors': errors.map((e) => e).toList(),
+    'linked': linked.map((e) => e).toList(),
+    'parent_id': parentId,
+  };
+}
+
 /// One linked resource, as built by ``resources._serialize``.
 ///
 /// ``shared_user_ids`` is only added when ``include_shares`` is set (the owner's
@@ -6594,6 +6978,282 @@ class MemberTokenUploadOut {
   Map<String, Object?> toJson() => {'character_token_path': characterTokenPath};
 }
 
+class MergeBatchOutcome {
+  const MergeBatchOutcome({this.detail = '', this.keepId = '', this.ok = false, this.result});
+
+  factory MergeBatchOutcome.fromJson(Map<String, Object?> json) => MergeBatchOutcome(
+    detail: readString(json['detail']) ?? '',
+    keepId: readString(json['keep_id']) ?? '',
+    ok: readBool(json['ok']) ?? false,
+    result: readObject(json['result'], MergeResult.fromJson),
+  );
+
+  final String detail;
+  final String keepId;
+  final bool ok;
+  final MergeResult? result;
+
+  Map<String, Object?> toJson() => {
+    'detail': detail,
+    'keep_id': keepId,
+    'ok': ok,
+    'result': result?.toJson(),
+  };
+}
+
+class MergeBatchResult {
+  const MergeBatchResult({this.failed = 0, this.merged = 0, this.results = const []});
+
+  factory MergeBatchResult.fromJson(Map<String, Object?> json) => MergeBatchResult(
+    failed: readInt(json['failed']) ?? 0,
+    merged: readInt(json['merged']) ?? 0,
+    results:
+        readList(json['results'], (e) => readObject(e, MergeBatchOutcome.fromJson)) ?? const [],
+  );
+
+  final int failed;
+  final int merged;
+  final List<MergeBatchOutcome> results;
+
+  Map<String, Object?> toJson() => {
+    'failed': failed,
+    'merged': merged,
+    'results': results.map((e) => e.toJson()).toList(),
+  };
+}
+
+class MergeFieldChange {
+  const MergeFieldChange({this.field = '', this.fromId = '', this.value});
+
+  factory MergeFieldChange.fromJson(Map<String, Object?> json) => MergeFieldChange(
+    field: readString(json['field']) ?? '',
+    fromId: readString(json['from_id']) ?? '',
+    value: json['value'],
+  );
+
+  final String field;
+  final String fromId;
+  final Object? value;
+
+  Map<String, Object?> toJson() => {'field': field, 'from_id': fromId, 'value': value};
+}
+
+class MergeFile {
+  const MergeFile({
+    this.delete = false,
+    this.error,
+    this.fileDeleted = false,
+    this.id = '',
+    this.path = '',
+  });
+
+  factory MergeFile.fromJson(Map<String, Object?> json) => MergeFile(
+    delete: readBool(json['delete']) ?? false,
+    error: readString(json['error']),
+    fileDeleted: readBool(json['file_deleted']) ?? false,
+    id: readString(json['id']) ?? '',
+    path: readString(json['path']) ?? '',
+  );
+
+  final bool delete;
+  final String? error;
+  final bool fileDeleted;
+  final String id;
+  final String path;
+
+  Map<String, Object?> toJson() => {
+    'delete': delete,
+    'error': error,
+    'file_deleted': fileDeleted,
+    'id': id,
+    'path': path,
+  };
+}
+
+/// One copy involved in a merge, as it stood before anything moved.
+class MergeItem {
+  const MergeItem({
+    this.createdAt,
+    this.fileSize = 0,
+    this.filename = '',
+    this.hasThumbnail = false,
+    this.id = '',
+    this.isMissing = false,
+    this.pageCount,
+    this.referenceCounts = const {},
+    this.relativePath = '',
+    this.title,
+    this.variantCount = 0,
+    this.variantParentId,
+  });
+
+  factory MergeItem.fromJson(Map<String, Object?> json) => MergeItem(
+    createdAt: readString(json['created_at']),
+    fileSize: readInt(json['file_size']) ?? 0,
+    filename: readString(json['filename']) ?? '',
+    hasThumbnail: readBool(json['has_thumbnail']) ?? false,
+    id: readString(json['id']) ?? '',
+    isMissing: readBool(json['is_missing']) ?? false,
+    pageCount: readInt(json['page_count']),
+    referenceCounts: readMap(json['reference_counts'], (e) => readInt(e)) ?? const {},
+    relativePath: readString(json['relative_path']) ?? '',
+    title: readString(json['title']),
+    variantCount: readInt(json['variant_count']) ?? 0,
+    variantParentId: readString(json['variant_parent_id']),
+  );
+
+  final String? createdAt;
+  final int fileSize;
+  final String filename;
+  final bool hasThumbnail;
+  final String id;
+  final bool isMissing;
+  final int? pageCount;
+  final Map<String, int> referenceCounts;
+  final String relativePath;
+  final String? title;
+  final int variantCount;
+  final String? variantParentId;
+
+  Map<String, Object?> toJson() => {
+    'created_at': createdAt,
+    'file_size': fileSize,
+    'filename': filename,
+    'has_thumbnail': hasThumbnail,
+    'id': id,
+    'is_missing': isMissing,
+    'page_count': pageCount,
+    'reference_counts': referenceCounts,
+    'relative_path': relativePath,
+    'title': title,
+    'variant_count': variantCount,
+    'variant_parent_id': variantParentId,
+  };
+}
+
+class MergeMetadataResult {
+  const MergeMetadataResult({this.skipped = const [], this.updated = const []});
+
+  factory MergeMetadataResult.fromJson(Map<String, Object?> json) => MergeMetadataResult(
+    skipped: readList(json['skipped'], (e) => readString(e)) ?? const [],
+    updated: readList(json['updated'], (e) => readString(e)) ?? const [],
+  );
+
+  final List<String> skipped;
+  final List<String> updated;
+
+  Map<String, Object?> toJson() => {
+    'skipped': skipped.map((e) => e).toList(),
+    'updated': updated.map((e) => e).toList(),
+  };
+}
+
+class MergeResult {
+  const MergeResult({
+    this.dryRun = false,
+    this.fields = const [],
+    this.files = const [],
+    this.items = const [],
+    this.keepId = '',
+    this.keeperPromoted = false,
+    this.mergeIds = const [],
+    this.references = const {},
+    this.resourceType = '',
+    this.suggestedKeepId,
+    this.tagsAdded = const [],
+    this.variantsReparented = 0,
+    this.warnings = const [],
+  });
+
+  factory MergeResult.fromJson(Map<String, Object?> json) => MergeResult(
+    dryRun: readBool(json['dry_run']) ?? false,
+    fields: readList(json['fields'], (e) => readObject(e, MergeFieldChange.fromJson)) ?? const [],
+    files: readList(json['files'], (e) => readObject(e, MergeFile.fromJson)) ?? const [],
+    items: readList(json['items'], (e) => readObject(e, MergeItem.fromJson)) ?? const [],
+    keepId: readString(json['keep_id']) ?? '',
+    keeperPromoted: readBool(json['keeper_promoted']) ?? false,
+    mergeIds: readList(json['merge_ids'], (e) => readString(e)) ?? const [],
+    references:
+        readMap(json['references'], (e) => readObject(e, ReferenceTally.fromJson)) ?? const {},
+    resourceType: readString(json['resource_type']) ?? '',
+    suggestedKeepId: readString(json['suggested_keep_id']),
+    tagsAdded: readList(json['tags_added'], (e) => readString(e)) ?? const [],
+    variantsReparented: readInt(json['variants_reparented']) ?? 0,
+    warnings: readList(json['warnings'], (e) => readObject(e, MergeWarning.fromJson)) ?? const [],
+  );
+
+  final bool dryRun;
+  final List<MergeFieldChange> fields;
+  final List<MergeFile> files;
+  final List<MergeItem> items;
+  final String keepId;
+  final bool keeperPromoted;
+  final List<String> mergeIds;
+  final Map<String, ReferenceTally> references;
+  final String resourceType;
+  final String? suggestedKeepId;
+  final List<String> tagsAdded;
+  final int variantsReparented;
+  final List<MergeWarning> warnings;
+
+  Map<String, Object?> toJson() => {
+    'dry_run': dryRun,
+    'fields': fields.map((e) => e.toJson()).toList(),
+    'files': files.map((e) => e.toJson()).toList(),
+    'items': items.map((e) => e.toJson()).toList(),
+    'keep_id': keepId,
+    'keeper_promoted': keeperPromoted,
+    'merge_ids': mergeIds.map((e) => e).toList(),
+    'references': references,
+    'resource_type': resourceType,
+    'suggested_keep_id': suggestedKeepId,
+    'tags_added': tagsAdded.map((e) => e).toList(),
+    'variants_reparented': variantsReparented,
+    'warnings': warnings.map((e) => e.toJson()).toList(),
+  };
+}
+
+/// Something the user should know before confirming.
+///
+/// ``page_mismatch``: bookmarks moving onto a copy with a different page count,
+/// which may no longer land on the same content. ``keep_missing``: the kept
+/// copy's file is missing. ``read_only``: the files cannot be deleted.
+class MergeWarning {
+  const MergeWarning({
+    this.code = '',
+    this.count,
+    this.id,
+    this.keepPages,
+    this.outOfRange,
+    this.pages,
+  });
+
+  factory MergeWarning.fromJson(Map<String, Object?> json) => MergeWarning(
+    code: readString(json['code']) ?? '',
+    count: readInt(json['count']),
+    id: readString(json['id']),
+    keepPages: readInt(json['keep_pages']),
+    outOfRange: readInt(json['out_of_range']),
+    pages: readInt(json['pages']),
+  );
+
+  final String code;
+  final int? count;
+  final String? id;
+  final int? keepPages;
+  final int? outOfRange;
+  final int? pages;
+
+  Map<String, Object?> toJson() => {
+    'code': code,
+    'count': count,
+    'id': id,
+    'keep_pages': keepPages,
+    'out_of_range': outOfRange,
+    'pages': pages,
+  };
+}
+
 /// One ranked search candidate (same shape from script and declarative paths).
 class MetadataCandidate {
   const MetadataCandidate({this.identity = '', this.label = '', this.score = 0, this.url = ''});
@@ -7152,6 +7812,21 @@ class PublisherRef {
   Map<String, Object?> toJson() => {'name': name, 'url': url};
 }
 
+/// Rows moved to the keeper, and rows dropped because it already had them.
+class ReferenceTally {
+  const ReferenceTally({this.deduplicated = 0, this.moved = 0});
+
+  factory ReferenceTally.fromJson(Map<String, Object?> json) => ReferenceTally(
+    deduplicated: readInt(json['deduplicated']) ?? 0,
+    moved: readInt(json['moved']) ?? 0,
+  );
+
+  final int deduplicated;
+  final int moved;
+
+  Map<String, Object?> toJson() => {'deduplicated': deduplicated, 'moved': moved};
+}
+
 class RefreshIndexResponse {
   const RefreshIndexResponse({this.count = 0, this.errors, this.status = ''});
 
@@ -7518,6 +8193,66 @@ class SavedFiltersResponse {
   Map<String, Object?> toJson() => {'filters': filters.map((e) => e.toJson()).toList()};
 }
 
+class ScanStatus {
+  const ScanStatus({
+    this.accuracy,
+    this.error,
+    this.finishedAt,
+    this.groupsFound = 0,
+    this.heartbeat,
+    this.phase,
+    this.resourceType,
+    this.running = false,
+    this.scanId,
+    this.scanned = 0,
+    this.startedAt,
+    this.total = 0,
+  });
+
+  factory ScanStatus.fromJson(Map<String, Object?> json) => ScanStatus(
+    accuracy: readString(json['accuracy']),
+    error: readString(json['error']),
+    finishedAt: readString(json['finished_at']),
+    groupsFound: readInt(json['groups_found']) ?? 0,
+    heartbeat: readString(json['heartbeat']),
+    phase: readString(json['phase']),
+    resourceType: readString(json['resource_type']),
+    running: readBool(json['running']) ?? false,
+    scanId: readString(json['scan_id']),
+    scanned: readInt(json['scanned']) ?? 0,
+    startedAt: readString(json['started_at']),
+    total: readInt(json['total']) ?? 0,
+  );
+
+  final String? accuracy;
+  final String? error;
+  final String? finishedAt;
+  final int groupsFound;
+  final String? heartbeat;
+  final String? phase;
+  final String? resourceType;
+  final bool running;
+  final String? scanId;
+  final int scanned;
+  final String? startedAt;
+  final int total;
+
+  Map<String, Object?> toJson() => {
+    'accuracy': accuracy,
+    'error': error,
+    'finished_at': finishedAt,
+    'groups_found': groupsFound,
+    'heartbeat': heartbeat,
+    'phase': phase,
+    'resource_type': resourceType,
+    'running': running,
+    'scan_id': scanId,
+    'scanned': scanned,
+    'started_at': startedAt,
+    'total': total,
+  };
+}
+
 /// Live scan state, mirroring `services.library_scan.runner.DEFAULT_STATUS`.
 ///
 /// The counters are Optional because the payload can come back from Valkey,
@@ -7654,6 +8389,17 @@ class ScanStatusResponse {
     'total_tokens': totalTokens,
     'updated_books': updatedBooks,
   };
+}
+
+class ScanTriggerResult {
+  const ScanTriggerResult({this.status = ''});
+
+  factory ScanTriggerResult.fromJson(Map<String, Object?> json) =>
+      ScanTriggerResult(status: readString(json['status']) ?? '');
+
+  final String status;
+
+  Map<String, Object?> toJson() => {'status': status};
 }
 
 /// The campaign schedule. ``definition`` is a free-form JSON column, and is
@@ -10585,6 +11331,45 @@ class VariantEntry {
     'page_count': pageCount,
     'relative_path': relativePath,
     'title': title,
+  };
+}
+
+/// The parent of an item that is itself a variant, named for the UI.
+///
+/// `VariantEntry` describes a family member seen from the parent; this is the
+/// same relationship read from the other end, plus the size of the family it
+/// heads. The duplicate compare view needs it to turn "promote its main version
+/// instead" from a description of a dead end into something the user can act
+/// on.
+class VariantMain {
+  const VariantMain({
+    this.filename = '',
+    this.id = '',
+    this.relativePath = '',
+    this.title,
+    this.variantCount = 0,
+  });
+
+  factory VariantMain.fromJson(Map<String, Object?> json) => VariantMain(
+    filename: readString(json['filename']) ?? '',
+    id: readString(json['id']) ?? '',
+    relativePath: readString(json['relative_path']) ?? '',
+    title: readString(json['title']),
+    variantCount: readInt(json['variant_count']) ?? 0,
+  );
+
+  final String filename;
+  final String id;
+  final String relativePath;
+  final String? title;
+  final int variantCount;
+
+  Map<String, Object?> toJson() => {
+    'filename': filename,
+    'id': id,
+    'relative_path': relativePath,
+    'title': title,
+    'variant_count': variantCount,
   };
 }
 

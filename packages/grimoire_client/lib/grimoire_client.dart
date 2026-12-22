@@ -20,6 +20,7 @@ export 'src/campaigns.dart';
 export 'src/catalogue_addons.dart';
 export 'src/characters.dart';
 export 'src/credentials.dart';
+export 'src/duplicates.dart';
 export 'src/errors.dart';
 export 'src/expressions/entry_rows.dart';
 export 'src/expressions/on_pick.dart';
