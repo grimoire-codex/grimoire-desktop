@@ -1480,6 +1480,30 @@ class BannerUploadOut {
   Map<String, Object?> toJson() => {'banner_path': bannerPath};
 }
 
+/// ``POST /books/bulk``: the bulk result plus the files it moved.
+///
+/// ``moved`` lists every book whose file a category change moved to another
+/// folder, with its new library-relative path; empty when nothing moved.
+class BookBulkResult {
+  const BookBulkResult({this.errors = const [], this.moved, this.updated = const []});
+
+  factory BookBulkResult.fromJson(Map<String, Object?> json) => BookBulkResult(
+    errors: readList(json['errors'], (e) => readObject(e, BulkItemError.fromJson)) ?? const [],
+    moved: readList(json['moved'], (e) => readObject(e, BookMove.fromJson)),
+    updated: readList(json['updated'], (e) => readString(e)) ?? const [],
+  );
+
+  final List<BulkItemError> errors;
+  final List<BookMove>? moved;
+  final List<String> updated;
+
+  Map<String, Object?> toJson() => {
+    'errors': errors.map((e) => e.toJson()).toList(),
+    'moved': moved?.map((e) => e.toJson()).toList(),
+    'updated': updated.map((e) => e).toList(),
+  };
+}
+
 /// One book, as built by `core.get_book`.
 class BookDetail {
   const BookDetail({
@@ -1859,6 +1883,21 @@ class BookListResponse {
   final int total;
 
   Map<String, Object?> toJson() => {'books': books.map((e) => e.toJson()).toList(), 'total': total};
+}
+
+/// A file a bulk category change moved: the book and its new path.
+class BookMove {
+  const BookMove({this.id = '', this.relativePath = ''});
+
+  factory BookMove.fromJson(Map<String, Object?> json) => BookMove(
+    id: readString(json['id']) ?? '',
+    relativePath: readString(json['relative_path']) ?? '',
+  );
+
+  final String id;
+  final String relativePath;
+
+  Map<String, Object?> toJson() => {'id': id, 'relative_path': relativePath};
 }
 
 /// One book, as built by `_serializers.serialize_book`.
@@ -2281,6 +2320,63 @@ class BrowseResponse {
     'total': total,
     'truncated': truncated,
     'writable': writable,
+  };
+}
+
+class BulkItemError {
+  const BulkItemError({this.detail = '', this.id = ''});
+
+  factory BulkItemError.fromJson(Map<String, Object?> json) =>
+      BulkItemError(detail: readString(json['detail']) ?? '', id: readString(json['id']) ?? '');
+
+  final String detail;
+  final String id;
+
+  Map<String, Object?> toJson() => {'detail': detail, 'id': id};
+}
+
+/// ``run_bulk_update``'s response: no ``tags`` key.
+///
+/// Kept separate from :class:`BulkTagResult` rather than carrying an optional
+/// ``tags`` field, because an ``Optional`` field is *materialised* as an
+/// explicit ``tags: null`` by the response serializer — adding a key these
+/// endpoints never returned. Use :class:`BulkTagResult` for the add-tags
+/// routes, which really do return it.
+class BulkResult {
+  const BulkResult({this.errors = const [], this.updated = const []});
+
+  factory BulkResult.fromJson(Map<String, Object?> json) => BulkResult(
+    errors: readList(json['errors'], (e) => readObject(e, BulkItemError.fromJson)) ?? const [],
+    updated: readList(json['updated'], (e) => readString(e)) ?? const [],
+  );
+
+  final List<BulkItemError> errors;
+  final List<String> updated;
+
+  Map<String, Object?> toJson() => {
+    'errors': errors.map((e) => e.toJson()).toList(),
+    'updated': updated.map((e) => e).toList(),
+  };
+}
+
+/// ``run_bulk_add_tags``'s response: the base shape plus per-id display tags.
+class BulkTagResult {
+  const BulkTagResult({this.errors = const [], this.tags = const {}, this.updated = const []});
+
+  factory BulkTagResult.fromJson(Map<String, Object?> json) => BulkTagResult(
+    errors: readList(json['errors'], (e) => readObject(e, BulkItemError.fromJson)) ?? const [],
+    tags: readMap(json['tags'], (e) => readList(e, (e) => readString(e))) ?? const {},
+    updated: readList(json['updated'], (e) => readString(e)) ?? const [],
+  );
+
+  final List<BulkItemError> errors;
+  final Map<String, List<String>> tags;
+  final List<String> updated;
+
+  Map<String, Object?> toJson() => {
+    'errors': errors.map((e) => e.toJson()).toList(),
+    'tags': tags,
+    'updated': updated.map((e) => e).toList(),
   };
 }
 

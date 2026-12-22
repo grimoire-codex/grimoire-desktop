@@ -19,6 +19,7 @@ import '../widgets/snippet_text.dart';
 import 'book_tile.dart';
 import 'compendium_view.dart';
 import 'browse_providers.dart';
+import 'bulk.dart';
 import 'library_prefs.dart';
 import 'library_providers.dart';
 import 'library_view.dart';
@@ -65,6 +66,7 @@ class _SystemPageState extends ConsumerState<_SystemPage> {
   final _cats = <String, bool>{};
   final _closedFolders = <String>{};
   String? _editingFolder;
+  final _selection = BulkSelection();
 
   SystemDetail get system => widget.system;
 
@@ -76,7 +78,20 @@ class _SystemPageState extends ConsumerState<_SystemPage> {
   String get _list => 'books:${system.id}';
 
   @override
+  void initState() {
+    super.initState();
+    // Every tick shows at once, on the shelf and in the bar.
+    _selection.addListener(_picked);
+  }
+
+  void _picked() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
+    _selection.removeListener(_picked);
+    _selection.dispose();
     _debounce?.cancel();
     _search.dispose();
     super.dispose();
@@ -146,7 +161,8 @@ class _SystemPageState extends ConsumerState<_SystemPage> {
         ? ref.watch(bookFolderTagsProvider(system.id)).value ?? const <String, List<String>>{}
         : const <String, List<String>>{};
 
-    return LayoutBuilder(
+    final editor = onServer && (role == 'admin' || role == 'gm');
+    final body = LayoutBuilder(
       builder: (context, box) {
         final c = _ShelfContext(
           query: query,
@@ -154,9 +170,10 @@ class _SystemPageState extends ConsumerState<_SystemPage> {
           width: box.maxWidth - 56,
           mode: mode,
           admin: admin,
-          editor: onServer && (role == 'admin' || role == 'gm'),
+          editor: editor,
           onServer: onServer,
           folderTags: folderTags,
+          selection: _selection,
         );
         return CustomScrollView(
           key: const Key('system-scroll'),
@@ -217,6 +234,9 @@ class _SystemPageState extends ConsumerState<_SystemPage> {
                         ),
                         if (!_searching)
                           BookToolbar(
+                            trailing: [
+                              if (editor) SelectToggle(selection: _selection, kind: 'books'),
+                            ],
                             list: _list,
                             state: state,
                             facets: facets,
@@ -240,6 +260,20 @@ class _SystemPageState extends ConsumerState<_SystemPage> {
           ],
         );
       },
+    );
+    final games = [
+      for (final g in system.children)
+        if (g.containerKind.isEmpty) g.id,
+    ];
+    return Column(
+      children: [
+        Expanded(child: body),
+        BulkBar(
+          selection: _selection,
+          all: _selection.isOn('systems') ? games : null,
+          onChanged: () => refreshAfterBulk(ref),
+        ),
+      ],
     );
   }
 
@@ -323,6 +357,7 @@ class _SystemPageState extends ConsumerState<_SystemPage> {
                 ],
               ),
               SystemToolbar(
+                trailing: [if (c.editor) SelectToggle(selection: _selection, kind: 'systems')],
                 list: list,
                 scope: 'systems',
                 state: state,
@@ -343,8 +378,18 @@ class _SystemPageState extends ConsumerState<_SystemPage> {
           sliver: SliverGrid.builder(
             gridDelegate: GridGeometry(mode, width).delegate,
             itemCount: shown.length,
-            itemBuilder: (_, i) =>
-                SystemCard(key: ValueKey(shown[i].id), system: shown[i], mode: mode),
+            itemBuilder: (_, i) => SystemCard(
+              key: ValueKey(shown[i].id),
+              system: shown[i],
+              mode: mode,
+              selected: _selection.isOn('systems') && shown[i].containerKind.isEmpty
+                  ? _selection.ids.contains(shown[i].id)
+                  : null,
+              onSelect: () => _selection.toggle(shown[i].id, [
+                for (final g in shown)
+                  if (g.containerKind.isEmpty) g.id,
+              ]),
+            ),
           ),
         ),
     ];
@@ -691,6 +736,7 @@ class _SystemPageState extends ConsumerState<_SystemPage> {
             at: i % shelfPageSize,
             mode: c.mode,
             showCategory: category == null,
+            selection: c.selection,
           ),
         ),
       );
@@ -757,6 +803,7 @@ class _ShelfContext {
     required this.editor,
     required this.onServer,
     required this.folderTags,
+    required this.selection,
   });
 
   final ShelfQuery query;
@@ -769,6 +816,7 @@ class _ShelfContext {
   final bool editor;
   final bool onServer;
   final Map<String, List<String>> folderTags;
+  final BulkSelection selection;
 }
 
 /// The book at [at] of its page of a shelf node, loading that page when needed.
@@ -778,12 +826,14 @@ class _ShelfBookAt extends ConsumerWidget {
     required this.at,
     required this.mode,
     required this.showCategory,
+    required this.selection,
   });
 
   final ShelfPageKey pageKey;
   final int at;
   final ViewMode mode;
   final bool showCategory;
+  final BulkSelection selection;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -798,7 +848,15 @@ class _ShelfBookAt extends ConsumerWidget {
       );
     }
     final book = books[at];
-    return BookTile(key: ValueKey(book.id), book: book, mode: mode, showCategory: showCategory);
+    return BookTile(
+      key: ValueKey(book.id),
+      book: book,
+      mode: mode,
+      showCategory: showCategory,
+      selected: selection.isOn('books') ? selection.ids.contains(book.id) : null,
+      // A Shift range runs through the page of the shelf it is on.
+      onSelect: () => selection.toggle(book.id, [for (final b in books) b.id]),
+    );
   }
 }
 

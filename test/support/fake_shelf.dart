@@ -40,6 +40,12 @@ class FakeShelf {
   /// The other shelves each book is on: system id to category there.
   final bookLinks = <String, Map<String, String?>>{};
 
+  /// Bulk saves: the path and the body.
+  final bulk = <(String, Map<String, Object?>)>[];
+
+  /// Items a bulk save refuses, with why.
+  final bulkRefuse = <String, String>{};
+
   http.Response? handle(
     http.Request r,
     List<Map<String, Object?>> systems,
@@ -54,6 +60,38 @@ class FakeShelf {
         200,
         headers: {'content-type': 'application/zip'},
       );
+    }
+    final many = RegExp(r'^/api/(books|systems)/bulk(/tags)?$').firstMatch(path);
+    if (many != null && r.method == 'POST') {
+      final b = (jsonDecode(r.body) as Map).cast<String, Object?>();
+      bulk.add((path, b));
+      final list = many.group(1) == 'books' ? books : systems;
+      final updated = <String>[];
+      final errors = <Map<String, Object?>>[];
+      if (many.group(2) != null) {
+        for (final id in (b['ids']! as List).cast<String>()) {
+          final item = list.where((x) => x['id'] == id).firstOrNull;
+          if (item == null) continue;
+          item['tags'] = {...(item['tags'] as List? ?? const []), ...(b['tags']! as List)}.toList();
+          updated.add(id);
+        }
+        return _json({'updated': updated, 'errors': errors, 'tags': {}});
+      }
+      for (final raw in (b['items']! as List).cast<Map>()) {
+        final change = raw.cast<String, Object?>();
+        final id = '${change['id']}';
+        if (bulkRefuse[id] case final why?) {
+          errors.add({'id': id, 'detail': why});
+          continue;
+        }
+        list.where((x) => x['id'] == id).firstOrNull?.addAll({...change}..remove('id'));
+        updated.add(id);
+      }
+      return _json({
+        'updated': updated,
+        'errors': errors,
+        if (many.group(1) == 'books') 'moved': [],
+      });
     }
     final dup = RegExp(r'^/api/duplicates/(describe|promote|unlink|items/book/(.+))$')
         .firstMatch(path);

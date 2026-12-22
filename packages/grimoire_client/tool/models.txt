@@ -260,3 +260,8 @@ MetadataSearchResponse
 MetadataFetchResponse
 CodexCompareResponse
 CodexSubmitResponse
+
+# Library extras: bulk edits
+BookBulkResult
+BulkResult
+BulkTagResult

@@ -18,7 +18,7 @@ Future<void> addToCampaign(
 }) async {
   final added = await showDialog<String>(
     context: context,
-    builder: (_) => _AddToCampaignDialog(type: type, id: id, name: name, userId: userId),
+    builder: (_) => _AddToCampaignDialog(type: type, ids: [id], name: name, userId: userId),
   );
   if (added != null && context.mounted) {
     ScaffoldMessenger.of(context)
@@ -27,16 +27,36 @@ Future<void> addToCampaign(
   }
 }
 
+/// Links several library items of one [type] to a campaign at once; ones
+/// already there are skipped.
+Future<void> addManyToCampaign(
+  BuildContext context, {
+  required String type,
+  required List<String> ids,
+  required String name,
+  required String? userId,
+}) async {
+  final added = await showDialog<String>(
+    context: context,
+    builder: (_) => _AddToCampaignDialog(type: type, ids: ids, name: name, userId: userId),
+  );
+  if (added != null && context.mounted) {
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(content: Text('Added $name to $added.')));
+  }
+}
+
 class _AddToCampaignDialog extends ConsumerStatefulWidget {
   const _AddToCampaignDialog({
     required this.type,
-    required this.id,
+    required this.ids,
     required this.name,
     required this.userId,
   });
 
   final String type;
-  final String id;
+  final List<String> ids;
   final String name;
   final String? userId;
 
@@ -57,11 +77,12 @@ class _AddToCampaignDialogState extends ConsumerState<_AddToCampaignDialog> {
     });
     try {
       await ref.read(activeClientProvider)!.linkCampaignResources(c.id, [
-        ResourceAdd(
-          resourceType: widget.type,
-          resourceId: widget.id,
-          visibility: c.isGmCampaign == true ? _visibility : 'gm',
-        ),
+        for (final id in widget.ids)
+          ResourceAdd(
+            resourceType: widget.type,
+            resourceId: id,
+            visibility: c.isGmCampaign == true ? _visibility : 'gm',
+          ),
       ]);
       ref.invalidate(campaignResourcesProvider(c.id));
       if (mounted) Navigator.pop(context, c.name);

@@ -762,6 +762,19 @@ class GrimoireClient {
   Future<void> codexUnlink(String kind, String id) =>
       _send('DELETE', '/api/codex/${_seg(kind)}/${_seg(id)}/link');
 
+  // Many at once (GMs and admins). [kind] is `books` or `systems`.
+
+  /// Adds [tags] to every item of [ids], keeping the tags each has.
+  Future<BulkTagResult> bulkAddTags(String kind, List<String> ids, List<String> tags) async =>
+      BulkTagResult.fromJson(
+        await _json('POST', '/api/${_seg(kind)}/bulk/tags', body: {'ids': ids, 'tags': tags}),
+      );
+
+  /// Saves each item's changes: `{id, ...fields}`, only the fields it changes.
+  /// The answer names the ones saved, and why any were not.
+  Future<BulkResult> bulkUpdate(String kind, List<Map<String, Object?>> items) async =>
+      BulkResult.fromJson(await _json('POST', '/api/${_seg(kind)}/bulk', body: {'items': items}));
+
   // Versions (admins): what each is, which leads, and leaving or deleting one.
 
   /// Says what version [id] is: its [kind] and an optional [label].

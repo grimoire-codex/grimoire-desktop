@@ -184,7 +184,11 @@ server that offers only SSO is signed in to with an API key.
      take (those already filled in start unticked); and each editor's Grimoire Codex DB panel:
      the record it is linked to, sending it as a new record or corrections (the fields that
      differ, the cover, a new book's system, where text came from and the credit due, a
-     note), and unlinking it. Still to come: metadata editing, scrapers and Grimoire Codex DB, bulk edits, the
+     note), and unlinking it; and working on many at once for GMs and admins: systems or
+     books picked (Shift for a run of them, or all of a grid's systems), tags added to them
+     all, books added to a campaign together, and a bulk editor stepping through each with
+     the same fields, values given to all of them, Fetch metadata for each, and only what
+     changed saved together, any refused named. Still to come: metadata editing, scrapers and Grimoire Codex DB, bulk edits, the
      Favorites and Tags pages, share links, duplicates and the file manager.
    - The GM screen, wargames (armies
      and leagues), and the editors (VTT map editor, token creator).

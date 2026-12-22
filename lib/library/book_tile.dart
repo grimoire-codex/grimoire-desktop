@@ -7,6 +7,7 @@ import '../app/theme.dart';
 import '../widgets/cover_tile.dart';
 import 'library_prefs.dart';
 import 'book_actions.dart';
+import 'bulk.dart' show SelectMark;
 import 'library_providers.dart';
 import 'reading.dart';
 import 'system_card.dart';
@@ -51,11 +52,21 @@ class BookTile extends ConsumerWidget {
     required this.book,
     this.mode = ViewMode.card,
     this.showCategory = true,
+    this.selected,
+    this.onSelect,
   });
 
   final BookOut book;
   final ViewMode mode;
   final bool showCategory;
+
+  /// Whether it is picked, while picking; null otherwise.
+  final bool? selected;
+
+  /// Picks it or drops it, in place of opening it.
+  final VoidCallback? onSelect;
+
+  void _open(BuildContext context) => selected != null ? onSelect?.call() : openBook(context, book);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -66,10 +77,11 @@ class BookTile extends ConsumerWidget {
     final badges = bookBadges(book, DateTime.now().toUtc());
     final progress = ref.watch(readingProvider.select((r) => r.progress(book.id, book.pageCount)));
     final page = ref.watch(readingProvider.select((r) => r.pages[book.id]));
-    return GestureDetector(
+    final tile = GestureDetector(
       onSecondaryTapDown: (d) => showBookMenuAt(context, ref, book, d.globalPosition),
       child: _tile(context, ref, cover, badges, progress, page),
     );
+    return selected == null ? tile : SelectMark(selected: selected!, child: tile);
   }
 
   Widget _tile(
@@ -89,7 +101,8 @@ class BookTile extends ConsumerWidget {
         title: book.title,
         subtitle: bookSubtitle(book, showCategory: showCategory),
         image: cover,
-        badge: mode == ViewMode.compact ? null : first?.text,
+        // While picking, the tick sits where the badge would.
+        badge: mode == ViewMode.compact || selected != null ? null : first?.text,
         corner: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -98,7 +111,7 @@ class BookTile extends ConsumerWidget {
           ],
         ),
         progress: progress,
-        onTap: () => openBook(context, book),
+        onTap: () => _open(context),
       );
     }
     return Material(
@@ -106,7 +119,7 @@ class BookTile extends ConsumerWidget {
       borderRadius: BorderRadius.circular(8),
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
-        onTap: () => openBook(context, book),
+        onTap: () => _open(context),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 6, 6, 6),
           child: Row(

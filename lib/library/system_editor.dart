@@ -4,23 +4,17 @@ import 'package:go_router/go_router.dart';
 import 'package:grimoire_client/grimoire_client.dart';
 
 import '../app/theme.dart';
-import '../settings/catalogue_sections.dart' show lookupProvider;
 import '../settings/settings_common.dart' show confirmAction;
 import '../sources/client_providers.dart';
 import '../sources/current_user.dart';
 import '../widgets/async_body.dart';
 import '../widgets/pick_image.dart';
 import 'codex_panel.dart';
+import 'edit_drafts.dart';
+import 'edit_fields.dart';
 import 'library_providers.dart';
 import 'metadata_fetch_dialog.dart';
-import 'metadata_fields.dart';
 import 'system_filters.dart' show tell;
-
-/// The tags in use on systems, to suggest.
-final systemTagsProvider = FutureProvider.autoDispose<List<String>>((ref) async {
-  final client = ref.watch(activeClientProvider)!;
-  return [for (final t in await client.tagsInUse('system')) t.display];
-});
 
 /// A system's books, for choosing which one's cover it shows.
 final coverChoicesProvider = FutureProvider.autoDispose.family<List<BookOut>, String>(
@@ -48,74 +42,27 @@ class SystemEditorDialog extends ConsumerStatefulWidget {
 }
 
 class _SystemEditorDialogState extends ConsumerState<SystemEditorDialog> {
-  late final Map<String, Object?> _original = systemEditFields(widget.system);
-  late final Map<String, Object?> _f = {..._original};
-  late String _year = widget.system.year?.toString() ?? '';
-  late List<EditLink> _publishers = [
-    for (final p in widget.system.publishers) (label: p.name, url: p.url),
-  ];
-  late List<EditLink> _links = [for (final l in widget.system.urls) (label: l.label, url: l.url)];
-  late List<EditLink> _builders = [
-    for (final l in widget.system.characterBuilderUrls) (label: l.label, url: l.url),
-  ];
+  late final _draft = SystemDraft(widget.system);
   String? _error;
   bool _saving = false;
-  int _merges = 0;
 
   SystemDetail get s => widget.system;
 
-  List<EditLink> _linksOf(Object? v, {String name = 'label'}) => [
-    for (final l in (v as List? ?? const []).whereType<Map>())
-      (label: '${l[name] ?? ''}', url: '${l['url'] ?? ''}'),
-  ];
-
-  /// Takes in fields a fetch already saved: they are saved, so not changes.
-  void _merge(Map<String, Object?> saved) {
-    setState(() {
-      for (final MapEntry(:key, :value) in saved.entries) {
-        _original[key] = value;
-        _f[key] = value;
-      }
-      if (saved.containsKey('year')) _year = '${saved['year'] ?? ''}';
-      if (saved.containsKey('publishers')) {
-        _publishers = _linksOf(saved['publishers'], name: 'name');
-      }
-      if (saved.containsKey('urls')) _links = _linksOf(saved['urls']);
-      if (saved.containsKey('character_builder_urls')) {
-        _builders = _linksOf(saved['character_builder_urls']);
-      }
-      _merges++;
-    });
+  Future<void> _fetch() async {
+    final saved = await fetchMetadata(context, kind: 'systems', id: s.id, query: s.name);
+    if (saved == null || !mounted) return;
+    setState(() => _draft.merge(saved));
     refreshSystem(ref, s.id);
   }
 
-  Future<void> _fetch() async {
-    final saved = await fetchMetadata(context, kind: 'systems', id: s.id, query: s.name);
-    if (saved != null && mounted) _merge(saved);
-  }
-
-  void _set(String key, Object? value) => setState(() => _f[key] = value);
-
-  Map<String, Object?> _edited() => {
-    ..._f,
-    'publishers': [
-      for (final p in _publishers)
-        if (p.label.trim().isNotEmpty) {'name': p.label.trim(), 'url': p.url.trim()},
-    ],
-    'urls': cleanLinks(_links),
-    'character_builder_urls': cleanLinks(_builders),
-    'year': parseDate(_year, '', '').year,
-  };
-
   Future<void> _save() async {
-    final problem = dateProblem(_year, '', '');
-    final name = '${_f['name'] ?? ''}'.trim();
-    if (problem != null || name.isEmpty) {
-      setState(() => _error = problem ?? 'A system needs a name.');
+    final problem = _draft.problem;
+    if (problem != null) {
+      setState(() => _error = problem);
       return;
     }
     final admin = ref.read(currentUserProvider).value?.role == 'admin';
-    final changes = fieldChanges(_original, {..._edited(), 'name': name}, admin: admin);
+    final changes = _draft.changes(admin: admin);
     if (changes.isEmpty) {
       Navigator.pop(context, false);
       return;
@@ -129,7 +76,7 @@ class _SystemEditorDialogState extends ConsumerState<SystemEditorDialog> {
       refreshSystem(ref, s.id);
       if (!mounted) return;
       Navigator.pop(context, true);
-      tell(context, 'Saved $name.');
+      tell(context, 'Saved ${_draft.edited()['name']}.');
     } on GrimoireException catch (e) {
       if (mounted) {
         setState(() {
@@ -183,22 +130,14 @@ class _SystemEditorDialogState extends ConsumerState<SystemEditorDialog> {
     }
   }
 
-  List<String> _names(String list) => [
-    for (final v in ref.watch(lookupProvider(list)).value ?? const <Object>[])
-      switch (v) {
-        GenreOut(:final name) => name,
-        LookupOut(:final name) => name,
-        DiceMaterialOut(:final name) => name,
-        _ => '$v',
-      },
-  ];
-
   @override
   Widget build(BuildContext context) {
-    final admin = ref.watch(currentUserProvider).value?.role == 'admin';
     final books = ref.watch(coverChoicesProvider(s.id)).value ?? const <BookOut>[];
-    final coverBook = _f['cover_book_id'] as String?;
     final empty = s.bookCount == 0 && s.childCount == 0;
+    final canFetch =
+        (ref.watch(metadataSourcesProvider((kind: 'systems', id: s.id))).value ??
+                const <MetadataSource>[])
+            .isNotEmpty;
     return AlertDialog(
       key: const Key('system-editor'),
       title: Text('Edit ${s.name}'),
@@ -211,9 +150,7 @@ class _SystemEditorDialogState extends ConsumerState<SystemEditorDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 12,
             children: [
-              if ((ref.watch(metadataSourcesProvider((kind: 'systems', id: s.id))).value ??
-                      const <MetadataSource>[])
-                  .isNotEmpty)
+              if (canFetch)
                 Align(
                   alignment: Alignment.centerRight,
                   child: OutlinedButton.icon(
@@ -223,120 +160,10 @@ class _SystemEditorDialogState extends ConsumerState<SystemEditorDialog> {
                     label: const Text('Fetch metadata…'),
                   ),
                 ),
-              TextValueField(
-                label: 'Name',
-                value: '${_f['name'] ?? ''}',
-                onChanged: (v) => _set('name', v),
-              ),
-              TextValueField(
-                label: 'Description',
-                value: '${_f['description'] ?? ''}',
-                lines: 6,
-                onChanged: (v) => _set('description', v),
-              ),
-              Row(
-                spacing: 12,
-                children: [
-                  Expanded(
-                    child: SuggestField(
-                      label: 'System family',
-                      value: '${_f['system_family'] ?? ''}',
-                      suggestions: _names('system-families'),
-                      onChanged: (v) => _set('system_family', v),
-                    ),
-                  ),
-                  Expanded(
-                    child: SuggestField(
-                      label: 'Parent system',
-                      value: '${_f['parent_system'] ?? ''}',
-                      suggestions: _names('parent-systems'),
-                      onChanged: (v) => _set('parent_system', v),
-                    ),
-                  ),
-                ],
-              ),
-              Row(
-                spacing: 12,
-                children: [
-                  Expanded(
-                    child: TextValueField(
-                      label: 'Edition',
-                      value: '${_f['edition'] ?? ''}',
-                      onChanged: (v) => _set('edition', v),
-                    ),
-                  ),
-                  Expanded(
-                    child: SuggestField(
-                      label: 'License',
-                      value: '${_f['license'] ?? ''}',
-                      suggestions: _names('licenses'),
-                      onChanged: (v) => _set('license', v),
-                    ),
-                  ),
-                  TextValueField(
-                    label: 'Year',
-                    value: _year,
-                    digits: true,
-                    width: 110,
-                    onChanged: (v) => setState(() => _year = v),
-                  ),
-                ],
-              ),
-              ChipsInput(
-                label: 'Genres',
-                values: [...(_f['genres'] as List).cast<String>()],
-                suggestions: _names('genres'),
-                onChanged: (v) => _set('genres', v),
-              ),
-              ChipsInput(
-                label: 'Tags',
-                values: [...(_f['tags'] as List).cast<String>()],
-                suggestions: ref.watch(systemTagsProvider).value ?? const [],
-                check: tagProblem,
-                onChanged: (v) => _set('tags', v),
-              ),
-              ChipsInput(
-                label: 'Dice and materials',
-                values: [...(_f['dice_materials'] as List).cast<String>()],
-                suggestions: _names('dice-materials'),
-                onChanged: (v) => _set('dice_materials', v),
-              ),
-              LinksEditor(
-                key: ValueKey('Publishers-$_merges'),
-                label: 'Publishers',
-                nameLabel: 'Name',
-                links: _publishers,
-                onChanged: (v) => setState(() => _publishers = v),
-              ),
-              LinksEditor(
-                key: ValueKey('Links-$_merges'),
-                label: 'Links',
-                links: _links,
-                onChanged: (v) => setState(() => _links = v),
-              ),
-              LinksEditor(
-                key: ValueKey('Character builders-$_merges'),
-                label: 'Character builders',
-                links: _builders,
-                onChanged: (v) => setState(() => _builders = v),
-              ),
-              const FieldLabel('Cover'),
+              SystemFields(draft: _draft, coverChoices: books, onChanged: () => setState(() {})),
               Row(
                 spacing: 8,
                 children: [
-                  Expanded(
-                    child: DropdownButtonFormField<String?>(
-                      key: const Key('field-cover-book'),
-                      initialValue: books.any((b) => b.id == coverBook) ? coverBook : null,
-                      isExpanded: true,
-                      decoration: const InputDecoration(labelText: "A book's cover", isDense: true),
-                      items: [
-                        const DropdownMenuItem(value: null, child: Text('Chosen by Grimoire')),
-                        for (final b in books) DropdownMenuItem(value: b.id, child: Text(b.title)),
-                      ],
-                      onChanged: (v) => _set('cover_book_id', v),
-                    ),
-                  ),
                   OutlinedButton.icon(
                     key: const Key('system-cover-upload'),
                     onPressed: () => _cover(remove: false),
@@ -351,18 +178,6 @@ class _SystemEditorDialogState extends ConsumerState<SystemEditorDialog> {
                     ),
                 ],
               ),
-              SwitchListTile(
-                key: const Key('field-explicit'),
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Explicit content'),
-                value: _f['is_explicit'] == true,
-                onChanged: (v) => _set('is_explicit', v),
-              ),
-              if (admin)
-                AccessLevelField(
-                  value: (_f['access_level'] as String?) ?? '',
-                  onChanged: (v) => _set('access_level', v ?? ''),
-                ),
               CodexPanel(
                 kind: 'systems',
                 id: s.id,

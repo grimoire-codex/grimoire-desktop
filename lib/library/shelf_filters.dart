@@ -28,6 +28,7 @@ List<(String, String)> bookFilterChips(SortFilterState state) {
 class BookToolbar extends ConsumerWidget {
   const BookToolbar({
     super.key,
+    this.trailing = const [],
     required this.list,
     required this.state,
     required this.facets,
@@ -42,6 +43,9 @@ class BookToolbar extends ConsumerWidget {
   final ShelfFacetsResponse facets;
   final ViewMode viewMode;
   final ValueChanged<ViewMode> onViewMode;
+
+  /// More controls at the toolbar's end (picking many).
+  final List<Widget> trailing;
   final bool grouped;
   final ValueChanged<bool> onGrouped;
 
@@ -113,6 +117,7 @@ class BookToolbar extends ConsumerWidget {
               selected: {viewMode},
               onSelectionChanged: (v) => onViewMode(v.first),
             ),
+            ...trailing,
             Tooltip(
               message: 'Books by category and folder, or one list',
               child: Row(

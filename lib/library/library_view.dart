@@ -8,8 +8,10 @@ import 'package:go_router/go_router.dart';
 import 'package:grimoire_client/grimoire_client.dart';
 
 import '../app/theme.dart';
+import '../sources/current_user.dart';
 import '../widgets/async_body.dart';
 import 'browse_providers.dart';
+import 'bulk.dart';
 import 'letter_rail.dart';
 import 'library_prefs.dart';
 import 'library_providers.dart';
@@ -90,6 +92,7 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
   final _search = TextEditingController();
   final _searchFocus = FocusNode(debugLabel: 'system search');
   final _gridKey = GlobalKey();
+  final _selection = BulkSelection();
   GridGeometry? _geometry;
   int _current = 0;
 
@@ -104,6 +107,7 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
 
   @override
   void dispose() {
+    _selection.dispose();
     _scroll.dispose();
     _search.dispose();
     _searchFocus.dispose();
@@ -147,10 +151,13 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
       },
       child: Focus(
         autofocus: true,
-        child: AsyncBody(
-          value: systems,
-          onRetry: () => ref.invalidate(systemsProvider(widget.gameType)),
-          data: (all) => _body(all, state),
+        child: ListenableBuilder(
+          listenable: _selection,
+          builder: (_, _) => AsyncBody(
+            value: systems,
+            onRetry: () => ref.invalidate(systemsProvider(widget.gameType)),
+            data: (all) => _body(all, state),
+          ),
         ),
       ),
     );
@@ -205,6 +212,13 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
       );
     }
 
+    final role = ref.watch(currentUserProvider).value?.role;
+    final editor = ref.watch(onServerProvider) && (role == 'admin' || role == 'gm');
+    final selectable = [
+      for (final s in shown)
+        if (s.containerKind.isEmpty) s.id,
+    ];
+
     final toolbar = gridSystems.isEmpty
         ? null
         : Padding(
@@ -218,6 +232,7 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
                     scope: 'systems',
                     state: state,
                     systems: gridSystems,
+                    trailing: [if (editor) SelectToggle(selection: _selection, kind: 'systems')],
                     viewMode: mode,
                     onViewMode: (m) =>
                         ref.read(libraryPrefsProvider.notifier).set('systemView', m.name),
@@ -284,6 +299,12 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
                                 key: ValueKey(shown[i].id),
                                 system: shown[i],
                                 mode: mode,
+                                // A collection holds systems, not books of its own: never picked.
+                                selected:
+                                    _selection.isOn('systems') && shown[i].containerKind.isEmpty
+                                    ? _selection.ids.contains(shown[i].id)
+                                    : null,
+                                onSelect: () => _selection.toggle(shown[i].id, selectable),
                               ),
                             ),
                           ),
@@ -303,6 +324,7 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
             ],
           ),
         ),
+        BulkBar(selection: _selection, all: selectable, onChanged: () => refreshAfterBulk(ref)),
       ],
     );
   }

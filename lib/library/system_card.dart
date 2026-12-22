@@ -6,6 +6,7 @@ import 'package:grimoire_client/grimoire_client.dart';
 import '../app/theme.dart';
 import '../widgets/cover_tile.dart';
 import 'browse_providers.dart';
+import 'bulk.dart' show SelectMark;
 import 'library_prefs.dart';
 import 'library_providers.dart';
 
@@ -59,13 +60,33 @@ void openSystem(BuildContext context, SystemSummary system) =>
 
 /// One system in a grid or list, drawn as [mode] says.
 class SystemCard extends ConsumerWidget {
-  const SystemCard({super.key, required this.system, this.mode = ViewMode.card});
+  const SystemCard({
+    super.key,
+    required this.system,
+    this.mode = ViewMode.card,
+    this.selected,
+    this.onSelect,
+  });
 
   final SystemSummary system;
   final ViewMode mode;
 
+  /// Whether it is picked, while picking; null otherwise.
+  final bool? selected;
+
+  /// Picks it or drops it, in place of opening it.
+  final VoidCallback? onSelect;
+
+  void _open(BuildContext context) =>
+      selected != null ? onSelect?.call() : openSystem(context, system);
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final card = _card(context, ref);
+    return selected == null ? card : SelectMark(selected: selected!, child: card);
+  }
+
+  Widget _card(BuildContext context, WidgetRef ref) {
     final library = ref.watch(activeLibraryProvider);
     final cover = library?.systemCover(system);
     final label = containerLabel(system.containerKind);
@@ -74,14 +95,14 @@ class SystemCard extends ConsumerWidget {
         title: system.name,
         subtitle: systemSubtitle(system),
         image: cover,
-        badge: label.isEmpty || mode == ViewMode.compact ? null : label,
+        badge: label.isEmpty || mode == ViewMode.compact || selected != null ? null : label,
         corner: FavoriteHeart(
           type: 'system',
           id: system.id,
           size: mode == ViewMode.compact ? 14 : 18,
         ),
         placeholderIcon: Icons.collections_bookmark_outlined,
-        onTap: () => openSystem(context, system),
+        onTap: () => _open(context),
       );
     }
     final detail = [
@@ -95,7 +116,7 @@ class SystemCard extends ConsumerWidget {
       borderRadius: BorderRadius.circular(8),
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
-        onTap: () => openSystem(context, system),
+        onTap: () => _open(context),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 6, 6, 6),
           child: Row(
