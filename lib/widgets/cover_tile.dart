@@ -11,6 +11,8 @@ class CoverTile extends StatefulWidget {
     required this.onTap,
     this.subtitle,
     this.placeholderIcon = Icons.menu_book_outlined,
+    this.badge,
+    this.corner,
   });
 
   final String title;
@@ -19,12 +21,38 @@ class CoverTile extends StatefulWidget {
   final IconData placeholderIcon;
   final VoidCallback onTap;
 
+  /// A label over the cover's top left ("System collection").
+  final String? badge;
+
+  /// A control over the cover's top right (a favorite heart).
+  final Widget? corner;
+
   @override
   State<CoverTile> createState() => _CoverTileState();
 }
 
 class _CoverTileState extends State<CoverTile> {
   bool _hover = false;
+
+  Widget _cover(Widget placeholder) => AnimatedContainer(
+    duration: const Duration(milliseconds: 120),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(6),
+      border: Border.all(color: _hover ? GrimoireColors.accent : GrimoireColors.border),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: widget.image == null
+        ? placeholder
+        : Image(
+            image: widget.image!,
+            fit: BoxFit.cover,
+            width: double.infinity,
+            height: double.infinity,
+            gaplessPlayback: true,
+            errorBuilder: (_, _, _) => placeholder,
+            frameBuilder: (_, child, frame, sync) => sync || frame != null ? child : placeholder,
+          ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -46,27 +74,28 @@ class _CoverTileState extends State<CoverTile> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 120),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(
-                      color: _hover ? GrimoireColors.accent : GrimoireColors.border,
-                    ),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: widget.image == null
-                      ? placeholder
-                      : Image(
-                          image: widget.image!,
-                          fit: BoxFit.cover,
-                          width: double.infinity,
-                          height: double.infinity,
-                          gaplessPlayback: true,
-                          errorBuilder: (_, _, _) => placeholder,
-                          frameBuilder: (_, child, frame, sync) =>
-                              sync || frame != null ? child : placeholder,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    _cover(placeholder),
+                    if (widget.badge != null)
+                      Positioned(
+                        left: 6,
+                        top: 6,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: GrimoireColors.bgDeep.withValues(alpha: 0.85),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            widget.badge!,
+                            style: const TextStyle(fontSize: 11, color: GrimoireColors.accent),
+                          ),
                         ),
+                      ),
+                    if (widget.corner != null) Positioned(right: 2, top: 2, child: widget.corner!),
+                  ],
                 ),
               ),
               const SizedBox(height: 6),

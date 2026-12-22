@@ -49,6 +49,11 @@ void main() {
     expect(find.text('Mothership'), findsOneWidget);
     expect(find.text('3 books · 1 unreadable'), findsOneWidget);
     expect(find.text('Signed in as gm'), findsNothing);
+    // Sorting and filtering work on a folder; favorites and saved filters are
+    // a server's, so they aren't offered.
+    expect(find.byKey(const Key('filters')), findsOneWidget);
+    expect(find.byKey(const Key('saved-filters')), findsNothing);
+    expect(find.byTooltip('Add to favorites'), findsNothing);
 
     await tester.tap(find.text('Mothership'));
     await settleIo(tester, () => showing('Dead Planet'));

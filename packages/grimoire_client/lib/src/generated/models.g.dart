@@ -3796,6 +3796,320 @@ class FactionRef {
   Map<String, Object?> toJson() => {'id': id, 'name': name, 'parent_id': parentId};
 }
 
+class FavoriteAudioItem {
+  const FavoriteAudioItem({
+    this.duration = 0,
+    this.fileSize,
+    this.filename = '',
+    this.hasArtwork = false,
+    this.itemId = '',
+    this.itemType = '',
+    this.tags = const [],
+    this.title = '',
+  });
+
+  factory FavoriteAudioItem.fromJson(Map<String, Object?> json) => FavoriteAudioItem(
+    duration: readDouble(json['duration']) ?? 0,
+    fileSize: readInt(json['file_size']),
+    filename: readString(json['filename']) ?? '',
+    hasArtwork: readBool(json['has_artwork']) ?? false,
+    itemId: readString(json['item_id']) ?? '',
+    itemType: readString(json['item_type']) ?? '',
+    tags: readList(json['tags'], (e) => readString(e)) ?? const [],
+    title: readString(json['title']) ?? '',
+  );
+
+  final double duration;
+  final int? fileSize;
+  final String filename;
+  final bool hasArtwork;
+  final String itemId;
+  final String itemType;
+  final List<String> tags;
+  final String title;
+
+  Map<String, Object?> toJson() => {
+    'duration': duration,
+    'file_size': fileSize,
+    'filename': filename,
+    'has_artwork': hasArtwork,
+    'item_id': itemId,
+    'item_type': itemType,
+    'tags': tags.map((e) => e).toList(),
+    'title': title,
+  };
+}
+
+class FavoriteBookItem {
+  const FavoriteBookItem({
+    this.category,
+    this.hasThumbnail,
+    this.indexFailed,
+    this.indexed,
+    this.itemId = '',
+    this.itemType = '',
+    this.pageCount,
+    this.title = '',
+  });
+
+  factory FavoriteBookItem.fromJson(Map<String, Object?> json) => FavoriteBookItem(
+    category: readString(json['category']),
+    hasThumbnail: readBool(json['has_thumbnail']),
+    indexFailed: readBool(json['index_failed']),
+    indexed: readBool(json['indexed']),
+    itemId: readString(json['item_id']) ?? '',
+    itemType: readString(json['item_type']) ?? '',
+    pageCount: readInt(json['page_count']),
+    title: readString(json['title']) ?? '',
+  );
+
+  final String? category;
+  final bool? hasThumbnail;
+  final bool? indexFailed;
+  final bool? indexed;
+  final String itemId;
+  final String itemType;
+  final int? pageCount;
+  final String title;
+
+  Map<String, Object?> toJson() => {
+    'category': category,
+    'has_thumbnail': hasThumbnail,
+    'index_failed': indexFailed,
+    'indexed': indexed,
+    'item_id': itemId,
+    'item_type': itemType,
+    'page_count': pageCount,
+    'title': title,
+  };
+}
+
+class FavoriteMapItem {
+  const FavoriteMapItem({
+    this.fileSize,
+    this.filename = '',
+    this.hasThumbnail,
+    this.itemId = '',
+    this.itemType = '',
+    this.tags = const [],
+  });
+
+  factory FavoriteMapItem.fromJson(Map<String, Object?> json) => FavoriteMapItem(
+    fileSize: readInt(json['file_size']),
+    filename: readString(json['filename']) ?? '',
+    hasThumbnail: readBool(json['has_thumbnail']),
+    itemId: readString(json['item_id']) ?? '',
+    itemType: readString(json['item_type']) ?? '',
+    tags: readList(json['tags'], (e) => readString(e)) ?? const [],
+  );
+
+  final int? fileSize;
+  final String filename;
+  final bool? hasThumbnail;
+  final String itemId;
+  final String itemType;
+  final List<String> tags;
+
+  Map<String, Object?> toJson() => {
+    'file_size': fileSize,
+    'filename': filename,
+    'has_thumbnail': hasThumbnail,
+    'item_id': itemId,
+    'item_type': itemType,
+    'tags': tags.map((e) => e).toList(),
+  };
+}
+
+class FavoriteModelItem {
+  const FavoriteModelItem({
+    this.fileSize,
+    this.filename = '',
+    this.hasThumbnail,
+    this.isPresupported = false,
+    this.isUnsupported = false,
+    this.itemId = '',
+    this.itemType = '',
+    this.tags = const [],
+    this.triangleCount,
+  });
+
+  factory FavoriteModelItem.fromJson(Map<String, Object?> json) => FavoriteModelItem(
+    fileSize: readInt(json['file_size']),
+    filename: readString(json['filename']) ?? '',
+    hasThumbnail: readBool(json['has_thumbnail']),
+    isPresupported: readBool(json['is_presupported']) ?? false,
+    isUnsupported: readBool(json['is_unsupported']) ?? false,
+    itemId: readString(json['item_id']) ?? '',
+    itemType: readString(json['item_type']) ?? '',
+    tags: readList(json['tags'], (e) => readString(e)) ?? const [],
+    triangleCount: readInt(json['triangle_count']),
+  );
+
+  final int? fileSize;
+  final String filename;
+  final bool? hasThumbnail;
+  final bool isPresupported;
+  final bool isUnsupported;
+  final String itemId;
+  final String itemType;
+  final List<String> tags;
+  final int? triangleCount;
+
+  Map<String, Object?> toJson() => {
+    'file_size': fileSize,
+    'filename': filename,
+    'has_thumbnail': hasThumbnail,
+    'is_presupported': isPresupported,
+    'is_unsupported': isUnsupported,
+    'item_id': itemId,
+    'item_type': itemType,
+    'tags': tags.map((e) => e).toList(),
+    'triangle_count': triangleCount,
+  };
+}
+
+/// Bare (type, id) pair — one per stored favorite row, including rows whose
+/// target has since been deleted and so has no entry in `items`.
+class FavoriteRef {
+  const FavoriteRef({this.itemId = '', this.itemType = ''});
+
+  factory FavoriteRef.fromJson(Map<String, Object?> json) => FavoriteRef(
+    itemId: readString(json['item_id']) ?? '',
+    itemType: readString(json['item_type']) ?? '',
+  );
+
+  final String itemId;
+  final String itemType;
+
+  Map<String, Object?> toJson() => {'item_id': itemId, 'item_type': itemType};
+}
+
+class FavoriteSystemItem {
+  const FavoriteSystemItem({
+    this.containerKind = '',
+    this.coverBookId,
+    this.hasCover = false,
+    this.itemId = '',
+    this.itemType = '',
+    this.name = '',
+    this.publishers = const [],
+  });
+
+  factory FavoriteSystemItem.fromJson(Map<String, Object?> json) => FavoriteSystemItem(
+    containerKind: readString(json['container_kind']) ?? '',
+    coverBookId: readString(json['cover_book_id']),
+    hasCover: readBool(json['has_cover']) ?? false,
+    itemId: readString(json['item_id']) ?? '',
+    itemType: readString(json['item_type']) ?? '',
+    name: readString(json['name']) ?? '',
+    publishers:
+        readList(json['publishers'], (e) => readObject(e, PublisherRef.fromJson)) ?? const [],
+  );
+
+  final String containerKind;
+  final String? coverBookId;
+  final bool hasCover;
+  final String itemId;
+  final String itemType;
+  final String name;
+  final List<PublisherRef> publishers;
+
+  Map<String, Object?> toJson() => {
+    'container_kind': containerKind,
+    'cover_book_id': coverBookId,
+    'has_cover': hasCover,
+    'item_id': itemId,
+    'item_type': itemType,
+    'name': name,
+    'publishers': publishers.map((e) => e.toJson()).toList(),
+  };
+}
+
+class FavoriteTagItem {
+  const FavoriteTagItem({
+    this.count = 0,
+    this.display = '',
+    this.internal = '',
+    this.itemId = '',
+    this.itemType = '',
+  });
+
+  factory FavoriteTagItem.fromJson(Map<String, Object?> json) => FavoriteTagItem(
+    count: readInt(json['count']) ?? 0,
+    display: readString(json['display']) ?? '',
+    internal: readString(json['internal']) ?? '',
+    itemId: readString(json['item_id']) ?? '',
+    itemType: readString(json['item_type']) ?? '',
+  );
+
+  final int count;
+  final String display;
+  final String internal;
+  final String itemId;
+  final String itemType;
+
+  Map<String, Object?> toJson() => {
+    'count': count,
+    'display': display,
+    'internal': internal,
+    'item_id': itemId,
+    'item_type': itemType,
+  };
+}
+
+class FavoriteTokenItem {
+  const FavoriteTokenItem({
+    this.fileSize,
+    this.filename = '',
+    this.hasThumbnail,
+    this.itemId = '',
+    this.itemType = '',
+    this.tags = const [],
+  });
+
+  factory FavoriteTokenItem.fromJson(Map<String, Object?> json) => FavoriteTokenItem(
+    fileSize: readInt(json['file_size']),
+    filename: readString(json['filename']) ?? '',
+    hasThumbnail: readBool(json['has_thumbnail']),
+    itemId: readString(json['item_id']) ?? '',
+    itemType: readString(json['item_type']) ?? '',
+    tags: readList(json['tags'], (e) => readString(e)) ?? const [],
+  );
+
+  final int? fileSize;
+  final String filename;
+  final bool? hasThumbnail;
+  final String itemId;
+  final String itemType;
+  final List<String> tags;
+
+  Map<String, Object?> toJson() => {
+    'file_size': fileSize,
+    'filename': filename,
+    'has_thumbnail': hasThumbnail,
+    'item_id': itemId,
+    'item_type': itemType,
+    'tags': tags.map((e) => e).toList(),
+  };
+}
+
+class FavoritesResponse {
+  const FavoritesResponse({this.favorites = const [], this.items = const []});
+
+  factory FavoritesResponse.fromJson(Map<String, Object?> json) => FavoritesResponse(
+    favorites: readList(json['favorites'], (e) => readObject(e, FavoriteRef.fromJson)) ?? const [],
+    items: readList(json['items'], (e) => e) ?? const [],
+  );
+
+  final List<FavoriteRef> favorites;
+  final List<Object?> items;
+
+  Map<String, Object?> toJson() => {
+    'favorites': favorites.map((e) => e.toJson()).toList(),
+    'items': items.map((e) => e).toList(),
+  };
+}
+
 class FilterOption {
   const FilterOption({this.count = 0, this.value});
 
@@ -5629,6 +5943,33 @@ class PasswordChange {
   };
 }
 
+class PinOut {
+  const PinOut({this.collection = '', this.id = '', this.target = ''});
+
+  factory PinOut.fromJson(Map<String, Object?> json) => PinOut(
+    collection: readString(json['collection']) ?? '',
+    id: readString(json['id']) ?? '',
+    target: readString(json['target']) ?? '',
+  );
+
+  final String collection;
+  final String id;
+  final String target;
+
+  Map<String, Object?> toJson() => {'collection': collection, 'id': id, 'target': target};
+}
+
+class PinsResponse {
+  const PinsResponse({this.pins = const []});
+
+  factory PinsResponse.fromJson(Map<String, Object?> json) =>
+      PinsResponse(pins: readList(json['pins'], (e) => readObject(e, PinOut.fromJson)) ?? const []);
+
+  final List<PinOut> pins;
+
+  Map<String, Object?> toJson() => {'pins': pins.map((e) => e.toJson()).toList()};
+}
+
 /// Which part of a portrait a frame shows.
 ///
 /// ``x`` and ``y`` are the focus point, as percentages across and down the
@@ -6168,6 +6509,55 @@ class RevokeOtherSessionsResponse {
   final int revoked;
 
   Map<String, Object?> toJson() => {'kept_current': keptCurrent, 'ok': ok, 'revoked': revoked};
+}
+
+/// One preset, as built by `core._serialize`.
+///
+/// `scope` and `name` are NOT NULL columns; `state` and `is_default` are
+/// coalesced by the serializer (`f.state or {}`, `bool(f.is_default)`), so all
+/// four stay required even though the columns only carry a `default=`.
+class SavedFilterOut {
+  const SavedFilterOut({
+    this.id = '',
+    this.isDefault = false,
+    this.name = '',
+    this.scope = '',
+    this.state = const {},
+  });
+
+  factory SavedFilterOut.fromJson(Map<String, Object?> json) => SavedFilterOut(
+    id: readString(json['id']) ?? '',
+    isDefault: readBool(json['is_default']) ?? false,
+    name: readString(json['name']) ?? '',
+    scope: readString(json['scope']) ?? '',
+    state: readMap(json['state'], (e) => e) ?? const {},
+  );
+
+  final String id;
+  final bool isDefault;
+  final String name;
+  final String scope;
+  final Map<String, Object?> state;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'is_default': isDefault,
+    'name': name,
+    'scope': scope,
+    'state': state,
+  };
+}
+
+class SavedFiltersResponse {
+  const SavedFiltersResponse({this.filters = const []});
+
+  factory SavedFiltersResponse.fromJson(Map<String, Object?> json) => SavedFiltersResponse(
+    filters: readList(json['filters'], (e) => readObject(e, SavedFilterOut.fromJson)) ?? const [],
+  );
+
+  final List<SavedFilterOut> filters;
+
+  Map<String, Object?> toJson() => {'filters': filters.map((e) => e.toJson()).toList()};
 }
 
 /// Live scan state, mirroring `services.library_scan.runner.DEFAULT_STATUS`.

@@ -146,9 +146,18 @@ server that offers only SSO is signed in to with an API key.
      value takes, and metadata sidecars written into the library; and Add-ons: community
      scrapers and importers installed, updated, turned off and removed, code-running ones
      asked about first, their sources with tokens for private ones, and content packs.
+   - **Library extras** (in progress). Done: the library's systems searched (`/` or ⌘F),
+     sorted by name, books, pages or year either way round, and filtered by genre, family,
+     parent system, dice, explicit content, favorites and tags (groups of tags, any of or
+     none of), each filter shown as a chip that takes it away; filters saved by name on
+     the server, the same as the web's, with one opening the library by default; pinned
+     systems; special collections; containers grouped or their games spread out; cards,
+     compact or a list, remembered; favorite hearts; and a letter rail (decades when sorted
+     by year) beside a long library. Still to come: the system shelf, containers and the
+     compendium, metadata editing, scrapers and Grimoire Codex DB, bulk edits, the
+     Favorites and Tags pages, share links, duplicates and the file manager.
    - The GM screen, wargames (armies
-     and leagues), library extras (compendium, metadata, bulk edits, favorites, tags,
-     share links, duplicates, the file manager), and the editors (VTT map editor, token creator).
+     and leagues), and the editors (VTT map editor, token creator).
 4. **Shipping.** Developer ID signing and notarization, a DMG, and Sparkle updates.
 5. **Windows and Linux.** Same code. Check the folder picker, the Keychain equivalents and
    PDFium packaging on each.

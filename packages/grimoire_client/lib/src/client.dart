@@ -624,6 +624,7 @@ class GrimoireClient {
     String order = 'asc',
     String? gameType,
     bool includeChildren = false,
+    int? descriptionChars,
   }) async {
     final body = await _jsonAny(
       'GET',
@@ -634,6 +635,7 @@ class GrimoireClient {
         'order': order,
         'game_type': gameType,
         if (includeChildren) 'include_children': 'true',
+        if (descriptionChars != null) 'description_chars': '$descriptionChars',
       },
     );
     return _list(body, SystemSummary.fromJson);
@@ -1850,6 +1852,56 @@ class GrimoireClient {
       query: {'index_url': indexUrl},
     ),
   );
+
+  // ------------------------------------------------------------ browsing
+
+  /// Your saved filters for one list (`systems`, `books`, `maps`...).
+  Future<List<SavedFilterOut>> savedFilters(String scope) async => SavedFiltersResponse.fromJson(
+    await _json('GET', '/api/saved-filters', query: {'scope': scope}),
+  ).filters;
+
+  /// Saves [state] as filter [name] for [scope]; the same name replaces it.
+  Future<SavedFilterOut> saveFilter(
+    String scope,
+    String name,
+    Map<String, Object?> state, {
+    bool asDefault = false,
+  }) async => SavedFilterOut.fromJson(
+    await _json(
+      'POST',
+      '/api/saved-filters',
+      body: {'scope': scope, 'name': name, 'state': state, 'is_default': asDefault},
+    ),
+  );
+
+  /// Makes filter [id] its list's default, or no longer.
+  Future<SavedFilterOut> setDefaultFilter(String id, bool isDefault) async =>
+      SavedFilterOut.fromJson(
+        await _json('PATCH', '/api/saved-filters/${_seg(id)}', body: {'is_default': isDefault}),
+      );
+
+  Future<void> deleteFilter(String id) => _send('DELETE', '/api/saved-filters/${_seg(id)}');
+
+  /// Your pins in one view (`systems`, `maps`...), oldest first.
+  Future<List<PinOut>> pins(String collection) async =>
+      PinsResponse.fromJson(await _json('GET', '/api/pins', query: {'collection': collection}))
+          .pins;
+
+  Future<PinOut> addPin(String collection, String target) async => PinOut.fromJson(
+    await _json('POST', '/api/pins', body: {'collection': collection, 'target': target}),
+  );
+
+  Future<void> removePin(String id) => _send('DELETE', '/api/pins/${_seg(id)}');
+
+  /// What you have favorited, by type and id.
+  Future<List<FavoriteRef>> favorites() async =>
+      FavoritesResponse.fromJson(await _json('GET', '/api/favorites')).favorites;
+
+  Future<void> addFavorite(String itemType, String itemId) =>
+      _send('POST', '/api/favorites', body: {'item_type': itemType, 'item_id': itemId});
+
+  Future<void> removeFavorite(String itemType, String itemId) =>
+      _send('DELETE', '/api/favorites/${_seg(itemType)}/${_seg(itemId)}');
 
   // ----------------------------------------------------------------- tags
 

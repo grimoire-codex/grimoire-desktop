@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grimoire_client/grimoire_client.dart';
+import 'package:grimoire_desktop/library/library_prefs.dart';
 import 'package:grimoire_desktop/settings/library_sections.dart';
 import 'package:grimoire_desktop/app/app.dart';
 import 'package:grimoire_desktop/campaigns/campaign_resources.dart';
@@ -31,6 +32,7 @@ import 'package:http/testing.dart';
 
 import 'fake_account.dart';
 import 'fake_backups_logs.dart';
+import 'fake_browse.dart';
 import 'fake_catalogue.dart';
 import 'fake_library_tools.dart';
 import 'fake_people.dart';
@@ -124,6 +126,7 @@ class FakeGrimoire {
 
   /// Lookup lists, sidecars, Grimoire Codex DB, add-ons and content packs.
   final catalogue = FakeCatalogue();
+  final browse = FakeBrowse();
 
   /// A tiny PNG, for files that must draw.
   static List<int> get png => _png;
@@ -1229,6 +1232,8 @@ class FakeGrimoire {
       ..ui = uiSettings
       ..values['password_auth_enabled'] = passwordAuth
       ..values['guest_access_enabled'] = guestAccess;
+    final browseReply = browse.handle(r);
+    if (browseReply != null) return browseReply;
     final catalogueReply = catalogue.handle(r);
     if (catalogueReply != null) return catalogueReply;
     final opsReply = ops.handle(r);
@@ -1367,6 +1372,7 @@ Widget testApp({
   PickTemplateFile? pickTemplateFile,
   FakePlayers? players,
   MemorySoundboardStore? soundboards,
+  MemoryLibraryPrefsStore? libraryPrefs,
   String? timeZone = 'America/Vancouver',
   // East of UTC, so a Monday morning is still Sunday there.
   Duration utcOffset = const Duration(hours: 9),
@@ -1413,6 +1419,7 @@ Widget testApp({
       localTimeZoneProvider.overrideWithValue(timeZone),
       utcOffsetProvider.overrideWithValue(utcOffset),
       noteDraftStoreProvider.overrideWithValue(noteDrafts ?? MemoryNoteDraftStore()),
+      libraryPrefsStoreProvider.overrideWithValue(libraryPrefs ?? MemoryLibraryPrefsStore()),
     ],
     child: const GrimoireDesktopApp(),
   );

@@ -33,6 +33,7 @@ export 'src/expressions/sheet_prompts.dart';
 export 'src/expressions/values.dart' show ExpressionError, toNumber, toText, truthy, valuesEqual;
 export 'src/generated/models.g.dart';
 export 'src/guests.dart';
+export 'src/library_browse.dart';
 export 'src/library_tools.dart';
 export 'src/media.dart';
 export 'src/overview.dart';

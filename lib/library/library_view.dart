@@ -1,12 +1,21 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:grimoire_client/grimoire_client.dart';
 
 import '../app/theme.dart';
 import '../widgets/async_body.dart';
-import '../widgets/cover_tile.dart';
+import 'browse_providers.dart';
+import 'letter_rail.dart';
+import 'library_prefs.dart';
 import 'library_providers.dart';
+import 'system_card.dart';
+import 'system_filters.dart';
+
+export 'system_card.dart' show systemSubtitle;
 
 /// Cover grid geometry shared by systems and books.
 const coverGridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
@@ -16,8 +25,52 @@ const coverGridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
   childAspectRatio: 0.6,
 );
 
+/// A grid's geometry at one width: how many across, and how tall a row is,
+/// so a jump to any item can be worked out without building it.
+class GridGeometry {
+  GridGeometry(ViewMode mode, double width)
+    : list = mode == ViewMode.list,
+      columns = mode == ViewMode.list
+          ? 1
+          : math.max(1, (width / (_extent(mode) + _spacing(mode))).ceil()),
+      _width = width,
+      _mode = mode;
+
+  final bool list;
+  final int columns;
+  final double _width;
+  final ViewMode _mode;
+
+  static double _extent(ViewMode m) => m == ViewMode.compact ? 120 : 176;
+  static double _spacing(ViewMode m) => m == ViewMode.compact ? 12 : 16;
+  static double _runSpacing(ViewMode m) => m == ViewMode.compact ? 14 : 20;
+  static const listRow = 60.0;
+  static const listGap = 8.0;
+
+  double get _childWidth => (_width - _spacing(_mode) * (columns - 1)) / columns;
+  double get _childHeight => _childWidth / (_mode == ViewMode.compact ? 0.62 : 0.6);
+
+  /// The height of a row and the gap under it.
+  double get stride => list ? listRow + listGap : _childHeight + _runSpacing(_mode);
+
+  /// How far below the grid's top item [index] starts.
+  double offsetOf(int index) => (index ~/ columns) * stride;
+
+  /// The first item in view [scrolled] below the grid's top.
+  int indexAt(double scrolled) => scrolled <= 0 ? 0 : (scrolled / stride).floor() * columns;
+
+  SliverGridDelegate get delegate => SliverGridDelegateWithFixedCrossAxisCount(
+    crossAxisCount: columns,
+    mainAxisSpacing: list ? listGap : _runSpacing(_mode),
+    crossAxisSpacing: _spacing(_mode),
+    mainAxisExtent: list ? listRow : _childHeight,
+  );
+}
+
 /// The open library's game systems: role-playing games ([gameType] `ttrpg`) or
-/// wargames (`wargame`, the Armory).
+/// wargames (`wargame`, the Armory). Search, sort and filters (kept for the
+/// session, and saved by name on a server), pins, special collections, the
+/// letter rail, and three ways to draw the cards. Mirrors the web's LibraryView.
 class LibraryView extends ConsumerStatefulWidget {
   const LibraryView({super.key, required this.gameType, required this.title});
 
@@ -29,70 +82,373 @@ class LibraryView extends ConsumerStatefulWidget {
 }
 
 class _LibraryViewState extends ConsumerState<LibraryView> {
-  String _filter = '';
+  final _scroll = ScrollController();
+  final _search = TextEditingController();
+  final _searchFocus = FocusNode(debugLabel: 'system search');
+  final _gridKey = GlobalKey();
+  GridGeometry? _geometry;
+  int _current = 0;
+  bool _defaultApplied = false;
+
+  String get _list => 'systems:${widget.gameType}';
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_spy);
+    _search.text = ref.read(listSortFilterProvider)[_list]?.search ?? '';
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    _search.dispose();
+    _searchFocus.dispose();
+    super.dispose();
+  }
+
+  /// Where the grid starts in the scroll view.
+  double get _gridTop {
+    final sliver = _gridKey.currentContext?.findRenderObject();
+    return sliver is RenderSliver ? sliver.constraints.precedingScrollExtent : 0;
+  }
+
+  void _spy() {
+    final g = _geometry;
+    if (g == null || !_scroll.hasClients) return;
+    final at = g.indexAt(_scroll.offset - _gridTop);
+    if (at != _current) setState(() => _current = at);
+  }
+
+  void _jump(int index) {
+    final g = _geometry;
+    if (g == null || !_scroll.hasClients) return;
+    final to = (_gridTop + g.offsetOf(index)).clamp(0.0, _scroll.position.maxScrollExtent);
+    _scroll.jumpTo(to);
+  }
+
+  void _set(SortFilterState next) => ref.read(listSortFilterProvider.notifier).set(_list, next);
+
+  /// The state this visit opens with: what it was left at, or else the
+  /// default saved filter once the saved filters are known.
+  SortFilterState _state() {
+    final stored = ref.watch(listSortFilterProvider)[_list];
+    if (stored != null) return stored;
+    final onServer = ref.watch(onServerProvider);
+    final saved = ref.watch(savedFiltersProvider('systems'));
+    if (!onServer || saved.hasValue || saved.hasError) {
+      final preset = saved.value?.where((f) => f.isDefault).firstOrNull;
+      final start = preset == null
+          ? const SortFilterState()
+          : SortFilterState.fromJson(preset.state);
+      if (!_defaultApplied) {
+        _defaultApplied = true;
+        Future.microtask(() {
+          if (mounted && ref.read(listSortFilterProvider)[_list] == null) _set(start);
+        });
+      }
+      return start;
+    }
+    return const SortFilterState();
+  }
 
   @override
   Widget build(BuildContext context) {
     final systems = ref.watch(systemsProvider(widget.gameType));
+    final state = _state();
+    // A saved filter applied from the menu brings its own search.
+    if (_search.text != state.search && !_searchFocus.hasFocus) _search.text = state.search;
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.slash): _searchFocus.requestFocus,
+        const SingleActivator(LogicalKeyboardKey.keyF, meta: true): _searchFocus.requestFocus,
+      },
+      child: Focus(
+        autofocus: true,
+        child: AsyncBody(
+          value: systems,
+          onRetry: () => ref.invalidate(systemsProvider(widget.gameType)),
+          data: (all) => _body(all, state),
+        ),
+      ),
+    );
+  }
+
+  Widget _body(List<SystemSummary> all, SortFilterState state) {
     final text = Theme.of(context).textTheme;
+    final prefs = ref.watch(libraryPrefsProvider);
+    final mode = ViewMode.parse(prefs['systemView']);
+    final grouped = prefs['systemsGrouped'] != false;
+    final favorites = ref.watch(favoritesProvider).value ?? const <String>{};
+    final gridSystems = [
+      for (final s in all)
+        if (inSystemGrid(s, grouped: grouped)) s,
+    ];
+    final shown = applySystemSortFilter(
+      gridSystems,
+      state,
+      isFavorite: (id) => favorites.contains('system:$id'),
+      collectionTotals: grouped,
+    );
+    final special = [
+      for (final s in all)
+        if (systemVisible(s) && isSpecialCollection(s)) s,
+    ]..sort((a, b) => compareNames(a.name, b.name));
+    final empty = !all.any(systemVisible);
+    final String Function(SystemSummary)? railKind = switch (state.sort) {
+      'name' => (s) => indexLetter(s.name),
+      'year' => (s) => decadeKey(s.year),
+      _ => null,
+    };
+    final runs = railKind == null ? const <IndexRun>[] : buildRuns(shown, railKind, (s) => s.name);
+    final rail = railWorthwhile(shown.length, runs.length);
+    final count = shown.length == gridSystems.length
+        ? '${gridSystems.length} systems'
+        : 'Displaying ${shown.length} of ${gridSystems.length} systems';
+
+    if (empty) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _heading(text, null),
+          Expanded(
+            child: Center(
+              child: Text(
+                'Nothing here yet.',
+                style: text.bodyLarge?.copyWith(color: GrimoireColors.textMuted),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    final toolbar = gridSystems.isEmpty
+        ? null
+        : Padding(
+            padding: const EdgeInsets.fromLTRB(28, 0, 28, 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: SystemToolbar(
+                    list: _list,
+                    scope: 'systems',
+                    state: state,
+                    systems: gridSystems,
+                    viewMode: mode,
+                    onViewMode: (m) =>
+                        ref.read(libraryPrefsProvider.notifier).set('systemView', m.name),
+                  ),
+                ),
+                if (hasContainers(all))
+                  Tooltip(
+                    message: 'Show a collection as one card, or the games inside it',
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'Group collections',
+                          style: TextStyle(fontSize: 13, color: GrimoireColors.textDim),
+                        ),
+                        Transform.scale(
+                          scale: 0.75,
+                          child: Switch(
+                            key: const Key('grouped'),
+                            value: grouped,
+                            onChanged: (v) =>
+                                ref.read(libraryPrefsProvider.notifier).set('systemsGrouped', v),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          );
+
+    // The title, search and toolbar stay put; pins, collections and the grid scroll.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(28, 20, 28, 12),
+        _heading(text, count),
+        ?toolbar,
+        Expanded(
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(widget.title, style: text.headlineSmall),
-              const SizedBox(width: 12),
-              if (systems.value != null)
-                Text(
-                  '${systems.value!.length} systems',
-                  style: text.bodyMedium?.copyWith(color: GrimoireColors.textMuted),
-                ),
-              const Spacer(),
-              SizedBox(
-                width: 240,
-                child: TextField(
-                  key: const Key('system-filter'),
-                  decoration: const InputDecoration(
-                    hintText: 'Filter systems',
-                    prefixIcon: Icon(Icons.filter_list, size: 18),
-                  ),
-                  onChanged: (v) => setState(() => _filter = v.trim().toLowerCase()),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final geometry = _geometry = GridGeometry(mode, box.maxWidth - 56);
+                    return CustomScrollView(
+                      controller: _scroll,
+                      slivers: [
+                        const SliverToBoxAdapter(child: SizedBox(height: 8)),
+                        SliverToBoxAdapter(child: _pins(all)),
+                        if (special.isNotEmpty) SliverToBoxAdapter(child: _special(special)),
+                        if (shown.isEmpty && gridSystems.isNotEmpty)
+                          SliverToBoxAdapter(child: _noMatch(state))
+                        else
+                          SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(28, 4, 28, 28),
+                            sliver: SliverGrid.builder(
+                              key: _gridKey,
+                              gridDelegate: geometry.delegate,
+                              itemCount: shown.length,
+                              itemBuilder: (context, i) => SystemCard(
+                                key: ValueKey(shown[i].id),
+                                system: shown[i],
+                                mode: mode,
+                              ),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
                 ),
               ),
+              if (rail)
+                LetterRail(
+                  key: const Key('letter-rail'),
+                  runs: runs,
+                  current: _current,
+                  onJump: _jump,
+                  unknownLabel: state.sort == 'year' ? '?' : null,
+                ),
             ],
-          ),
-        ),
-        Expanded(
-          child: AsyncBody(
-            value: systems,
-            onRetry: () => ref.invalidate(systemsProvider(widget.gameType)),
-            data: (all) {
-              final shown = _filter.isEmpty
-                  ? all
-                  : [
-                      for (final s in all)
-                        if (s.name.toLowerCase().contains(_filter)) s,
-                    ];
-              if (all.isEmpty) {
-                return Center(
-                  child: Text(
-                    'Nothing here yet.',
-                    style: text.bodyLarge?.copyWith(color: GrimoireColors.textMuted),
-                  ),
-                );
-              }
-              return SystemGrid(systems: shown);
-            },
           ),
         ),
       ],
     );
   }
+
+  Widget _heading(TextTheme text, String? count) => Padding(
+    padding: const EdgeInsets.fromLTRB(28, 20, 28, 12),
+    child: Row(
+      children: [
+        Text(widget.title, style: text.headlineSmall),
+        const SizedBox(width: 12),
+        if (count != null)
+          Flexible(
+            child: Text(count, style: text.bodyMedium?.copyWith(color: GrimoireColors.textMuted)),
+          ),
+        const Spacer(),
+        if (count != null)
+          SizedBox(
+            width: 260,
+            child: TextField(
+              key: const Key('system-filter'),
+              controller: _search,
+              focusNode: _searchFocus,
+              decoration: InputDecoration(
+                hintText: widget.gameType == 'wargame' ? 'Search wargames' : 'Search systems',
+                prefixIcon: const Icon(Icons.search, size: 18),
+                suffixIcon: _search.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Clear',
+                        icon: const Icon(Icons.close, size: 16),
+                        onPressed: () {
+                          _search.clear();
+                          _set(_state().withFilter('search', null));
+                        },
+                      ),
+              ),
+              onChanged: (v) => _set(_state().withFilter('search', v)),
+            ),
+          ),
+      ],
+    ),
+  );
+
+  Widget _pins(List<SystemSummary> all) {
+    final pins = ref.watch(pinsProvider('systems')).value ?? const <PinOut>[];
+    final byId = {for (final s in all) s.id: s};
+    final shown = [
+      for (final p in pins)
+        if (byId[p.target] case final s?) (pin: p, system: s),
+    ];
+    if (shown.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(28, 0, 28, 16),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          const Icon(Icons.push_pin_outlined, size: 16, color: GrimoireColors.accent),
+          for (final p in shown)
+            InputChip(
+              key: Key('pin-${p.system.id}'),
+              label: Text(p.system.name),
+              onPressed: () => openSystem(context, p.system),
+              deleteButtonTooltipMessage: 'Unpin',
+              onDeleted: () => ref.read(pinsProvider('systems').notifier).toggle(p.system.id),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _special(List<SystemSummary> special) => Padding(
+    padding: const EdgeInsets.fromLTRB(28, 0, 28, 20),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Special collections',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        ),
+        const Text(
+          'Books for any system, and games small enough to fit on a page.',
+          style: TextStyle(fontSize: 13, color: GrimoireColors.textMuted),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final s in special)
+              ActionChip(
+                key: Key('special-${s.id}'),
+                avatar: Icon(
+                  s.isOnePage ? Icons.description_outlined : Icons.all_inclusive,
+                  size: 16,
+                ),
+                label: Text('${s.name}  ·  ${systemSubtitle(s)}'),
+                onPressed: () => openSystem(context, s),
+              ),
+          ],
+        ),
+      ],
+    ),
+  );
+
+  Widget _noMatch(SortFilterState state) => Padding(
+    padding: const EdgeInsets.all(40),
+    child: Column(
+      children: [
+        const Text(
+          'No systems match these filters.',
+          style: TextStyle(color: GrimoireColors.textMuted),
+        ),
+        const SizedBox(height: 8),
+        TextButton(
+          key: const Key('no-match-clear'),
+          onPressed: () {
+            _search.clear();
+            _set(state.copyWith(filters: const {}));
+          },
+          child: const Text('Clear search and filters'),
+        ),
+      ],
+    ),
+  );
 }
 
-/// A grid of system covers; a tap opens the system.
+/// A grid of system covers; a tap opens the system. Used inside a system's
+/// page for the games it holds.
 class SystemGrid extends ConsumerWidget {
   const SystemGrid({super.key, required this.systems, this.shrinkWrap = false});
 
@@ -100,33 +456,12 @@ class SystemGrid extends ConsumerWidget {
   final bool shrinkWrap;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final library = ref.watch(activeLibraryProvider);
-    return GridView.builder(
-      padding: const EdgeInsets.fromLTRB(28, 8, 28, 28),
-      shrinkWrap: shrinkWrap,
-      physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
-      gridDelegate: coverGridDelegate,
-      itemCount: systems.length,
-      itemBuilder: (context, i) {
-        final system = systems[i];
-        return CoverTile(
-          key: ValueKey(system.id),
-          title: system.name,
-          subtitle: systemSubtitle(system),
-          image: library?.systemCover(system),
-          placeholderIcon: Icons.collections_bookmark_outlined,
-          onTap: () => context.go('/system/${Uri.encodeComponent(system.id)}'),
-        );
-      },
-    );
-  }
-}
-
-String systemSubtitle(SystemSummary system) {
-  if (system.childCount > 0) {
-    final books = system.collectionBookCount > 0 ? system.collectionBookCount : system.bookCount;
-    return '${system.childCount} games · $books books';
-  }
-  return system.bookCount == 1 ? '1 book' : '${system.bookCount} books';
+  Widget build(BuildContext context, WidgetRef ref) => GridView.builder(
+    padding: const EdgeInsets.fromLTRB(28, 8, 28, 28),
+    shrinkWrap: shrinkWrap,
+    physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
+    gridDelegate: coverGridDelegate,
+    itemCount: systems.length,
+    itemBuilder: (context, i) => SystemCard(key: ValueKey(systems[i].id), system: systems[i]),
+  );
 }

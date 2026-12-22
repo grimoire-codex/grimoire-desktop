@@ -13,7 +13,10 @@ class RemoteLibrary implements LibraryRepository {
   final GrimoireClient client;
 
   @override
-  Future<List<SystemSummary>> systems(String gameType) => client.systems(gameType: gameType);
+  // Children too, so the grid can flatten containers without asking again;
+  // and only the start of each description, which is most of a big library's answer.
+  Future<List<SystemSummary>> systems(String gameType) =>
+      client.systems(gameType: gameType, includeChildren: true, descriptionChars: 400);
 
   @override
   Future<SystemDetail> system(String systemId) => client.system(systemId);

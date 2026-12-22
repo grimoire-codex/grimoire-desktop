@@ -231,3 +231,11 @@ SourceCredentialsResponse
 RefreshIndexResponse
 UpdateAllResponse
 PackListResponse
+
+# Library extras: browsing
+SavedFilterOut
+SavedFiltersResponse
+PinOut
+PinsResponse
+FavoriteRef
+FavoritesResponse
