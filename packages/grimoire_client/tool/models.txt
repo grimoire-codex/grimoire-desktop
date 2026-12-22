@@ -253,3 +253,10 @@ CompendiumBrowseResponse
 CompendiumEntryDetail
 CompendiumSearchResponse
 CompendiumLinks
+
+# Library extras: fetch metadata and Grimoire Codex DB
+MetadataSourcesResponse
+MetadataSearchResponse
+MetadataFetchResponse
+CodexCompareResponse
+CodexSubmitResponse

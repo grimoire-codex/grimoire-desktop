@@ -703,6 +703,65 @@ class GrimoireClient {
   Future<void> removeSystemCover(String systemId) =>
       _send('DELETE', '/api/systems/${_seg(systemId)}/cover');
 
+  // Fetching metadata from a source: a scraper add-on, or Grimoire Codex DB.
+  // [kind] is `books` or `systems`.
+
+  /// The sources that can fill in a book's or a system's details.
+  Future<List<MetadataSource>> metadataSources(String kind, String id) async =>
+      MetadataSourcesResponse.fromJson(
+        await _json('GET', '/api/${_seg(kind)}/${_seg(id)}/metadata-sources'),
+      ).sources;
+
+  /// What [sourceId] finds for [query].
+  Future<List<MetadataCandidate>> metadataSearch(
+    String kind,
+    String id,
+    String sourceId,
+    String query,
+  ) async => MetadataSearchResponse.fromJson(
+    await _json(
+      'POST',
+      '/api/${_seg(kind)}/${_seg(id)}/metadata-search',
+      body: {'source_id': sourceId, 'query': query},
+    ),
+  ).results;
+
+  /// One match's details beside what is held now, field by field: a match
+  /// found by [identity] (from the [query] that found it), or a pasted link or id.
+  Future<MetadataFetchResponse> metadataFetch(
+    String kind,
+    String id,
+    String sourceId, {
+    String? identity,
+    String? paste,
+    String query = '',
+  }) async => MetadataFetchResponse.fromJson(
+    await _json(
+      'POST',
+      '/api/${_seg(kind)}/${_seg(id)}/metadata-fetch',
+      body: {'source_id': sourceId, 'query': query, 'identity': ?identity, 'paste': ?paste},
+    ),
+  );
+
+  /// A book or system beside its Grimoire Codex DB record, field by field.
+  Future<CodexCompareResponse> codexCompare(String kind, String id) async =>
+      CodexCompareResponse.fromJson(
+        await _json('GET', '/api/codex/${_seg(kind)}/${_seg(id)}/compare'),
+      );
+
+  /// Sends a book or system to Grimoire Codex DB: a new record, or corrections.
+  Future<CodexSubmitResponse> codexSubmit(
+    String kind,
+    String id,
+    Map<String, Object?> body,
+  ) async => CodexSubmitResponse.fromJson(
+    await _json('POST', '/api/codex/${_seg(kind)}/${_seg(id)}/submit', body: body),
+  );
+
+  /// Forgets which Grimoire Codex DB record a book or system is.
+  Future<void> codexUnlink(String kind, String id) =>
+      _send('DELETE', '/api/codex/${_seg(kind)}/${_seg(id)}/link');
+
   // Versions (admins): what each is, which leads, and leaving or deleting one.
 
   /// Says what version [id] is: its [kind] and an optional [label].

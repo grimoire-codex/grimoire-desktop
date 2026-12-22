@@ -10,7 +10,9 @@ import '../sources/client_providers.dart';
 import '../sources/current_user.dart';
 import '../widgets/async_body.dart';
 import '../widgets/pick_image.dart';
+import 'codex_panel.dart';
 import 'library_providers.dart';
+import 'metadata_fetch_dialog.dart';
 import 'metadata_fields.dart';
 import 'system_filters.dart' show tell;
 
@@ -58,8 +60,39 @@ class _SystemEditorDialogState extends ConsumerState<SystemEditorDialog> {
   ];
   String? _error;
   bool _saving = false;
+  int _merges = 0;
 
   SystemDetail get s => widget.system;
+
+  List<EditLink> _linksOf(Object? v, {String name = 'label'}) => [
+    for (final l in (v as List? ?? const []).whereType<Map>())
+      (label: '${l[name] ?? ''}', url: '${l['url'] ?? ''}'),
+  ];
+
+  /// Takes in fields a fetch already saved: they are saved, so not changes.
+  void _merge(Map<String, Object?> saved) {
+    setState(() {
+      for (final MapEntry(:key, :value) in saved.entries) {
+        _original[key] = value;
+        _f[key] = value;
+      }
+      if (saved.containsKey('year')) _year = '${saved['year'] ?? ''}';
+      if (saved.containsKey('publishers')) {
+        _publishers = _linksOf(saved['publishers'], name: 'name');
+      }
+      if (saved.containsKey('urls')) _links = _linksOf(saved['urls']);
+      if (saved.containsKey('character_builder_urls')) {
+        _builders = _linksOf(saved['character_builder_urls']);
+      }
+      _merges++;
+    });
+    refreshSystem(ref, s.id);
+  }
+
+  Future<void> _fetch() async {
+    final saved = await fetchMetadata(context, kind: 'systems', id: s.id, query: s.name);
+    if (saved != null && mounted) _merge(saved);
+  }
 
   void _set(String key, Object? value) => setState(() => _f[key] = value);
 
@@ -178,6 +211,18 @@ class _SystemEditorDialogState extends ConsumerState<SystemEditorDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 12,
             children: [
+              if ((ref.watch(metadataSourcesProvider((kind: 'systems', id: s.id))).value ??
+                      const <MetadataSource>[])
+                  .isNotEmpty)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: OutlinedButton.icon(
+                    key: const Key('fetch-metadata'),
+                    onPressed: _fetch,
+                    icon: const Icon(Icons.cloud_download_outlined, size: 16),
+                    label: const Text('Fetch metadata…'),
+                  ),
+                ),
               TextValueField(
                 label: 'Name',
                 value: '${_f['name'] ?? ''}',
@@ -257,17 +302,20 @@ class _SystemEditorDialogState extends ConsumerState<SystemEditorDialog> {
                 onChanged: (v) => _set('dice_materials', v),
               ),
               LinksEditor(
+                key: ValueKey('Publishers-$_merges'),
                 label: 'Publishers',
                 nameLabel: 'Name',
                 links: _publishers,
                 onChanged: (v) => setState(() => _publishers = v),
               ),
               LinksEditor(
+                key: ValueKey('Links-$_merges'),
                 label: 'Links',
                 links: _links,
                 onChanged: (v) => setState(() => _links = v),
               ),
               LinksEditor(
+                key: ValueKey('Character builders-$_merges'),
                 label: 'Character builders',
                 links: _builders,
                 onChanged: (v) => setState(() => _builders = v),
@@ -315,6 +363,12 @@ class _SystemEditorDialogState extends ConsumerState<SystemEditorDialog> {
                   value: (_f['access_level'] as String?) ?? '',
                   onChanged: (v) => _set('access_level', v ?? ''),
                 ),
+              CodexPanel(
+                kind: 'systems',
+                id: s.id,
+                codexId: s.codexId,
+                onLinkChanged: () => refreshSystem(ref, s.id),
+              ),
               if (empty) ...[
                 const Divider(),
                 Row(

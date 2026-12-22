@@ -3358,6 +3358,22 @@ class CodexAccount {
   Map<String, Object?> toJson() => {'name': name, 'role': role};
 }
 
+class CodexAttributionSource {
+  const CodexAttributionSource({this.id = '', this.name = '', this.url = ''});
+
+  factory CodexAttributionSource.fromJson(Map<String, Object?> json) => CodexAttributionSource(
+    id: readString(json['id']) ?? '',
+    name: readString(json['name']) ?? '',
+    url: readString(json['url']) ?? '',
+  );
+
+  final String id;
+  final String name;
+  final String url;
+
+  Map<String, Object?> toJson() => {'id': id, 'name': name, 'url': url};
+}
+
 class CodexCollectionCounts {
   const CodexCollectionCounts({this.books = 0, this.systems = 0});
 
@@ -3421,6 +3437,129 @@ class CodexCollectionUnknown {
   };
 }
 
+class CodexCompareCover {
+  const CodexCompareCover({this.local = false, this.remoteUrl, this.status = ''});
+
+  factory CodexCompareCover.fromJson(Map<String, Object?> json) => CodexCompareCover(
+    local: readBool(json['local']) ?? false,
+    remoteUrl: readString(json['remote_url']),
+    status: readString(json['status']) ?? '',
+  );
+
+  final bool local;
+  final String? remoteUrl;
+  final String status;
+
+  Map<String, Object?> toJson() => {'local': local, 'remote_url': remoteUrl, 'status': status};
+}
+
+class CodexCompareField {
+  const CodexCompareField({this.field = '', this.local, this.remote, this.status = ''});
+
+  factory CodexCompareField.fromJson(Map<String, Object?> json) => CodexCompareField(
+    field: readString(json['field']) ?? '',
+    local: json['local'],
+    remote: json['remote'],
+    status: readString(json['status']) ?? '',
+  );
+
+  final String field;
+  final Object? local;
+  final Object? remote;
+  final String status;
+
+  Map<String, Object?> toJson() => {
+    'field': field,
+    'local': local,
+    'remote': remote,
+    'status': status,
+  };
+}
+
+class CodexCompareResponse {
+  const CodexCompareResponse({
+    this.attributionSources = const [],
+    this.attributions = const [],
+    this.codexId,
+    this.codexUrl,
+    this.cover = const CodexCompareCover(),
+    this.fields = const [],
+    this.linked = false,
+    this.revision,
+    this.system,
+  });
+
+  factory CodexCompareResponse.fromJson(Map<String, Object?> json) => CodexCompareResponse(
+    attributionSources:
+        readList(
+          json['attribution_sources'],
+          (e) => readObject(e, CodexAttributionSource.fromJson),
+        ) ??
+        const [],
+    attributions: readList(json['attributions'], (e) => readMap(e, (e) => e)) ?? const [],
+    codexId: readString(json['codex_id']),
+    codexUrl: readString(json['codex_url']),
+    cover: readObject(json['cover'], CodexCompareCover.fromJson) ?? const CodexCompareCover(),
+    fields: readList(json['fields'], (e) => readObject(e, CodexCompareField.fromJson)) ?? const [],
+    linked: readBool(json['linked']) ?? false,
+    revision: readInt(json['revision']),
+    system: readObject(json['system'], CodexCompareSystem.fromJson),
+  );
+
+  final List<CodexAttributionSource> attributionSources;
+  final List<Map<String, Object?>> attributions;
+  final String? codexId;
+  final String? codexUrl;
+  final CodexCompareCover cover;
+  final List<CodexCompareField> fields;
+  final bool linked;
+  final int? revision;
+  final CodexCompareSystem? system;
+
+  Map<String, Object?> toJson() => {
+    'attribution_sources': attributionSources.map((e) => e.toJson()).toList(),
+    'attributions': attributions.map((e) => e).toList(),
+    'codex_id': codexId,
+    'codex_url': codexUrl,
+    'cover': cover.toJson(),
+    'fields': fields.map((e) => e.toJson()).toList(),
+    'linked': linked,
+    'revision': revision,
+    'system': system?.toJson(),
+  };
+}
+
+/// A new book's game system, and the Grimoire Codex DB systems it might be.
+class CodexCompareSystem {
+  const CodexCompareSystem({
+    this.candidates = const [],
+    this.codexId,
+    this.id = '',
+    this.name = '',
+  });
+
+  factory CodexCompareSystem.fromJson(Map<String, Object?> json) => CodexCompareSystem(
+    candidates:
+        readList(json['candidates'], (e) => readObject(e, CodexSystemCandidate.fromJson)) ??
+        const [],
+    codexId: readString(json['codex_id']),
+    id: readString(json['id']) ?? '',
+    name: readString(json['name']) ?? '',
+  );
+
+  final List<CodexSystemCandidate> candidates;
+  final String? codexId;
+  final String id;
+  final String name;
+
+  Map<String, Object?> toJson() => {
+    'candidates': candidates.map((e) => e.toJson()).toList(),
+    'codex_id': codexId,
+    'id': id,
+    'name': name,
+  };
+}
+
 class CodexSettingsResponse {
   const CodexSettingsResponse({
     this.locked = const [],
@@ -3479,6 +3618,79 @@ class CodexStatus {
   final String url;
 
   Map<String, Object?> toJson() => {'enabled': enabled, 'url': url};
+}
+
+class CodexSubmitResponse {
+  const CodexSubmitResponse({
+    this.codexId,
+    this.editUrl = '',
+    this.linked = false,
+    this.status = '',
+    this.system,
+  });
+
+  factory CodexSubmitResponse.fromJson(Map<String, Object?> json) => CodexSubmitResponse(
+    codexId: readString(json['codex_id']),
+    editUrl: readString(json['edit_url']) ?? '',
+    linked: readBool(json['linked']) ?? false,
+    status: readString(json['status']) ?? '',
+    system: readObject(json['system'], CodexSubmitResult.fromJson),
+  );
+
+  final String? codexId;
+  final String editUrl;
+  final bool linked;
+  final String status;
+  final CodexSubmitResult? system;
+
+  Map<String, Object?> toJson() => {
+    'codex_id': codexId,
+    'edit_url': editUrl,
+    'linked': linked,
+    'status': status,
+    'system': system?.toJson(),
+  };
+}
+
+class CodexSubmitResult {
+  const CodexSubmitResult({this.codexId, this.editUrl = '', this.linked = false, this.status = ''});
+
+  factory CodexSubmitResult.fromJson(Map<String, Object?> json) => CodexSubmitResult(
+    codexId: readString(json['codex_id']),
+    editUrl: readString(json['edit_url']) ?? '',
+    linked: readBool(json['linked']) ?? false,
+    status: readString(json['status']) ?? '',
+  );
+
+  final String? codexId;
+  final String editUrl;
+  final bool linked;
+  final String status;
+
+  Map<String, Object?> toJson() => {
+    'codex_id': codexId,
+    'edit_url': editUrl,
+    'linked': linked,
+    'status': status,
+  };
+}
+
+class CodexSystemCandidate {
+  const CodexSystemCandidate({this.codexId = '', this.label = '', this.name = '', this.url = ''});
+
+  factory CodexSystemCandidate.fromJson(Map<String, Object?> json) => CodexSystemCandidate(
+    codexId: readString(json['codex_id']) ?? '',
+    label: readString(json['label']) ?? '',
+    name: readString(json['name']) ?? '',
+    url: readString(json['url']) ?? '',
+  );
+
+  final String codexId;
+  final String label;
+  final String name;
+  final String url;
+
+  Map<String, Object?> toJson() => {'codex_id': codexId, 'label': label, 'name': name, 'url': url};
 }
 
 class CodexTestResponse {
@@ -6284,6 +6496,153 @@ class MemberTokenUploadOut {
   final String characterTokenPath;
 
   Map<String, Object?> toJson() => {'character_token_path': characterTokenPath};
+}
+
+/// One ranked search candidate (same shape from script and declarative paths).
+class MetadataCandidate {
+  const MetadataCandidate({this.identity = '', this.label = '', this.score = 0, this.url = ''});
+
+  factory MetadataCandidate.fromJson(Map<String, Object?> json) => MetadataCandidate(
+    identity: readString(json['identity']) ?? '',
+    label: readString(json['label']) ?? '',
+    score: readDouble(json['score']) ?? 0,
+    url: readString(json['url']) ?? '',
+  );
+
+  final String identity;
+  final String label;
+  final double score;
+  final String url;
+
+  Map<String, Object?> toJson() => {
+    'identity': identity,
+    'label': label,
+    'score': score,
+    'url': url,
+  };
+}
+
+/// One field compared against the resource, from `addons.build_diff`.
+class MetadataDiffField {
+  const MetadataDiffField({this.current, this.field = '', this.incoming, this.status = ''});
+
+  factory MetadataDiffField.fromJson(Map<String, Object?> json) => MetadataDiffField(
+    current: json['current'],
+    field: readString(json['field']) ?? '',
+    incoming: json['incoming'],
+    status: readString(json['status']) ?? '',
+  );
+
+  final Object? current;
+  final String field;
+  final Object? incoming;
+  final String status;
+
+  Map<String, Object?> toJson() => {
+    'current': current,
+    'field': field,
+    'incoming': incoming,
+    'status': status,
+  };
+}
+
+class MetadataFetchResponse {
+  const MetadataFetchResponse({
+    this.attribution = '',
+    this.fields = const [],
+    this.identity = '',
+    this.sourceId = '',
+    this.url = '',
+  });
+
+  factory MetadataFetchResponse.fromJson(Map<String, Object?> json) => MetadataFetchResponse(
+    attribution: readString(json['attribution']) ?? '',
+    fields: readList(json['fields'], (e) => readObject(e, MetadataDiffField.fromJson)) ?? const [],
+    identity: readString(json['identity']) ?? '',
+    sourceId: readString(json['source_id']) ?? '',
+    url: readString(json['url']) ?? '',
+  );
+
+  final String attribution;
+  final List<MetadataDiffField> fields;
+  final String identity;
+  final String sourceId;
+  final String url;
+
+  Map<String, Object?> toJson() => {
+    'attribution': attribution,
+    'fields': fields.map((e) => e.toJson()).toList(),
+    'identity': identity,
+    'source_id': sourceId,
+    'url': url,
+  };
+}
+
+class MetadataSearchResponse {
+  const MetadataSearchResponse({this.query = '', this.results = const []});
+
+  factory MetadataSearchResponse.fromJson(Map<String, Object?> json) => MetadataSearchResponse(
+    query: readString(json['query']) ?? '',
+    results:
+        readList(json['results'], (e) => readObject(e, MetadataCandidate.fromJson)) ?? const [],
+  );
+
+  final String query;
+  final List<MetadataCandidate> results;
+
+  Map<String, Object?> toJson() => {
+    'query': query,
+    'results': results.map((e) => e.toJson()).toList(),
+  };
+}
+
+/// One installed add-on able to supply metadata, from `list_sources`.
+class MetadataSource {
+  const MetadataSource({
+    this.attribution,
+    this.description,
+    this.homepage,
+    this.id = '',
+    this.name = '',
+    this.supportsPaste = false,
+  });
+
+  factory MetadataSource.fromJson(Map<String, Object?> json) => MetadataSource(
+    attribution: readString(json['attribution']),
+    description: readString(json['description']),
+    homepage: readString(json['homepage']),
+    id: readString(json['id']) ?? '',
+    name: readString(json['name']) ?? '',
+    supportsPaste: readBool(json['supports_paste']) ?? false,
+  );
+
+  final String? attribution;
+  final String? description;
+  final String? homepage;
+  final String id;
+  final String name;
+  final bool supportsPaste;
+
+  Map<String, Object?> toJson() => {
+    'attribution': attribution,
+    'description': description,
+    'homepage': homepage,
+    'id': id,
+    'name': name,
+    'supports_paste': supportsPaste,
+  };
+}
+
+class MetadataSourcesResponse {
+  const MetadataSourcesResponse({this.sources = const []});
+
+  factory MetadataSourcesResponse.fromJson(Map<String, Object?> json) => MetadataSourcesResponse(
+    sources: readList(json['sources'], (e) => readObject(e, MetadataSource.fromJson)) ?? const [],
+  );
+
+  final List<MetadataSource> sources;
+
+  Map<String, Object?> toJson() => {'sources': sources.map((e) => e.toJson()).toList()};
 }
 
 class NamingRenameResponse {

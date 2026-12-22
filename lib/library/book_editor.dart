@@ -9,6 +9,8 @@ import '../sources/current_user.dart';
 import '../widgets/async_body.dart';
 import '../widgets/pick_image.dart';
 import 'book_versions.dart';
+import 'codex_panel.dart';
+import 'metadata_fetch_dialog.dart';
 import 'library_providers.dart';
 import 'metadata_fields.dart';
 import 'system_filters.dart' show tell;
@@ -77,6 +79,37 @@ class _BookFormState extends ConsumerState<_BookForm> {
   String? _error;
   bool _saving = false;
   int _coverVersion = 0;
+
+  /// Bumped when fetched values arrive, so the link rows show them.
+  int _merges = 0;
+
+  /// Takes in fields a fetch already saved: they are saved, so not changes.
+  void _merge(Map<String, Object?> saved) {
+    setState(() {
+      for (final MapEntry(:key, :value) in saved.entries) {
+        _original[key] = value;
+        _f[key] = value;
+      }
+      if (saved.containsKey('year')) _year = '${saved['year'] ?? ''}';
+      if (saved.containsKey('month')) _month = '${saved['month'] ?? ''}';
+      if (saved.containsKey('day')) _day = '${saved['day'] ?? ''}';
+      if (saved['authors'] is List) _authors = (saved['authors']! as List).join(', ');
+      if (saved['artists'] is List) _artists = (saved['artists']! as List).join(', ');
+      if (saved['urls'] is List) {
+        _links = [
+          for (final l in (saved['urls']! as List).whereType<Map>())
+            (label: '${l['label'] ?? ''}', url: '${l['url'] ?? ''}'),
+        ];
+      }
+      _merges++;
+    });
+    refreshBook(ref, b.id);
+  }
+
+  Future<void> _fetch() async {
+    final saved = await fetchMetadata(context, kind: 'books', id: b.id, query: b.title);
+    if (saved != null && mounted) _merge(saved);
+  }
 
   BookDetail get b => widget.book;
 
@@ -222,6 +255,18 @@ class _BookFormState extends ConsumerState<_BookForm> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: 12,
                   children: [
+                    if ((ref.watch(metadataSourcesProvider((kind: 'books', id: b.id))).value ??
+                            const <MetadataSource>[])
+                        .isNotEmpty)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: OutlinedButton.icon(
+                          key: const Key('fetch-metadata'),
+                          onPressed: _fetch,
+                          icon: const Icon(Icons.cloud_download_outlined, size: 16),
+                          label: const Text('Fetch metadata…'),
+                        ),
+                      ),
                     TextValueField(
                       label: 'Title',
                       value: '${_f['title'] ?? ''}',
@@ -375,6 +420,7 @@ class _BookFormState extends ConsumerState<_BookForm> {
                       ],
                     ),
                     LinksEditor(
+                      key: ValueKey('links-$_merges'),
                       label: 'Links',
                       links: _links,
                       onChanged: (v) => setState(() => _links = v),
@@ -400,6 +446,12 @@ class _BookFormState extends ConsumerState<_BookForm> {
                     ],
                     const Divider(),
                     AlsoShownInSection(book: b),
+                    CodexPanel(
+                      kind: 'books',
+                      id: b.id,
+                      codexId: b.codexId,
+                      onLinkChanged: () => refreshBook(ref, b.id),
+                    ),
                     if (_error != null)
                       Text(
                         _error!,

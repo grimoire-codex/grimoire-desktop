@@ -35,6 +35,7 @@ import 'fake_backups_logs.dart';
 import 'fake_browse.dart';
 import 'fake_catalogue.dart';
 import 'fake_compendium.dart';
+import 'fake_metadata.dart';
 import 'fake_shelf.dart';
 import 'fake_library_tools.dart';
 import 'fake_people.dart';
@@ -131,6 +132,7 @@ class FakeGrimoire {
   final browse = FakeBrowse();
   final shelf = FakeShelf();
   final compendium = FakeCompendium();
+  final metadata = FakeMetadata();
 
   /// A tiny PNG, for files that must draw.
   static List<int> get png => _png;
@@ -1326,6 +1328,8 @@ class FakeGrimoire {
         'audio': [],
       });
     }
+    final metadataReply = metadata.handle(r, systems, books);
+    if (metadataReply != null) return metadataReply;
     final compendiumReply = (compendium..installedPacks = catalogue.packs).handle(r);
     if (compendiumReply != null) return compendiumReply;
     final shelfReply =
