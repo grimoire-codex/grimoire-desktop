@@ -23,7 +23,7 @@ FakeGrimoire server({String role = 'admin'}) => FakeGrimoire()
 Future<void> open(
   WidgetTester tester,
   FakeGrimoire s, {
-  String area = '',
+  String area = 'account',
   Credentials? credentials,
   PickImage? pickImage,
   SaveStream? saveStream,

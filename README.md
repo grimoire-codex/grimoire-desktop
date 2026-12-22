@@ -115,13 +115,16 @@ server that offers only SSO is signed in to with an API key.
      save, chapters and repeat; a soundboard of pads that play over each other and loop,
      arranged and kept on the computer; saved playlists and soundboards; a track's page
      with its cover). Sound plays through just_audio, read through the signed-in client.
-   - **Admin and settings** (in progress). Done: the Settings page, with areas listed by
+   - ~~**Admin and settings**~~. Done: the Settings page, with areas listed by
      whose they are (yours, the server's) and a search across every setting, asking before
      unsaved changes are left; your account (display name, email, password, signed-in
      devices with the others signed out at once, deleting the account), preferences
      (explicit content, the sidebar's stats) and connections (an OPDS feed for e-readers,
      and API keys with an expiry and a level per permission, shown once with curl and MCP
-     examples, and the apps connected with one); and for an admin, People: every
+     examples, and the apps connected with one); and for an admin, the Overview they land
+     on (the library's watcher and rescan schedule, the last backup, how people sign in, how
+     many people and guests, add-ons with updates waiting, the Codex), each line opening the
+     settings behind it, with a rescan within reach of every server area; People: every
      account with its role, permissions and when it was last active, new accounts,
      roles, permissions, email and passwords changed, the campaigns each one runs,
      deleting, library access grants that let a GM see admin-only systems and books,

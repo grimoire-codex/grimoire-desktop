@@ -16,6 +16,7 @@ import 'library_sections.dart';
 import 'logs_section.dart';
 import 'naming_sections.dart';
 import 'oidc_section.dart';
+import 'overview_section.dart';
 import 'people_sections.dart';
 import 'preference_sections.dart';
 import 'settings_common.dart';
@@ -97,6 +98,21 @@ final settingsAreas = <SettingsArea>[
       const OpdsSection(),
       if ((ui?.apiKeysEnabled ?? false) && me.apiKeysAllowed) const ApiKeysSection(),
     ],
+  ),
+  SettingsArea(
+    id: 'overview',
+    title: 'Overview',
+    description: 'How the server stands at a glance. Each line opens the settings behind it.',
+    icon: Icons.dashboard_outlined,
+    server: true,
+    entries: const [
+      (
+        id: 'overview',
+        title: 'Overview',
+        keywords: 'status, summary, at a glance, health, attention, updates',
+      ),
+    ],
+    build: (me, ui) => const [OverviewSection()],
   ),
   SettingsArea(
     id: 'people',
@@ -409,7 +425,11 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
           : const Center(child: Text('Sign in to change settings.'));
     }
     final areas = _visible(user);
-    final area = areas.where((a) => a.id == widget.area).firstOrNull ?? areas.first;
+    // An admin lands on the Overview; everyone else on their account.
+    final landing = user.role == 'admin' ? 'overview' : 'account';
+    final area =
+        areas.where((a) => a.id == widget.area).firstOrNull ??
+        areas.firstWhere((a) => a.id == landing, orElse: () => areas.first);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -417,10 +437,18 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
         const VerticalDivider(width: 1),
         Expanded(
           child: ListView(
-            key: ValueKey('area-${area.id}'),
+            key: ValueKey('page-${area.id}'),
             padding: const EdgeInsets.fromLTRB(32, 24, 32, 40),
             children: [
-              Text(area.title, style: Theme.of(context).textTheme.headlineSmall),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(area.title, style: Theme.of(context).textTheme.headlineSmall),
+                  ),
+                  if (area.server) const QuickRescan(),
+                ],
+              ),
               const SizedBox(height: 4),
               Text(area.description, style: const TextStyle(color: GrimoireColors.textMuted)),
               const SizedBox(height: 20),

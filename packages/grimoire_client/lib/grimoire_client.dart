@@ -35,6 +35,7 @@ export 'src/generated/models.g.dart';
 export 'src/guests.dart';
 export 'src/library_tools.dart';
 export 'src/media.dart';
+export 'src/overview.dart';
 export 'src/people.dart';
 export 'src/resources.dart';
 export 'src/schedule.dart';

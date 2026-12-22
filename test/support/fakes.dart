@@ -210,6 +210,9 @@ class FakeGrimoire {
   int pageCount;
   final requests = <http.Request>[];
 
+  /// Paths that answer with a server error, to show what a failed request looks like.
+  final failing = <String>{};
+
   /// Access tokens this server accepts.
   final validTokens = <String>{'token-1'};
 
@@ -1122,6 +1125,9 @@ class FakeGrimoire {
     requests.add(r);
     final path = r.url.path;
     final user = me;
+    if (failing.contains(path)) {
+      return http.Response(jsonEncode({'detail': 'Something broke'}), 500);
+    }
     switch (path) {
       case '/api/health':
         return json({

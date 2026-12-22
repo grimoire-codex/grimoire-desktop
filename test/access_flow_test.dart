@@ -128,7 +128,10 @@ void main() {
     await tester.tap(find.byKey(const Key('confirm')));
     await tester.pumpAndSettle();
     expect(writes(s).last.$1, 'DELETE /api/settings/folder-access');
-    expect(s.requests.last.url.queryParameters['path'], 'books/Gone');
+    expect(
+      s.requests.lastWhere((r) => r.method == 'DELETE').url.queryParameters['path'],
+      'books/Gone',
+    );
     expect(gone, findsNothing);
   });
 
