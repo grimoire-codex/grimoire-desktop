@@ -9,6 +9,7 @@ import 'credentials.dart';
 import 'errors.dart';
 import 'generated/models.g.dart';
 import 'media.dart';
+import 'shelf.dart';
 
 /// Name of the HttpOnly cookie carrying the refresh token (`backend/sessions.py`).
 const refreshCookieName = 'grimoire_refresh';
@@ -641,29 +642,78 @@ class GrimoireClient {
     return _list(body, SystemSummary.fromJson);
   }
 
-  Future<SystemDetail> system(String systemId) async =>
-      SystemDetail.fromJson(await _json('GET', '/api/systems/${_seg(systemId)}'));
+  /// One system, without its books: those come a page at a time from
+  /// [systemBooks].
+  Future<SystemDetail> system(String systemId) async => SystemDetail.fromJson(
+    await _json('GET', '/api/systems/${_seg(systemId)}', query: {'include_books': 'false'}),
+  );
+
+  /// A shelf's categories and folders holding books that match [query], with
+  /// how many in each.
+  Future<ShelfGroupsResponse> bookGroups(String systemId, ShelfQuery query) async =>
+      ShelfGroupsResponse.fromJson(
+        await _json('GET', '/api/systems/${_seg(systemId)}/book-groups', query: query.toParams()),
+      );
+
+  /// What a shelf's filters can offer: its genres, product-code prefixes and tags.
+  Future<ShelfFacetsResponse> bookFacets(String systemId) async => ShelfFacetsResponse.fromJson(
+    await _json('GET', '/api/systems/${_seg(systemId)}/book-facets'),
+  );
+
+  /// The tags on a system's book folders.
+  Future<List<BookFolderOut>> bookFolders(String systemId) async => BookFoldersResponse.fromJson(
+    await _json('GET', '/api/systems/${_seg(systemId)}/book-folders'),
+  ).folders;
+
+  /// Sets the tags on book folder [path] (inside its system's folder).
+  Future<BookFolderOut> setBookFolderTags(String systemId, String path, List<String> tags) async =>
+      BookFolderOut.fromJson(
+        await _json(
+          'PATCH',
+          '/api/systems/${_seg(systemId)}/book-folders',
+          body: {'path': path, 'tags': tags},
+        ),
+      );
+
+  /// An archive of books, as the server packs it: a whole system
+  /// (`system`), one category (`system_category`) or one folder (`book_folder`).
+  Future<StreamedDownload> streamBookArchive(
+    String type,
+    String systemId, {
+    String? category,
+    String? folder,
+    String format = 'zip',
+  }) => _stream(
+    '/api/downloads/archive',
+    query: {'type': type, 'id': systemId, 'category': category, 'folder': folder, 'fmt': format},
+  );
 
   /// One page of a system's books, optionally filtered.
+  /// With [shelf], filtered and sorted as a shelf is; with [category] and
+  /// [folder], only the books sitting directly in that folder.
   Future<SystemBooksPage> systemBooks(
     String systemId, {
     int limit = 100,
     int offset = 0,
     String? query,
     String? category,
+    String? folder,
     String? sort,
     String? order,
+    ShelfQuery? shelf,
   }) async => SystemBooksPage.fromJson(
     await _json(
       'GET',
       '/api/systems/${_seg(systemId)}/books',
       query: {
+        ...?shelf?.toParams(),
         'limit': '$limit',
         'offset': '$offset',
-        'q': query,
+        'q': ?query,
         'category': category,
-        'sort': sort,
-        'order': order,
+        'folder': folder,
+        'sort': ?sort,
+        'order': ?order,
       },
     ),
   );

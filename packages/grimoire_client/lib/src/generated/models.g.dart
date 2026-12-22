@@ -1724,6 +1724,32 @@ class BookFactionRef {
   Map<String, Object?> toJson() => {'id': id, 'name': name, 'parent_id': parentId};
 }
 
+class BookFolderOut {
+  const BookFolderOut({this.path = '', this.tags = const []});
+
+  factory BookFolderOut.fromJson(Map<String, Object?> json) => BookFolderOut(
+    path: readString(json['path']) ?? '',
+    tags: readList(json['tags'], (e) => readString(e)) ?? const [],
+  );
+
+  final String path;
+  final List<String> tags;
+
+  Map<String, Object?> toJson() => {'path': path, 'tags': tags.map((e) => e).toList()};
+}
+
+class BookFoldersResponse {
+  const BookFoldersResponse({this.folders = const []});
+
+  factory BookFoldersResponse.fromJson(Map<String, Object?> json) => BookFoldersResponse(
+    folders: readList(json['folders'], (e) => readObject(e, BookFolderOut.fromJson)) ?? const [],
+  );
+
+  final List<BookFolderOut> folders;
+
+  Map<String, Object?> toJson() => {'folders': folders.map((e) => e.toJson()).toList()};
+}
+
 /// One row of `list_books` — a deliberately smaller shape than `get_book`.
 class BookListItem {
   const BookListItem({
@@ -7781,6 +7807,85 @@ class SheetSourcesOut {
   Map<String, Object?> toJson() => {
     'books': books.map((e) => e.toJson()).toList(),
     'files': files.map((e) => e.toJson()).toList(),
+  };
+}
+
+/// The values the shelf's filter menus offer, over the whole visible shelf.
+class ShelfFacetsResponse {
+  const ShelfFacetsResponse({
+    this.categories = const [],
+    this.genres = const [],
+    this.productCodePrefixes = const [],
+    this.tags = const [],
+  });
+
+  factory ShelfFacetsResponse.fromJson(Map<String, Object?> json) => ShelfFacetsResponse(
+    categories: readList(json['categories'], (e) => readString(e)) ?? const [],
+    genres: readList(json['genres'], (e) => readString(e)) ?? const [],
+    productCodePrefixes: readList(json['product_code_prefixes'], (e) => readString(e)) ?? const [],
+    tags: readList(json['tags'], (e) => readString(e)) ?? const [],
+  );
+
+  final List<String> categories;
+  final List<String> genres;
+  final List<String> productCodePrefixes;
+  final List<String> tags;
+
+  Map<String, Object?> toJson() => {
+    'categories': categories.map((e) => e).toList(),
+    'genres': genres.map((e) => e).toList(),
+    'product_code_prefixes': productCodePrefixes.map((e) => e).toList(),
+    'tags': tags.map((e) => e).toList(),
+  };
+}
+
+/// One stored directory on the shelf holding matching books.
+class ShelfFolderGroup {
+  const ShelfFolderGroup({
+    this.category = '',
+    this.count = 0,
+    this.dir = '',
+    this.first,
+    this.path = '',
+  });
+
+  factory ShelfFolderGroup.fromJson(Map<String, Object?> json) => ShelfFolderGroup(
+    category: readString(json['category']) ?? '',
+    count: readInt(json['count']) ?? 0,
+    dir: readString(json['dir']) ?? '',
+    first: json['first'],
+    path: readString(json['path']) ?? '',
+  );
+
+  final String category;
+  final int count;
+  final String dir;
+  final Object? first;
+  final String path;
+
+  Map<String, Object?> toJson() => {
+    'category': category,
+    'count': count,
+    'dir': dir,
+    'first': first,
+    'path': path,
+  };
+}
+
+class ShelfGroupsResponse {
+  const ShelfGroupsResponse({this.groups = const [], this.total = 0});
+
+  factory ShelfGroupsResponse.fromJson(Map<String, Object?> json) => ShelfGroupsResponse(
+    groups: readList(json['groups'], (e) => readObject(e, ShelfFolderGroup.fromJson)) ?? const [],
+    total: readInt(json['total']) ?? 0,
+  );
+
+  final List<ShelfFolderGroup> groups;
+  final int total;
+
+  Map<String, Object?> toJson() => {
+    'groups': groups.map((e) => e.toJson()).toList(),
+    'total': total,
   };
 }
 

@@ -6,7 +6,7 @@ import '../app/theme.dart';
 import 'browse_providers.dart';
 import 'library_prefs.dart';
 
-void _tell(BuildContext context, String message) => ScaffoldMessenger.of(context)
+void tell(BuildContext context, String message) => ScaffoldMessenger.of(context)
   ..clearSnackBars()
   ..showSnackBar(SnackBar(content: Text(message)));
 
@@ -31,7 +31,7 @@ Object? _family(SystemSummary s) => s.systemFamily;
 Object? _parent(SystemSummary s) => s.parentSystem;
 Object? _dice(SystemSummary s) => s.diceMaterials;
 
-String _selectText(Object? v) => switch (v) {
+String selectText(Object? v) => switch (v) {
   filterNone => 'None',
   filterAny => 'Any',
   _ => '$v',
@@ -127,32 +127,45 @@ class SystemToolbar extends ConsumerWidget {
             ),
           ],
         ),
-        if (active > 0) ...[const SizedBox(height: 8), ActiveFilterChips(list: list, state: state)],
+        if (active > 0) ...[
+          const SizedBox(height: 8),
+          ActiveFilterChips(list: list, state: state, chips: systemFilterChips(state)),
+        ],
       ],
     );
   }
 }
 
+/// The systems filters in play, each as a chip's key and words.
+List<(String, String)> systemFilterChips(SortFilterState state) {
+  final f = state.filters;
+  return [
+    for (final s in systemSelectFilters)
+      if (f[s.key] != null && '${f[s.key]}'.isNotEmpty)
+        (s.key, '${s.label}: ${selectText(firstValue(f[s.key]))}'),
+    if (tagGroups(f['tags']).isNotEmpty) ('tags', 'Tags: ${describeTagQuery(f['tags'])}'),
+    if (f['favorites'] == true) ('favorites', 'Favorites only'),
+    if (f['explicit'] == true) ('explicit', 'Explicit only'),
+    if (f['explicit'] == false) ('explicit', 'Explicit hidden'),
+  ];
+}
+
 /// The filters in play as chips, each removable, and a way to clear them all.
 class ActiveFilterChips extends ConsumerWidget {
-  const ActiveFilterChips({super.key, required this.list, required this.state});
+  const ActiveFilterChips({
+    super.key,
+    required this.list,
+    required this.state,
+    required this.chips,
+  });
 
   final String list;
   final SortFilterState state;
+  final List<(String, String)> chips;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     void set(SortFilterState next) => ref.read(listSortFilterProvider.notifier).set(list, next);
-    final f = state.filters;
-    final chips = <(String, String)>[
-      for (final s in systemSelectFilters)
-        if (f[s.key] != null && '${f[s.key]}'.isNotEmpty)
-          (s.key, '${s.label}: ${_selectText(firstValue(f[s.key]))}'),
-      if (tagGroups(f['tags']).isNotEmpty) ('tags', 'Tags: ${describeTagQuery(f['tags'])}'),
-      if (f['favorites'] == true) ('favorites', 'Favorites only'),
-      if (f['explicit'] == true) ('explicit', 'Explicit only'),
-      if (f['explicit'] == false) ('explicit', 'Explicit hidden'),
-    ];
     return Wrap(
       spacing: 6,
       runSpacing: 6,
@@ -220,7 +233,7 @@ class _SystemFilterDialogState extends ConsumerState<SystemFilterDialog> {
     setState(() => _saveError = error);
     if (error == null) {
       _name.clear();
-      _tell(context, 'Saved "$name".');
+      tell(context, 'Saved "$name".');
     }
   }
 
@@ -235,7 +248,7 @@ class _SystemFilterDialogState extends ConsumerState<SystemFilterDialog> {
       decoration: InputDecoration(labelText: f.label, isDense: true),
       items: [
         for (final v in items)
-          DropdownMenuItem(value: v, child: Text(v == null ? f.all : _selectText(v))),
+          DropdownMenuItem(value: v, child: Text(v == null ? f.all : selectText(v))),
       ],
       onChanged: (v) => _set(state.withFilter(f.key, v)),
     );
@@ -449,7 +462,7 @@ class _GroupRow extends StatelessWidget {
         for (final t in group.tags)
           InputChip(
             key: Key('tag-group-$index-$t'),
-            label: Text(_selectText(t) == t ? t : (t == filterNone ? 'No tags' : 'Any tags')),
+            label: Text(selectText(t) == t ? t : (t == filterNone ? 'No tags' : 'Any tags')),
             visualDensity: VisualDensity.compact,
             onDeleted: () => onChanged(
               TagGroup([
@@ -554,7 +567,7 @@ class SavedFiltersMenu extends ConsumerWidget {
                     final error = await ref
                         .read(savedFiltersProvider(scope).notifier)
                         .setDefault(f.id, !f.isDefault);
-                    if (error != null && context.mounted) _tell(context, error);
+                    if (error != null && context.mounted) tell(context, error);
                   },
                 ),
                 IconButton(
@@ -565,7 +578,7 @@ class SavedFiltersMenu extends ConsumerWidget {
                   icon: const Icon(Icons.delete_outline),
                   onPressed: () async {
                     final error = await ref.read(savedFiltersProvider(scope).notifier).remove(f.id);
-                    if (error != null && context.mounted) _tell(context, error);
+                    if (error != null && context.mounted) tell(context, error);
                   },
                 ),
               ],

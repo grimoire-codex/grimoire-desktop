@@ -153,8 +153,15 @@ server that offers only SSO is signed in to with an API key.
      the server, the same as the web's, with one opening the library by default; pinned
      systems; special collections; containers grouped or their games spread out; cards,
      compact or a list, remembered; favorite hearts; and a letter rail (decades when sorted
-     by year) beside a long library. Still to come: the system shelf, containers and the
-     compendium, metadata editing, scrapers and Grimoire Codex DB, bulk edits, the
+     by year) beside a long library; and a system's shelf: its books by category and the
+     folders inside them (a long shelf opening with its categories closed), or as one
+     list, paged in as they scroll, sorted six ways and filtered by genre, product code,
+     tags, favorites, recently added and explicit content (saved filters too), cards or a
+     list with each book's badges (new, 18+, missing, how its text was read, versions,
+     product code, linked), a search within the system over titles and pages, the system's
+     favorite, pin, links and archive download, folder tags for GMs and admins, and
+     rescans of a system, category or folder for admins. Still to come: book actions and
+     reading progress, containers and the compendium, metadata editing, scrapers and Grimoire Codex DB, bulk edits, the
      Favorites and Tags pages, share links, duplicates and the file manager.
    - The GM screen, wargames (armies
      and leagues), and the editors (VTT map editor, token creator).

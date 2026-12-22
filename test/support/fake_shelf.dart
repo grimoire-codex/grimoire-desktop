@@ -1,0 +1,167 @@
+import 'dart:convert';
+
+import 'package:grimoire_client/grimoire_client.dart';
+import 'package:http/http.dart' as http;
+
+/// A system's shelf as the server keeps it, worked out from the test books:
+/// each book's `category` (default `core`), its `folder` below the category
+/// (default none), and `game_system_id` (none: on every system's shelf).
+class FakeShelf {
+  /// Folder tags by path inside the system's folder.
+  final folderTags = <String, List<String>>{};
+
+  /// Archives asked for, as their query.
+  final archives = <Map<String, String>>[];
+
+  /// Favorites (`book:<id>`), shared with the browse fake.
+  Set<String> favorites = {};
+
+  http.Response? handle(
+    http.Request r,
+    List<Map<String, Object?>> systems,
+    List<Map<String, Object?>> books,
+  ) {
+    final path = r.url.path;
+    final q = r.url.queryParameters;
+    if (path == '/api/downloads/archive') {
+      archives.add(q);
+      return http.Response.bytes(
+        utf8.encode('zip'),
+        200,
+        headers: {'content-type': 'application/zip'},
+      );
+    }
+    final m = RegExp(r'^/api/systems/([^/]+)/(books|book-groups|book-facets|book-folders)$')
+        .firstMatch(path);
+    if (m == null) return null;
+    final id = Uri.decodeComponent(m.group(1)!);
+    final system = systems.where((s) => s['id'] == id).firstOrNull;
+    if (system == null) return _json({'detail': 'Not found'}, 404);
+    final shelf = [
+      for (final b in books)
+        if (b['game_system_id'] == null || b['game_system_id'] == id) b,
+    ];
+    switch ((r.method, m.group(2))) {
+      case ('GET', 'book-facets'):
+        return _json({
+          'categories': {for (final b in shelf) _cat(b)}.toList(),
+          'genres': {for (final b in shelf) ...(b['genres'] as List? ?? const [])}.toList(),
+          'product_code_prefixes': {
+            for (final b in shelf)
+              if ('${b['product_code'] ?? ''}'.length >= 3) '${b['product_code']}'.substring(0, 3),
+          }.toList(),
+          'tags': {for (final b in shelf) ...(b['tags'] as List? ?? const [])}.toList(),
+        });
+      case ('GET', 'book-folders'):
+        return _json({
+          'folders': [
+            for (final e in folderTags.entries) {'path': e.key, 'tags': e.value},
+          ],
+        });
+      case ('PATCH', 'book-folders'):
+        final b = (jsonDecode(r.body) as Map).cast<String, Object?>();
+        // As the server checks it: `{system_id}/{category}/{subfolder...}`.
+        final at = '${b['path']}';
+        if (!at.startsWith('$id/') || at.split('/').length < 3) {
+          return _json({'detail': "path must be '{system_id}/{category}/{subfolder...}'"}, 400);
+        }
+        folderTags[at] = [for (final t in b['tags']! as List) '$t'];
+        return _json({'path': b['path'], 'tags': b['tags']});
+      case ('GET', 'book-groups'):
+        final matched = _filter(shelf, q);
+        final counts = <(String, String), int>{};
+        for (final b in matched) {
+          final key = (_cat(b), _folder(b));
+          counts[key] = (counts[key] ?? 0) + 1;
+        }
+        return _json({
+          'total': matched.length,
+          'groups': [
+            for (final e in counts.entries)
+              {
+                'category': e.key.$1,
+                'path': e.key.$2,
+                'count': e.value,
+                'dir': [
+                  'books',
+                  system['name'],
+                  _catDir(e.key.$1),
+                  if (e.key.$2.isNotEmpty) e.key.$2,
+                ].join('/'),
+              },
+          ],
+        });
+      case ('GET', 'books'):
+        var matched = _sort(_filter(shelf, q), q['sort'] ?? 'title', q['order'] ?? 'asc');
+        if (q.containsKey('category')) {
+          matched = [
+            for (final b in matched)
+              if (_cat(b) == q['category'] && (q['folder'] == null || _folder(b) == q['folder'])) b,
+          ];
+        }
+        final offset = int.parse(q['offset'] ?? '0');
+        final limit = int.parse(q['limit'] ?? '100');
+        return _json({
+          'total': matched.length,
+          'books': [for (final b in matched.skip(offset).take(limit)) _out(b, system)],
+        });
+    }
+    return null;
+  }
+
+  static String _cat(Map<String, Object?> b) => '${b['category'] ?? 'core'}';
+  static String _folder(Map<String, Object?> b) => '${b['folder'] ?? ''}';
+  static String _catDir(String cat) => switch (cat) {
+    'core' => 'Core Rulebooks',
+    'adventure' => 'Adventures',
+    _ => cat[0].toUpperCase() + cat.substring(1),
+  };
+
+  Map<String, Object?> _out(Map<String, Object?> b, Map<String, Object?> system) => {
+    'filename': '${b['title']}.pdf',
+    'relative_path': [
+      'books',
+      system['name'],
+      _catDir(_cat(b)),
+      if (_folder(b).isNotEmpty) _folder(b),
+      '${b['title']}.pdf',
+    ].join('/'),
+    ...b,
+  };
+
+  List<Map<String, Object?>> _filter(List<Map<String, Object?>> books, Map<String, String> q) {
+    final search = (q['q'] ?? '').toLowerCase();
+    final tags = q['tags'] == null ? null : jsonDecode(q['tags']!);
+    return [
+      for (final b in books)
+        if ((search.isEmpty || '${b['title']}'.toLowerCase().contains(search)) &&
+            (q['genre'] == null || (b['genres'] as List? ?? const []).contains(q['genre'])) &&
+            (q['product_code'] == null ||
+                '${b['product_code'] ?? ''}'.startsWith(q['product_code']!)) &&
+            (q['explicit'] == null || '${b['is_explicit'] == true}' == q['explicit']) &&
+            (q['favorites'] != 'true' || favorites.contains('book:${b['id']}')) &&
+            (q['added_since'] == null ||
+                '${b['added_at'] ?? ''}'.compareTo(q['added_since']!.substring(0, 19)) >= 0) &&
+            matchesTagQuery(tags, [for (final t in b['tags'] as List? ?? const []) '$t']))
+          b,
+    ];
+  }
+
+  List<Map<String, Object?>> _sort(List<Map<String, Object?>> books, String sort, String order) {
+    final dir = order == 'desc' ? -1 : 1;
+    final field = switch (sort) {
+      'size' => 'file_size',
+      _ => sort,
+    };
+    return [...books]..sort((a, b) {
+      final va = a[field];
+      final vb = b[field];
+      if (field != 'title' && (va == null) != (vb == null)) return va == null ? 1 : -1;
+      final c = va is num && vb is num ? va.compareTo(vb) : '${va ?? ''}'.compareTo('${vb ?? ''}');
+      return c != 0 ? dir * c : '${a['title']}'.compareTo('${b['title']}');
+    });
+  }
+
+  http.Response _json(Object body, [int status = 200]) =>
+      http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json'});
+}

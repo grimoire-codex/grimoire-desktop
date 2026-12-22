@@ -18,14 +18,31 @@ abstract interface class LibraryRepository {
 
   Future<SystemDetail> system(String systemId);
 
-  Future<SystemBooksPage> systemBooks(String systemId, {required int limit, required int offset});
+  /// A page of a system's books, sorted and filtered by [shelf]; with
+  /// [category] (and [folder] inside it), only the books sitting directly there.
+  Future<SystemBooksPage> systemBooks(
+    String systemId, {
+    required int limit,
+    required int offset,
+    ShelfQuery shelf = const ShelfQuery(),
+    String? category,
+    String? folder,
+  });
+
+  /// The categories and folders of a system's shelf holding books that match
+  /// [shelf], with how many in each.
+  Future<ShelfGroupsResponse> shelfGroups(String systemId, ShelfQuery shelf);
+
+  /// What the shelf's filters can offer.
+  Future<ShelfFacetsResponse> shelfFacets(String systemId);
 
   Future<BookDetail> book(String bookId);
 
   /// The book's outline; empty when it has none.
   Future<List<TocEntry>> toc(String bookId);
 
-  Future<SearchResponse> search(String query);
+  /// Full-text search, across the library or within one system.
+  Future<SearchResponse> search(String query, {String? systemId});
 
   /// A system's cover, or null for the placeholder.
   ImageProvider? systemCover(SystemSummary system);

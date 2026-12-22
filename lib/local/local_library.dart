@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import '../library/library_repository.dart';
 import '../widgets/grimoire_image.dart';
 import 'catalog.dart';
+import 'local_shelf.dart';
 import 'local_page_image.dart';
 import 'pdf_reader.dart';
 import 'scanner.dart';
@@ -165,7 +166,30 @@ class LocalLibrary implements LibraryRepository {
     String systemId, {
     required int limit,
     required int offset,
-  }) async => catalog.systemBooks(systemId, limit: limit, offset: offset);
+    ShelfQuery shelf = const ShelfQuery(),
+    String? category,
+    String? folder,
+  }) async {
+    final books = localShelfBooks(
+      catalog.systemBooksAll(systemId),
+      shelf,
+      category: category,
+      folder: folder,
+    );
+    return SystemBooksPage(
+      total: books.length,
+      books: [for (final b in books.skip(offset).take(limit)) b.toBookOut()],
+    );
+  }
+
+  @override
+  Future<ShelfGroupsResponse> shelfGroups(String systemId, ShelfQuery shelf) async =>
+      localShelfGroups(catalog.systemBooksAll(systemId), shelf);
+
+  @override
+  Future<ShelfFacetsResponse> shelfFacets(String systemId) async => ShelfFacetsResponse(
+    categories: {for (final b in catalog.systemBooksAll(systemId)) localCategory(b)}.toList(),
+  );
 
   @override
   Future<BookDetail> book(String bookId) async {
@@ -184,7 +208,21 @@ class LocalLibrary implements LibraryRepository {
   Future<List<TocEntry>> toc(String bookId) async => catalog.toc(bookId);
 
   @override
-  Future<SearchResponse> search(String query) async => catalog.search(query);
+  Future<SearchResponse> search(String query, {String? systemId}) async {
+    final all = catalog.search(query);
+    if (systemId == null) return all;
+    return SearchResponse(
+      query: all.query,
+      results: [
+        for (final h in all.results)
+          if (h.gameSystemId == systemId) h,
+      ],
+      bookMatches: [
+        for (final b in all.bookMatches)
+          if (b.gameSystemId == systemId) b,
+      ],
+    );
+  }
 
   @override
   ImageProvider? systemCover(SystemSummary system) {

@@ -99,21 +99,31 @@ class _CoverTileState extends State<CoverTile> {
                 ),
               ),
               const SizedBox(height: 6),
-              Text(
-                widget.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: text.bodyMedium?.copyWith(
-                  color: _hover ? GrimoireColors.accentBright : GrimoireColors.text,
+              // Room for two lines of title and one of subtitle, whatever the
+              // title, so every cover in a row is the same height.
+              SizedBox(
+                height: MediaQuery.textScalerOf(context).scale(58),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodyMedium?.copyWith(
+                        color: _hover ? GrimoireColors.accentBright : GrimoireColors.text,
+                      ),
+                    ),
+                    if (widget.subtitle != null)
+                      Text(
+                        widget.subtitle!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.bodySmall?.copyWith(color: GrimoireColors.textMuted),
+                      ),
+                  ],
                 ),
               ),
-              if (widget.subtitle != null)
-                Text(
-                  widget.subtitle!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.bodySmall?.copyWith(color: GrimoireColors.textMuted),
-                ),
             ],
           ),
         ),

@@ -1,0 +1,144 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:grimoire_client/grimoire_client.dart';
+
+import '../app/theme.dart';
+import '../widgets/cover_tile.dart';
+import 'library_prefs.dart';
+import 'library_providers.dart';
+import 'system_card.dart';
+
+/// What a book's tile says under its title: its category (left out on a
+/// shelf already split by category) and its pages.
+String bookSubtitle(BookOut book, {bool showCategory = true}) => [
+  if (showCategory && book.category != null && book.category!.isNotEmpty)
+    shelfCategoryLabel(book.category!),
+  if (book.pageCount != null) '${book.pageCount} pages',
+].join(' · ');
+
+void openBook(BuildContext context, BookOut book) =>
+    context.push('/read/${Uri.encodeComponent(book.id)}');
+
+/// A badge on a book row.
+class BookBadgeChip extends StatelessWidget {
+  const BookBadgeChip(this.badge, {super.key});
+
+  final BookBadge badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = badge.warn ? GrimoireColors.warning : GrimoireColors.textDim;
+    final chip = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withValues(alpha: 0.5)),
+      ),
+      child: Text(badge.text, style: TextStyle(fontSize: 11, color: color)),
+    );
+    return badge.tip == null ? chip : Tooltip(message: badge.tip!, child: chip);
+  }
+}
+
+/// One book on a shelf, drawn as [mode] says: a cover with its heart, or a
+/// row with everything its badges tell.
+class BookTile extends ConsumerWidget {
+  const BookTile({
+    super.key,
+    required this.book,
+    this.mode = ViewMode.card,
+    this.showCategory = true,
+  });
+
+  final BookOut book;
+  final ViewMode mode;
+  final bool showCategory;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final library = ref.watch(activeLibraryProvider);
+    final cover = book.hasThumbnail == false
+        ? null
+        : library?.bookCover(book.id, version: book.coverVersion);
+    final badges = bookBadges(book, DateTime.now().toUtc());
+    if (mode != ViewMode.list) {
+      // A card has room for one: the one that matters most.
+      final first = badges
+          .where((b) => b.text == 'New' || b.text == 'Missing' || b.text == '18+')
+          .firstOrNull;
+      return CoverTile(
+        title: book.title,
+        subtitle: bookSubtitle(book, showCategory: showCategory),
+        image: cover,
+        badge: mode == ViewMode.compact ? null : first?.text,
+        corner: FavoriteHeart(type: 'book', id: book.id, size: mode == ViewMode.compact ? 14 : 18),
+        onTap: () => openBook(context, book),
+      );
+    }
+    return Material(
+      color: GrimoireColors.card,
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => openBook(context, book),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 6, 6, 6),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: SizedBox(
+                  width: 36,
+                  height: 48,
+                  child: cover == null
+                      ? const ColoredBox(
+                          color: GrimoireColors.panel,
+                          child: Icon(
+                            Icons.menu_book_outlined,
+                            size: 18,
+                            color: GrimoireColors.textMuted,
+                          ),
+                        )
+                      : Image(
+                          image: cover,
+                          fit: BoxFit.cover,
+                          gaplessPlayback: true,
+                          errorBuilder: (_, _, _) => const ColoredBox(color: GrimoireColors.panel),
+                        ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 3,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(book.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(
+                      bookSubtitle(book, showCategory: showCategory),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, color: GrimoireColors.textMuted),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                flex: 2,
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 4,
+                  runSpacing: 4,
+                  children: [for (final b in badges) BookBadgeChip(b)],
+                ),
+              ),
+              FavoriteHeart(type: 'book', id: book.id, size: 16),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -239,3 +239,10 @@ PinOut
 PinsResponse
 FavoriteRef
 FavoritesResponse
+
+# Library extras: the system shelf
+ShelfFolderGroup
+ShelfGroupsResponse
+ShelfFacetsResponse
+BookFoldersResponse
+BookFolderOut

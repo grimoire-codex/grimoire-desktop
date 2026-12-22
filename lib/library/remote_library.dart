@@ -22,8 +22,28 @@ class RemoteLibrary implements LibraryRepository {
   Future<SystemDetail> system(String systemId) => client.system(systemId);
 
   @override
-  Future<SystemBooksPage> systemBooks(String systemId, {required int limit, required int offset}) =>
-      client.systemBooks(systemId, limit: limit, offset: offset);
+  Future<SystemBooksPage> systemBooks(
+    String systemId, {
+    required int limit,
+    required int offset,
+    ShelfQuery shelf = const ShelfQuery(),
+    String? category,
+    String? folder,
+  }) => client.systemBooks(
+    systemId,
+    limit: limit,
+    offset: offset,
+    shelf: shelf,
+    category: category,
+    folder: folder,
+  );
+
+  @override
+  Future<ShelfGroupsResponse> shelfGroups(String systemId, ShelfQuery shelf) =>
+      client.bookGroups(systemId, shelf);
+
+  @override
+  Future<ShelfFacetsResponse> shelfFacets(String systemId) => client.bookFacets(systemId);
 
   @override
   Future<BookDetail> book(String bookId) => client.book(bookId);
@@ -39,7 +59,8 @@ class RemoteLibrary implements LibraryRepository {
   }
 
   @override
-  Future<SearchResponse> search(String query) => client.search(query);
+  Future<SearchResponse> search(String query, {String? systemId}) =>
+      client.search(query, systemId: systemId);
 
   @override
   ImageProvider? systemCover(SystemSummary system) {

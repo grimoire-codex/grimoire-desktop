@@ -42,5 +42,6 @@ export 'src/resources.dart';
 export 'src/schedule.dart';
 export 'src/server_url.dart';
 export 'src/settings.dart';
+export 'src/shelf.dart';
 export 'src/sheets.dart';
 export 'src/wiki.dart';

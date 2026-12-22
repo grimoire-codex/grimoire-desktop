@@ -34,6 +34,7 @@ import 'fake_account.dart';
 import 'fake_backups_logs.dart';
 import 'fake_browse.dart';
 import 'fake_catalogue.dart';
+import 'fake_shelf.dart';
 import 'fake_library_tools.dart';
 import 'fake_people.dart';
 import 'fake_settings.dart';
@@ -127,6 +128,7 @@ class FakeGrimoire {
   /// Lookup lists, sidecars, Grimoire Codex DB, add-ons and content packs.
   final catalogue = FakeCatalogue();
   final browse = FakeBrowse();
+  final shelf = FakeShelf();
 
   /// A tiny PNG, for files that must draw.
   static List<int> get png => _png;
@@ -1322,12 +1324,13 @@ class FakeGrimoire {
         'audio': [],
       });
     }
-    final system = RegExp(r'^/api/systems/([^/]+)(/books)?$').firstMatch(path);
+    final shelfReply = (shelf..favorites = browse.favorites).handle(r, systems, books);
+    if (shelfReply != null) return shelfReply;
+    final system = RegExp(r'^/api/systems/([^/]+)$').firstMatch(path);
     if (system != null) {
       final id = Uri.decodeComponent(system.group(1)!);
       final match = systems.where((s) => s['id'] == id);
       if (match.isEmpty) return json({'detail': 'Not found'}, 404);
-      if (system.group(2) != null) return json({'books': books, 'total': books.length});
       return json({...match.first, 'children': [], 'books': []});
     }
     final book = RegExp(r'^/api/books/([^/]+)(/toc)?$').firstMatch(path);

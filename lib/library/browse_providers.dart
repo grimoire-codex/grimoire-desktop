@@ -158,6 +158,31 @@ class ListSortFilter extends Notifier<Map<String, SortFilterState>> {
   }
 
   void set(String list, SortFilterState value) => state = {...state, list: value};
+
+  /// Sets [list] unless something already has.
+  void setIfUnset(String list, SortFilterState value) {
+    if (ref.mounted && !state.containsKey(list)) set(list, value);
+  }
+}
+
+/// The sort and filters [list] opens with on this visit: what it was left at,
+/// or else the default saved filter of [scope] once the saved filters are
+/// known (and [start] until then, or when there is none).
+SortFilterState openingState(
+  WidgetRef ref,
+  String list,
+  String scope, {
+  SortFilterState start = const SortFilterState(),
+}) {
+  final stored = ref.watch(listSortFilterProvider)[list];
+  if (stored != null) return stored;
+  final saved = ref.watch(savedFiltersProvider(scope));
+  if (ref.watch(onServerProvider) && saved.isLoading) return start;
+  final preset = saved.value?.where((f) => f.isDefault).firstOrNull;
+  final opening = preset == null ? start : SortFilterState.fromJson(preset.state);
+  final lists = ref.read(listSortFilterProvider.notifier);
+  Future.microtask(() => lists.setIfUnset(list, opening));
+  return opening;
 }
 
 final listSortFilterProvider = NotifierProvider<ListSortFilter, Map<String, SortFilterState>>(

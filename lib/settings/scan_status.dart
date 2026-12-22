@@ -73,7 +73,8 @@ class ScanController extends Notifier<ScanState> {
   }
 
   /// Starts a rescan of the whole library; a readable error, or null.
-  Future<String?> start(String metadataMode) async {
+  /// With [scope], only that folder of the library (`books/Mothership`).
+  Future<String?> start(String metadataMode, {String? scope}) async {
     if (state.running) return null;
     final before = state;
     // Shown as running at once, and polled fast, until the server says.
@@ -87,7 +88,7 @@ class ScanController extends Notifier<ScanState> {
     _lastJson = null;
     _pace();
     try {
-      await _client.rescan(metadataMode: metadataMode);
+      await _client.rescan(metadataMode: metadataMode, scope: scope);
       return null;
     } on GrimoireException catch (e) {
       if (ref.mounted) {

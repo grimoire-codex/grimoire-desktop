@@ -58,7 +58,9 @@ void main() {
     await tester.tap(find.text('Mothership'));
     await settleIo(tester, () => showing('Dead Planet'));
     expect(find.text('Player Survival Guide'), findsOneWidget);
-    expect(find.text('Modules · 4 pages'), findsOneWidget);
+    // Shelved under its category folder, so the book itself just gives its pages.
+    expect(find.byKey(const Key('cat-Modules')), findsOneWidget);
+    expect(find.text('4 pages'), findsWidgets);
 
     await tester.tap(find.text('Dead Planet'));
     await settleIo(tester, () => showing('of 4'));

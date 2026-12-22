@@ -275,6 +275,10 @@ class Catalog {
     return SystemBooksPage(total: total, books: [for (final b in books) b.toBookOut()]);
   }
 
+  /// Every book of a system, A to Z: a folder's shelf is grouped and paged from these.
+  List<CatalogBook> systemBooksAll(String systemId) =>
+      _books('WHERE b.system_id = ? ORDER BY b.title COLLATE NOCASE', [systemId]);
+
   CatalogBook? book(String id) {
     final rows = _books('WHERE b.id = ?', [id]);
     return rows.isEmpty ? null : rows.first;

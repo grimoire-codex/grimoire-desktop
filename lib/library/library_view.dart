@@ -39,6 +39,8 @@ class GridGeometry {
   final bool list;
   final int columns;
   final double _width;
+
+  double get width => _width;
   final ViewMode _mode;
 
   static double _extent(ViewMode m) => m == ViewMode.compact ? 120 : 176;
@@ -88,7 +90,6 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
   final _gridKey = GlobalKey();
   GridGeometry? _geometry;
   int _current = 0;
-  bool _defaultApplied = false;
 
   String get _list => 'systems:${widget.gameType}';
 
@@ -129,28 +130,7 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
 
   void _set(SortFilterState next) => ref.read(listSortFilterProvider.notifier).set(_list, next);
 
-  /// The state this visit opens with: what it was left at, or else the
-  /// default saved filter once the saved filters are known.
-  SortFilterState _state() {
-    final stored = ref.watch(listSortFilterProvider)[_list];
-    if (stored != null) return stored;
-    final onServer = ref.watch(onServerProvider);
-    final saved = ref.watch(savedFiltersProvider('systems'));
-    if (!onServer || saved.hasValue || saved.hasError) {
-      final preset = saved.value?.where((f) => f.isDefault).firstOrNull;
-      final start = preset == null
-          ? const SortFilterState()
-          : SortFilterState.fromJson(preset.state);
-      if (!_defaultApplied) {
-        _defaultApplied = true;
-        Future.microtask(() {
-          if (mounted && ref.read(listSortFilterProvider)[_list] == null) _set(start);
-        });
-      }
-      return start;
-    }
-    return const SortFilterState();
-  }
+  SortFilterState _state() => openingState(ref, _list, 'systems');
 
   @override
   Widget build(BuildContext context) {

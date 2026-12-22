@@ -56,19 +56,73 @@ final systemProvider = FutureProvider.autoDispose.family<SystemDetail, String>(
   (ref, systemId) => _library(ref).system(systemId),
 );
 
-/// One page of a system's shelf; the grid asks for pages as they scroll into view.
-///
-/// A page stays cached for a few minutes after it scrolls away, so scrolling
-/// back up doesn't refetch it.
-final systemBooksPageProvider = FutureProvider.autoDispose
-    .family<SystemBooksPage, ({String systemId, int page})>((ref, arg) async {
-      final page = await _library(ref)
-          .systemBooks(arg.systemId, limit: shelfPageSize, offset: arg.page * shelfPageSize);
-      final link = ref.keepAlive();
-      final timer = Timer(const Duration(minutes: 5), link.close);
-      ref.onDispose(timer.cancel);
-      return page;
-    });
+/// The clock a shelf's "added this week" filter reads, fixed for the visit so
+/// its query (and so its cache key) doesn't change from one build to the next.
+final shelfClockProvider = Provider.autoDispose.family<DateTime, String>(
+  (ref, systemId) => DateTime.now(),
+);
+
+typedef ShelfKey = ({String systemId, ShelfQuery query});
+
+/// A shelf's categories and folders holding matching books, with counts.
+final shelfGroupsProvider = FutureProvider.autoDispose.family<ShelfGroupsResponse, ShelfKey>(
+  (ref, k) => _library(ref).shelfGroups(k.systemId, k.query),
+);
+
+/// What a shelf's filters can offer.
+final shelfFacetsProvider = FutureProvider.autoDispose.family<ShelfFacetsResponse, String>(
+  (ref, systemId) => _library(ref).shelfFacets(systemId),
+);
+
+/// One page of one node of a shelf (a category, or a folder inside one), or of
+/// the whole shelf as one list when [category] is null. A book slot asks for
+/// its page as it scrolls into view; the page stays cached a few minutes after
+/// it scrolls away, so scrolling back doesn't fetch it again.
+typedef ShelfPageKey = ({
+  String systemId,
+  ShelfQuery query,
+  String? category,
+  String? folder,
+  int page,
+});
+
+final shelfPageProvider = FutureProvider.autoDispose.family<SystemBooksPage, ShelfPageKey>((
+  ref,
+  k,
+) async {
+  final page = await _library(ref).systemBooks(
+    k.systemId,
+    limit: shelfPageSize,
+    offset: k.page * shelfPageSize,
+    shelf: k.query,
+    category: k.category,
+    folder: k.folder,
+  );
+  final link = ref.keepAlive();
+  final timer = Timer(const Duration(minutes: 5), link.close);
+  ref.onDispose(timer.cancel);
+  return page;
+});
+
+/// The tags on a system's book folders, by folder path.
+final bookFolderTagsProvider = FutureProvider.autoDispose.family<Map<String, List<String>>, String>(
+  (ref, systemId) async {
+    final client = ref.watch(activeClientProvider);
+    if (client == null) return const {};
+    return {for (final f in await client.bookFolders(systemId)) f.path: f.tags};
+  },
+);
+
+/// The books of a system matching a title search, for its search results.
+final shelfSearchProvider = FutureProvider.autoDispose.family<SystemBooksPage, ShelfKey>(
+  (ref, k) => _library(ref).systemBooks(k.systemId, limit: 50, offset: 0, shelf: k.query),
+);
+
+/// Full-text hits inside one system.
+final systemSearchProvider = FutureProvider.autoDispose
+    .family<SearchResponse, ({String systemId, String query})>(
+      (ref, k) => _library(ref).search(k.query, systemId: k.systemId),
+    );
 
 final bookProvider = FutureProvider.autoDispose.family<BookDetail, String>(
   (ref, bookId) => _library(ref).book(bookId),
