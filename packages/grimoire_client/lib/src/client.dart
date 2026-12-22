@@ -675,6 +675,34 @@ class GrimoireClient {
         ),
       );
 
+  /// Saves [changes] to a book's metadata: only the fields given change.
+  /// Only an admin may send `access_level`.
+  Future<void> updateBook(String bookId, Map<String, Object?> changes) =>
+      _send('PATCH', '/api/books/${_seg(bookId)}', body: changes);
+
+  /// Saves [changes] to a system's metadata, as [updateBook] does a book's.
+  Future<void> updateSystem(String systemId, Map<String, Object?> changes) =>
+      _send('PATCH', '/api/systems/${_seg(systemId)}', body: changes);
+
+  /// Deletes a system that holds no books and no other systems.
+  Future<void> deleteSystem(String systemId) => _send('DELETE', '/api/systems/${_seg(systemId)}');
+
+  /// Gives a book a cover of its own, in place of the one drawn from its first page.
+  Future<void> uploadBookCover(String bookId, Upload image) =>
+      _send('POST', '/api/books/${_seg(bookId)}/cover', body: image);
+
+  /// Goes back to the cover drawn from the book's first page.
+  Future<void> removeBookCover(String bookId) =>
+      _send('DELETE', '/api/books/${_seg(bookId)}/cover');
+
+  /// Gives a system a cover of its own.
+  Future<void> uploadSystemCover(String systemId, Upload image) =>
+      _send('POST', '/api/systems/${_seg(systemId)}/cover', body: image);
+
+  /// Takes a system's own cover away; it shows its chosen book's again.
+  Future<void> removeSystemCover(String systemId) =>
+      _send('DELETE', '/api/systems/${_seg(systemId)}/cover');
+
   /// A book's file as stored, read as it arrives rather than held in memory.
   Future<StreamedDownload> streamBookFile(String bookId) =>
       _stream('/api/books/${_seg(bookId)}/file');

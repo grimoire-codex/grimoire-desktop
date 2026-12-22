@@ -16,11 +16,23 @@ class FakeShelf {
   /// Favorites (`book:<id>`), shared with the browse fake.
   Set<String> favorites = {};
 
+  /// Who is asking, from the server fake.
+  Map<String, Object?> me = const {};
+
   /// Re-reads asked for: `reindex <id> <dpi>` or `rescan <id>`.
   final bookJobs = <String>[];
 
   /// Book files downloaded, by id.
   final downloads = <String>[];
+
+  /// Metadata saves, as `PATCH <path>` and the body sent.
+  final edits = <(String, Map<String, Object?>)>[];
+
+  /// Cover changes: `upload book <id>`, `remove system <id>`...
+  final covers = <String>[];
+
+  /// Systems a campaign uses, which the server refuses to delete.
+  final usedSystems = <String>{};
 
   http.Response? handle(
     http.Request r,
@@ -36,6 +48,45 @@ class FakeShelf {
         200,
         headers: {'content-type': 'application/zip'},
       );
+    }
+    final edit = RegExp(r'^/api/(books|systems)/([^/]+)(/cover)?$').firstMatch(path);
+    if (edit != null && r.method != 'GET') {
+      final kind = edit.group(1)!;
+      final id = Uri.decodeComponent(edit.group(2)!);
+      final list = kind == 'books' ? books : systems;
+      final item = list.where((x) => x['id'] == id).firstOrNull;
+      if (item == null) return _json({'detail': 'Not found'}, 404);
+      if (edit.group(3) != null) {
+        covers.add(
+          '${r.method == 'DELETE' ? 'remove' : 'upload'} ${kind == 'books' ? 'book' : 'system'} $id',
+        );
+        if (kind == 'books') item['has_custom_cover'] = r.method != 'DELETE';
+        if (kind == 'systems') item['has_cover'] = r.method != 'DELETE';
+        return _json({'status': 'ok'});
+      }
+      if (r.method == 'DELETE' && kind == 'systems') {
+        final holds =
+            books.any((b) => b['game_system_id'] == id) || systems.any((x) => x['parent_id'] == id);
+        if (holds) return _json({'detail': 'This system still holds books.'}, 409);
+        if (usedSystems.contains(id)) {
+          return _json({'detail': 'A campaign uses this system.'}, 409);
+        }
+        list.remove(item);
+        return http.Response('', 204);
+      }
+      if (r.method == 'PATCH') {
+        final b = (jsonDecode(r.body) as Map).cast<String, Object?>();
+        edits.add(('PATCH /api/$kind/$id', b));
+        if (b.containsKey('access_level') && me['role'] != 'admin') {
+          return _json({'detail': 'Only an admin can change who sees it.'}, 403);
+        }
+        item.addAll({
+          ...b,
+          if (b['access_level'] == 'inherit') 'access_level': null,
+          if (kind == 'systems' && b.containsKey('name')) 'name_is_custom': true,
+        });
+        return _json(item);
+      }
     }
     final job = RegExp(r'^/api/books/([^/]+)/(file|reindex|rescan)$').firstMatch(path);
     if (job != null) {

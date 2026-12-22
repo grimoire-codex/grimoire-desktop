@@ -1328,7 +1328,11 @@ class FakeGrimoire {
     }
     final compendiumReply = (compendium..installedPacks = catalogue.packs).handle(r);
     if (compendiumReply != null) return compendiumReply;
-    final shelfReply = (shelf..favorites = browse.favorites).handle(r, systems, books);
+    final shelfReply =
+        (shelf
+              ..favorites = browse.favorites
+              ..me = me)
+            .handle(r, systems, books);
     if (shelfReply != null) return shelfReply;
     final system = RegExp(r'^/api/systems/([^/]+)$').firstMatch(path);
     if (system != null) {

@@ -24,6 +24,7 @@ import 'library_providers.dart';
 import 'library_view.dart';
 import 'shelf_filters.dart';
 import 'system_card.dart';
+import 'system_editor.dart';
 import 'system_filters.dart' show SystemToolbar, tell;
 
 /// One game system: what it is, the games inside it, and its shelf of books
@@ -66,6 +67,12 @@ class _SystemPageState extends ConsumerState<_SystemPage> {
   String? _editingFolder;
 
   SystemDetail get system => widget.system;
+
+  bool get _editor {
+    final role = ref.read(currentUserProvider).value?.role;
+    return role == 'admin' || role == 'gm';
+  }
+
   String get _list => 'books:${system.id}';
 
   @override
@@ -418,6 +425,16 @@ class _SystemPageState extends ConsumerState<_SystemPage> {
                         ),
                       ),
                     ],
+                    if (onServer && _editor && !system.isSystemAgnostic && !system.isOnePage)
+                      IconButton(
+                        key: const Key('system-edit'),
+                        tooltip: 'Edit',
+                        icon: const Icon(Icons.edit_outlined, size: 20),
+                        onPressed: () => showDialog<bool>(
+                          context: context,
+                          builder: (_) => SystemEditorDialog(system: system),
+                        ),
+                      ),
                     if (admin)
                       IconButton(
                         key: const Key('system-rescan'),

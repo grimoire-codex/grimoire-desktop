@@ -13,12 +13,13 @@ import '../sources/client_providers.dart';
 import '../sources/current_user.dart';
 import '../widgets/async_body.dart';
 import '../widgets/save_file.dart';
+import 'book_editor.dart';
 import 'browse_providers.dart';
 import 'library_providers.dart';
 import 'reading.dart';
 import 'system_filters.dart' show tell;
 
-enum _Action { details, favorite, campaign, download, versions, reset, reocr, rescan }
+enum _Action { details, edit, favorite, campaign, download, versions, reset, reocr, rescan }
 
 /// Opens a book's menu at [position]: its details, favorite, adding it to a
 /// campaign, downloading it or one of its versions, starting it over, and, for
@@ -56,6 +57,7 @@ Future<void> showBookMenu(
     position: position,
     items: [
       item(_Action.details, Icons.info_outline, 'View details'),
+      if (editor) item(_Action.edit, Icons.edit_outlined, 'Edit metadata…'),
       if (onServer)
         item(
           _Action.favorite,
@@ -84,6 +86,8 @@ Future<void> showBookMenu(
         context: context,
         builder: (_) => BookDetailsDialog(bookId: book.id),
       );
+    case _Action.edit:
+      await editBook(context, book.id);
     case _Action.favorite:
       final error = await ref.read(favoritesProvider.notifier).toggle('book', book.id);
       if (error != null && context.mounted) tell(context, error);

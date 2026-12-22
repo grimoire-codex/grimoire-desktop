@@ -36,6 +36,7 @@ export 'src/guests.dart';
 export 'src/library_browse.dart';
 export 'src/library_tools.dart';
 export 'src/media.dart';
+export 'src/metadata_edit.dart';
 export 'src/overview.dart';
 export 'src/people.dart';
 export 'src/resources.dart';
