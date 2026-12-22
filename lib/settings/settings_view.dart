@@ -7,7 +7,9 @@ import '../campaigns/campaign_providers.dart';
 import '../sources/current_user.dart';
 import 'access_sections.dart';
 import 'account_sections.dart';
+import 'addon_sections.dart';
 import 'backup_sections.dart';
+import 'catalogue_sections.dart';
 import 'connection_sections.dart';
 import 'guest_sections.dart';
 import 'library_sections.dart';
@@ -234,6 +236,93 @@ final settingsAreas = <SettingsArea>[
       VariantRulesSection(),
       CleanupSection(),
     ],
+  ),
+  SettingsArea(
+    id: 'catalogue',
+    title: 'Catalogue',
+    description:
+        'Where book and system details come from and what they may say: Grimoire Codex DB, the '
+        'lookup lists the editors offer, and the sidecar files written back into the library.',
+    icon: Icons.menu_book_outlined,
+    server: true,
+    entries: const [
+      (
+        id: 'codex',
+        title: 'Grimoire Codex DB',
+        keywords: 'codex, catalogue, metadata, collection, sync',
+      ),
+      (id: 'genres', title: 'Genres', keywords: 'genre, lookup, tags, fantasy, horror'),
+      (id: 'system-families', title: 'System families', keywords: 'family, lookup, pbta, d20'),
+      (id: 'parent-systems', title: 'Parent systems', keywords: 'parent, editions, lookup'),
+      (id: 'licenses', title: 'Licenses', keywords: 'license, ogl, creative commons, lookup'),
+      (
+        id: 'dice-materials',
+        title: 'Dice and materials',
+        keywords: 'dice, cards, materials, lookup',
+      ),
+      (
+        id: 'sidecars',
+        title: 'Metadata sidecars',
+        keywords: 'opf, nfo, json, yaml, calibre, jellyfin, export, covers',
+      ),
+    ],
+    build: (me, ui) => const [
+      CodexSection(),
+      LookupSection(
+        list: 'genres',
+        title: 'Genres',
+        description:
+            'The genres the editors offer. The defaults can be removed; add your own, under '
+            'another if you like.',
+      ),
+      LookupSection(
+        list: 'system-families',
+        title: 'System families',
+        description: 'The system families the editors offer.',
+      ),
+      LookupSection(
+        list: 'parent-systems',
+        title: 'Parent systems',
+        description:
+            'Parent systems (such as "Dungeons & Dragons") that group related systems and '
+            'editions.',
+        placeholder: 'Parent system name',
+      ),
+      LookupSection(
+        list: 'licenses',
+        title: 'Licenses',
+        description:
+            'The licenses systems and books can be under. A book can have its own, apart from its '
+            'system\'s.',
+        placeholder: 'License name',
+      ),
+      LookupSection(
+        list: 'dice-materials',
+        title: 'Dice and materials',
+        description: 'The dice and materials the system editor offers, by group.',
+      ),
+      SidecarSection(),
+    ],
+  ),
+  SettingsArea(
+    id: 'addons',
+    title: 'Add-ons',
+    description: 'Community add-ons, and the character content packs installed on the server.',
+    icon: Icons.extension_outlined,
+    server: true,
+    entries: const [
+      (
+        id: 'community-addons',
+        title: 'Community add-ons',
+        keywords: 'add-ons, plugins, scrapers, importers, scripts, sources, index, token',
+      ),
+      (
+        id: 'content-packs',
+        title: 'Content packs',
+        keywords: 'content, packs, classes, spells, items, rulesets, srd',
+      ),
+    ],
+    build: (me, ui) => const [AddonsSection(), ContentPacksSection()],
   ),
   SettingsArea(
     id: 'sidebar',

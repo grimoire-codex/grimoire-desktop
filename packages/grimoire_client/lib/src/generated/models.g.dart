@@ -59,6 +59,145 @@ class AccessGrantOut {
   };
 }
 
+/// Install/update request.
+///
+/// ``approve_script`` is the operator's explicit consent to run third-party
+/// code, collected per add-on at install time. It is meaningless for YAML-only
+/// add-ons and ignored for them.
+class AddonInstall {
+  const AddonInstall({this.approveScript = false, this.indexUrl});
+
+  factory AddonInstall.fromJson(Map<String, Object?> json) => AddonInstall(
+    approveScript: readBool(json['approve_script']) ?? false,
+    indexUrl: readString(json['index_url']),
+  );
+
+  final bool approveScript;
+  final String? indexUrl;
+
+  Map<String, Object?> toJson() => {'approve_script': approveScript, 'index_url': indexUrl};
+}
+
+class AddonListResponse {
+  const AddonListResponse({
+    this.allowScripts = false,
+    this.available = const [],
+    this.defaultIndexUrl = '',
+    this.indexGenerated,
+    this.indexUrl,
+    this.indexUrls,
+    this.installed = const [],
+    this.sourceContents,
+    this.sourceCredentials,
+    this.trustedIndexUrls,
+  });
+
+  factory AddonListResponse.fromJson(Map<String, Object?> json) => AddonListResponse(
+    allowScripts: readBool(json['allow_scripts']) ?? false,
+    available:
+        readList(json['available'], (e) => readObject(e, AvailableAddon.fromJson)) ?? const [],
+    defaultIndexUrl: readString(json['default_index_url']) ?? '',
+    indexGenerated: readString(json['index_generated']),
+    indexUrl: readString(json['index_url']),
+    indexUrls: readList(json['index_urls'], (e) => readString(e)),
+    installed:
+        readList(json['installed'], (e) => readObject(e, InstalledAddon.fromJson)) ?? const [],
+    sourceContents: readMap(json['source_contents'], (e) => readList(e, (e) => readString(e))),
+    sourceCredentials: readMap(
+      json['source_credentials'],
+      (e) => readObject(e, SourceCredentialInfo.fromJson),
+    ),
+    trustedIndexUrls: readList(json['trusted_index_urls'], (e) => readString(e)),
+  );
+
+  final bool allowScripts;
+  final List<AvailableAddon> available;
+  final String defaultIndexUrl;
+  final String? indexGenerated;
+  final String? indexUrl;
+  final List<String>? indexUrls;
+  final List<InstalledAddon> installed;
+  final Map<String, List<String>>? sourceContents;
+  final Map<String, SourceCredentialInfo>? sourceCredentials;
+  final List<String>? trustedIndexUrls;
+
+  Map<String, Object?> toJson() => {
+    'allow_scripts': allowScripts,
+    'available': available.map((e) => e.toJson()).toList(),
+    'default_index_url': defaultIndexUrl,
+    'index_generated': indexGenerated,
+    'index_url': indexUrl,
+    'index_urls': indexUrls?.map((e) => e).toList(),
+    'installed': installed.map((e) => e.toJson()).toList(),
+    'source_contents': sourceContents,
+    'source_credentials': sourceCredentials,
+    'trusted_index_urls': trustedIndexUrls?.map((e) => e).toList(),
+  };
+}
+
+class AddonSettingsUpdate {
+  const AddonSettingsUpdate({this.allowScripts, this.indexUrl, this.indexUrls});
+
+  factory AddonSettingsUpdate.fromJson(Map<String, Object?> json) => AddonSettingsUpdate(
+    allowScripts: readBool(json['allow_scripts']),
+    indexUrl: readString(json['index_url']),
+    indexUrls: readList(json['index_urls'], (e) => readString(e)),
+  );
+
+  final bool? allowScripts;
+  final String? indexUrl;
+  final List<String>? indexUrls;
+
+  Map<String, Object?> toJson() => {
+    'allow_scripts': allowScripts,
+    'index_url': indexUrl,
+    'index_urls': indexUrls?.map((e) => e).toList(),
+  };
+}
+
+class AddonUpdate {
+  const AddonUpdate({this.enabled, this.scriptApproved});
+
+  factory AddonUpdate.fromJson(Map<String, Object?> json) => AddonUpdate(
+    enabled: readBool(json['enabled']),
+    scriptApproved: readBool(json['script_approved']),
+  );
+
+  final bool? enabled;
+  final bool? scriptApproved;
+
+  Map<String, Object?> toJson() => {'enabled': enabled, 'script_approved': scriptApproved};
+}
+
+class AddonUpdateFailure {
+  const AddonUpdateFailure({this.error = '', this.id = ''});
+
+  factory AddonUpdateFailure.fromJson(Map<String, Object?> json) =>
+      AddonUpdateFailure(error: readString(json['error']) ?? '', id: readString(json['id']) ?? '');
+
+  final String error;
+  final String id;
+
+  Map<String, Object?> toJson() => {'error': error, 'id': id};
+}
+
+/// One add-on that updated cleanly. `from`/`to` are the two versions.
+class AddonUpdated {
+  const AddonUpdated({this.from = '', this.id = '', this.to = ''});
+
+  factory AddonUpdated.fromJson(Map<String, Object?> json) => AddonUpdated(
+    from: readString(json['from']) ?? '',
+    id: readString(json['id']) ?? '',
+    to: readString(json['to']) ?? '',
+  );
+
+  final String from;
+  final String id;
+  final String to;
+
+  Map<String, Object?> toJson() => {'from': from, 'id': id, 'to': to};
+}
+
 /// The minimal read-only campaign view for the admin user page.
 class AdminCampaignOut {
   const AdminCampaignOut({
@@ -988,6 +1127,94 @@ class AvailabilityUpdate {
     'is_cancelled': isCancelled,
     'status': status,
     'user_id': userId,
+  };
+}
+
+/// One row of the cached community index, as offered to the admin UI.
+///
+/// Mirrors `addons.manifest.IndexEntry`, whose optional fields all default to
+/// `""`/`False`, so none can be null.
+class AvailableAddon {
+  const AvailableAddon({
+    this.author = '',
+    this.authorUrl = '',
+    this.availableIn,
+    this.changelog,
+    this.description = '',
+    this.homepage = '',
+    this.id = '',
+    this.indexUrl,
+    this.installed = false,
+    this.kind = '',
+    this.name = '',
+    this.requiresScript = false,
+    this.scriptEnv,
+    this.scriptSha256 = '',
+    this.sourceUrl,
+    this.target = '',
+    this.updateAvailable = false,
+    this.version = '',
+  });
+
+  factory AvailableAddon.fromJson(Map<String, Object?> json) => AvailableAddon(
+    author: readString(json['author']) ?? '',
+    authorUrl: readString(json['author_url']) ?? '',
+    availableIn: readList(json['available_in'], (e) => readMap(e, (e) => e)),
+    changelog: readList(json['changelog'], (e) => readObject(e, ChangelogEntry.fromJson)),
+    description: readString(json['description']) ?? '',
+    homepage: readString(json['homepage']) ?? '',
+    id: readString(json['id']) ?? '',
+    indexUrl: readString(json['index_url']),
+    installed: readBool(json['installed']) ?? false,
+    kind: readString(json['kind']) ?? '',
+    name: readString(json['name']) ?? '',
+    requiresScript: readBool(json['requires_script']) ?? false,
+    scriptEnv: readList(json['script_env'], (e) => readString(e)),
+    scriptSha256: readString(json['script_sha256']) ?? '',
+    sourceUrl: readString(json['source_url']),
+    target: readString(json['target']) ?? '',
+    updateAvailable: readBool(json['update_available']) ?? false,
+    version: readString(json['version']) ?? '',
+  );
+
+  final String author;
+  final String authorUrl;
+  final List<Map<String, Object?>>? availableIn;
+  final List<ChangelogEntry>? changelog;
+  final String description;
+  final String homepage;
+  final String id;
+  final String? indexUrl;
+  final bool installed;
+  final String kind;
+  final String name;
+  final bool requiresScript;
+  final List<String>? scriptEnv;
+  final String scriptSha256;
+  final String? sourceUrl;
+  final String target;
+  final bool updateAvailable;
+  final String version;
+
+  Map<String, Object?> toJson() => {
+    'author': author,
+    'author_url': authorUrl,
+    'available_in': availableIn?.map((e) => e).toList(),
+    'changelog': changelog?.map((e) => e.toJson()).toList(),
+    'description': description,
+    'homepage': homepage,
+    'id': id,
+    'index_url': indexUrl,
+    'installed': installed,
+    'kind': kind,
+    'name': name,
+    'requires_script': requiresScript,
+    'script_env': scriptEnv?.map((e) => e).toList(),
+    'script_sha256': scriptSha256,
+    'source_url': sourceUrl,
+    'target': target,
+    'update_available': updateAvailable,
+    'version': version,
   };
 }
 
@@ -2672,6 +2899,20 @@ class CategoryUpdate {
   Map<String, Object?> toJson() => {'icon': icon, 'icon_color': iconColor, 'name': name};
 }
 
+class ChangelogEntry {
+  const ChangelogEntry({this.changes = const [], this.version = ''});
+
+  factory ChangelogEntry.fromJson(Map<String, Object?> json) => ChangelogEntry(
+    changes: readList(json['changes'], (e) => readString(e)) ?? const [],
+    version: readString(json['version']) ?? '',
+  );
+
+  final List<String> changes;
+  final String version;
+
+  Map<String, Object?> toJson() => {'changes': changes.map((e) => e).toList(), 'version': version};
+}
+
 class CharacterCreate {
   const CharacterCreate({this.campaignId, this.data, this.name = '', this.schemaRef = ''});
 
@@ -3079,6 +3320,157 @@ class CleanupResponse {
   Map<String, Object?> toJson() => {'removed': removed.toJson()};
 }
 
+class CodexAccount {
+  const CodexAccount({this.name = '', this.role = ''});
+
+  factory CodexAccount.fromJson(Map<String, Object?> json) =>
+      CodexAccount(name: readString(json['name']) ?? '', role: readString(json['role']) ?? '');
+
+  final String name;
+  final String role;
+
+  Map<String, Object?> toJson() => {'name': name, 'role': role};
+}
+
+class CodexCollectionCounts {
+  const CodexCollectionCounts({this.books = 0, this.systems = 0});
+
+  factory CodexCollectionCounts.fromJson(Map<String, Object?> json) => CodexCollectionCounts(
+    books: readInt(json['books']) ?? 0,
+    systems: readInt(json['systems']) ?? 0,
+  );
+
+  final int books;
+  final int systems;
+
+  Map<String, Object?> toJson() => {'books': books, 'systems': systems};
+}
+
+class CodexCollectionSyncResponse {
+  const CodexCollectionSyncResponse({
+    this.books = 0,
+    this.sent = const CodexCollectionCounts(),
+    this.systems = 0,
+    this.unknown = const CodexCollectionUnknown(),
+  });
+
+  factory CodexCollectionSyncResponse.fromJson(
+    Map<String, Object?> json,
+  ) => CodexCollectionSyncResponse(
+    books: readInt(json['books']) ?? 0,
+    sent: readObject(json['sent'], CodexCollectionCounts.fromJson) ?? const CodexCollectionCounts(),
+    systems: readInt(json['systems']) ?? 0,
+    unknown:
+        readObject(json['unknown'], CodexCollectionUnknown.fromJson) ??
+        const CodexCollectionUnknown(),
+  );
+
+  final int books;
+  final CodexCollectionCounts sent;
+  final int systems;
+  final CodexCollectionUnknown unknown;
+
+  Map<String, Object?> toJson() => {
+    'books': books,
+    'sent': sent.toJson(),
+    'systems': systems,
+    'unknown': unknown.toJson(),
+  };
+}
+
+class CodexCollectionUnknown {
+  const CodexCollectionUnknown({this.books = const [], this.systems = const []});
+
+  factory CodexCollectionUnknown.fromJson(Map<String, Object?> json) => CodexCollectionUnknown(
+    books: readList(json['books'], (e) => readString(e)) ?? const [],
+    systems: readList(json['systems'], (e) => readString(e)) ?? const [],
+  );
+
+  final List<String> books;
+  final List<String> systems;
+
+  Map<String, Object?> toJson() => {
+    'books': books.map((e) => e).toList(),
+    'systems': systems.map((e) => e).toList(),
+  };
+}
+
+class CodexSettingsResponse {
+  const CodexSettingsResponse({
+    this.locked = const [],
+    this.sendHashes = false,
+    this.syncCollection = false,
+    this.url = '',
+  });
+
+  factory CodexSettingsResponse.fromJson(Map<String, Object?> json) => CodexSettingsResponse(
+    locked: readList(json['locked'], (e) => readString(e)) ?? const [],
+    sendHashes: readBool(json['send_hashes']) ?? false,
+    syncCollection: readBool(json['sync_collection']) ?? false,
+    url: readString(json['url']) ?? '',
+  );
+
+  final List<String> locked;
+  final bool sendHashes;
+  final bool syncCollection;
+  final String url;
+
+  Map<String, Object?> toJson() => {
+    'locked': locked.map((e) => e).toList(),
+    'send_hashes': sendHashes,
+    'sync_collection': syncCollection,
+    'url': url,
+  };
+}
+
+class CodexSettingsUpdate {
+  const CodexSettingsUpdate({this.sendHashes, this.syncCollection, this.url});
+
+  factory CodexSettingsUpdate.fromJson(Map<String, Object?> json) => CodexSettingsUpdate(
+    sendHashes: readBool(json['send_hashes']),
+    syncCollection: readBool(json['sync_collection']),
+    url: readString(json['url']),
+  );
+
+  final bool? sendHashes;
+  final bool? syncCollection;
+  final String? url;
+
+  Map<String, Object?> toJson() => {
+    'send_hashes': sendHashes,
+    'sync_collection': syncCollection,
+    'url': url,
+  };
+}
+
+class CodexStatus {
+  const CodexStatus({this.enabled = false, this.url = ''});
+
+  factory CodexStatus.fromJson(Map<String, Object?> json) =>
+      CodexStatus(enabled: readBool(json['enabled']) ?? false, url: readString(json['url']) ?? '');
+
+  final bool enabled;
+  final String url;
+
+  Map<String, Object?> toJson() => {'enabled': enabled, 'url': url};
+}
+
+class CodexTestResponse {
+  const CodexTestResponse({this.account, this.ok = false, this.url = ''});
+
+  factory CodexTestResponse.fromJson(Map<String, Object?> json) => CodexTestResponse(
+    account: readObject(json['account'], CodexAccount.fromJson),
+    ok: readBool(json['ok']) ?? false,
+    url: readString(json['url']) ?? '',
+  );
+
+  final CodexAccount? account;
+  final bool ok;
+  final String url;
+
+  Map<String, Object?> toJson() => {'account': account?.toJson(), 'ok': ok, 'url': url};
+}
+
 /// A count per library collection.
 class CollectionCounts {
   const CollectionCounts({
@@ -3184,6 +3576,67 @@ class ContentTypeSummary {
     'name': name,
     'search_fields': searchFields?.map((e) => e).toList(),
     'sort_default': sortDefault?.map((e) => e).toList(),
+  };
+}
+
+class DiceMaterialCreate {
+  const DiceMaterialCreate({this.group, this.name = ''});
+
+  factory DiceMaterialCreate.fromJson(Map<String, Object?> json) =>
+      DiceMaterialCreate(group: readString(json['group']), name: readString(json['name']) ?? '');
+
+  final String? group;
+  final String name;
+
+  Map<String, Object?> toJson() => {'group': group, 'name': name};
+}
+
+/// Dice/materials add a picker grouping label, coalesced to "Custom".
+class DiceMaterialOut {
+  const DiceMaterialOut({
+    this.group = '',
+    this.id = '',
+    this.isDefault = false,
+    this.name = '',
+    this.sortOrder = 0,
+  });
+
+  factory DiceMaterialOut.fromJson(Map<String, Object?> json) => DiceMaterialOut(
+    group: readString(json['group']) ?? '',
+    id: readString(json['id']) ?? '',
+    isDefault: readBool(json['is_default']) ?? false,
+    name: readString(json['name']) ?? '',
+    sortOrder: readInt(json['sort_order']) ?? 0,
+  );
+
+  final String group;
+  final String id;
+  final bool isDefault;
+  final String name;
+  final int sortOrder;
+
+  Map<String, Object?> toJson() => {
+    'group': group,
+    'id': id,
+    'is_default': isDefault,
+    'name': name,
+    'sort_order': sortOrder,
+  };
+}
+
+class DiceMaterialsResponse {
+  const DiceMaterialsResponse({this.diceMaterials = const []});
+
+  factory DiceMaterialsResponse.fromJson(Map<String, Object?> json) => DiceMaterialsResponse(
+    diceMaterials:
+        readList(json['dice_materials'], (e) => readObject(e, DiceMaterialOut.fromJson)) ??
+        const [],
+  );
+
+  final List<DiceMaterialOut> diceMaterials;
+
+  Map<String, Object?> toJson() => {
+    'dice_materials': diceMaterials.map((e) => e.toJson()).toList(),
   };
 }
 
@@ -3533,6 +3986,63 @@ class FolderTagsUpdate {
   final List<String> tags;
 
   Map<String, Object?> toJson() => {'path': path, 'tags': tags.map((e) => e).toList()};
+}
+
+class GenreCreate {
+  const GenreCreate({this.name = '', this.parentId});
+
+  factory GenreCreate.fromJson(Map<String, Object?> json) =>
+      GenreCreate(name: readString(json['name']) ?? '', parentId: readString(json['parent_id']));
+
+  final String name;
+  final String? parentId;
+
+  Map<String, Object?> toJson() => {'name': name, 'parent_id': parentId};
+}
+
+/// One genre, as built by `_helpers.serialize_genre`.
+class GenreOut {
+  const GenreOut({
+    this.id = '',
+    this.isDefault = false,
+    this.name = '',
+    this.parentId,
+    this.sortOrder = 0,
+  });
+
+  factory GenreOut.fromJson(Map<String, Object?> json) => GenreOut(
+    id: readString(json['id']) ?? '',
+    isDefault: readBool(json['is_default']) ?? false,
+    name: readString(json['name']) ?? '',
+    parentId: readString(json['parent_id']),
+    sortOrder: readInt(json['sort_order']) ?? 0,
+  );
+
+  final String id;
+  final bool isDefault;
+  final String name;
+  final String? parentId;
+  final int sortOrder;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'is_default': isDefault,
+    'name': name,
+    'parent_id': parentId,
+    'sort_order': sortOrder,
+  };
+}
+
+class GenresResponse {
+  const GenresResponse({this.genres = const []});
+
+  factory GenresResponse.fromJson(Map<String, Object?> json) => GenresResponse(
+    genres: readList(json['genres'], (e) => readObject(e, GenreOut.fromJson)) ?? const [],
+  );
+
+  final List<GenreOut> genres;
+
+  Map<String, Object?> toJson() => {'genres': genres.map((e) => e.toJson()).toList()};
 }
 
 /// One guest account, with the campaign it is scoped to and its inviter.
@@ -4104,6 +4614,118 @@ class ImporterSummary {
   };
 }
 
+/// One installed add-on, as built by `addons.registry.describe`.
+///
+/// Every field is read off a validated `AddonManifest` (whose optional strings
+/// default to `""`, never null) or coerced by `describe` itself, so nothing
+/// here can be absent. `available_version`/`update_available` are seeded to
+/// `""`/`False` by `describe` and overwritten by the list handler when the
+/// add-on also appears in the cached index — a hand-placed add-on keeps the
+/// seeded values rather than dropping the keys.
+class InstalledAddon {
+  const InstalledAddon({
+    this.attribution = '',
+    this.author = '',
+    this.authorUrl = '',
+    this.availableIn,
+    this.availableVersion = '',
+    this.blockedReason = '',
+    this.changelog,
+    this.description = '',
+    this.enabled = false,
+    this.homepage = '',
+    this.id = '',
+    this.indexUrl,
+    this.kind = '',
+    this.name = '',
+    this.requiresScript = false,
+    this.runnable = false,
+    this.scriptApproved = false,
+    this.scriptEnv,
+    this.source = '',
+    this.sourceUrl,
+    this.target = '',
+    this.updateAvailable = false,
+    this.version = '',
+  });
+
+  factory InstalledAddon.fromJson(Map<String, Object?> json) => InstalledAddon(
+    attribution: readString(json['attribution']) ?? '',
+    author: readString(json['author']) ?? '',
+    authorUrl: readString(json['author_url']) ?? '',
+    availableIn: readList(json['available_in'], (e) => readMap(e, (e) => e)),
+    availableVersion: readString(json['available_version']) ?? '',
+    blockedReason: readString(json['blocked_reason']) ?? '',
+    changelog: readList(json['changelog'], (e) => readObject(e, ChangelogEntry.fromJson)),
+    description: readString(json['description']) ?? '',
+    enabled: readBool(json['enabled']) ?? false,
+    homepage: readString(json['homepage']) ?? '',
+    id: readString(json['id']) ?? '',
+    indexUrl: readString(json['index_url']),
+    kind: readString(json['kind']) ?? '',
+    name: readString(json['name']) ?? '',
+    requiresScript: readBool(json['requires_script']) ?? false,
+    runnable: readBool(json['runnable']) ?? false,
+    scriptApproved: readBool(json['script_approved']) ?? false,
+    scriptEnv: readList(json['script_env'], (e) => readString(e)),
+    source: readString(json['source']) ?? '',
+    sourceUrl: readString(json['source_url']),
+    target: readString(json['target']) ?? '',
+    updateAvailable: readBool(json['update_available']) ?? false,
+    version: readString(json['version']) ?? '',
+  );
+
+  final String attribution;
+  final String author;
+  final String authorUrl;
+  final List<Map<String, Object?>>? availableIn;
+  final String availableVersion;
+  final String blockedReason;
+  final List<ChangelogEntry>? changelog;
+  final String description;
+  final bool enabled;
+  final String homepage;
+  final String id;
+  final String? indexUrl;
+  final String kind;
+  final String name;
+  final bool requiresScript;
+  final bool runnable;
+  final bool scriptApproved;
+  final List<String>? scriptEnv;
+  final String source;
+  final String? sourceUrl;
+  final String target;
+  final bool updateAvailable;
+  final String version;
+
+  Map<String, Object?> toJson() => {
+    'attribution': attribution,
+    'author': author,
+    'author_url': authorUrl,
+    'available_in': availableIn?.map((e) => e).toList(),
+    'available_version': availableVersion,
+    'blocked_reason': blockedReason,
+    'changelog': changelog?.map((e) => e.toJson()).toList(),
+    'description': description,
+    'enabled': enabled,
+    'homepage': homepage,
+    'id': id,
+    'index_url': indexUrl,
+    'kind': kind,
+    'name': name,
+    'requires_script': requiresScript,
+    'runnable': runnable,
+    'script_approved': scriptApproved,
+    'script_env': scriptEnv?.map((e) => e).toList(),
+    'source': source,
+    'source_url': sourceUrl,
+    'target': target,
+    'update_available': updateAvailable,
+    'version': version,
+  };
+}
+
 class LayoutIn {
   const LayoutIn({this.cols = 4, this.rows = 4});
 
@@ -4128,6 +4750,18 @@ class LibraryWatchState {
   final String state;
 
   Map<String, Object?> toJson() => {'detail': detail, 'state': state};
+}
+
+class LicensesResponse {
+  const LicensesResponse({this.licenses = const []});
+
+  factory LicensesResponse.fromJson(Map<String, Object?> json) => LicensesResponse(
+    licenses: readList(json['licenses'], (e) => readObject(e, LookupOut.fromJson)) ?? const [],
+  );
+
+  final List<LookupOut> licenses;
+
+  Map<String, Object?> toJson() => {'licenses': licenses.map((e) => e.toJson()).toList()};
 }
 
 /// A labeled link as returned, with any non-http(s) URL blanked.
@@ -4397,6 +5031,44 @@ class LogsResponse {
     'total': total,
     'user': user,
     'users': users.map((e) => e).toList(),
+  };
+}
+
+class LookupDeleteResponse {
+  const LookupDeleteResponse({this.removedUsage = 0, this.status = ''});
+
+  factory LookupDeleteResponse.fromJson(Map<String, Object?> json) => LookupDeleteResponse(
+    removedUsage: readInt(json['removed_usage']) ?? 0,
+    status: readString(json['status']) ?? '',
+  );
+
+  final int removedUsage;
+  final String status;
+
+  Map<String, Object?> toJson() => {'removed_usage': removedUsage, 'status': status};
+}
+
+/// A flat lookup value — system family, parent system, or license.
+class LookupOut {
+  const LookupOut({this.id = '', this.isDefault = false, this.name = '', this.sortOrder = 0});
+
+  factory LookupOut.fromJson(Map<String, Object?> json) => LookupOut(
+    id: readString(json['id']) ?? '',
+    isDefault: readBool(json['is_default']) ?? false,
+    name: readString(json['name']) ?? '',
+    sortOrder: readInt(json['sort_order']) ?? 0,
+  );
+
+  final String id;
+  final bool isDefault;
+  final String name;
+  final int sortOrder;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'is_default': isDefault,
+    'name': name,
+    'sort_order': sortOrder,
   };
 }
 
@@ -4860,6 +5532,86 @@ class OwnerTokenUploadOut {
   Map<String, Object?> toJson() => {'owner_token_path': ownerTokenPath};
 }
 
+class PackListResponse {
+  const PackListResponse({this.packs = const []});
+
+  factory PackListResponse.fromJson(Map<String, Object?> json) => PackListResponse(
+    packs: readList(json['packs'], (e) => readObject(e, PackSummary.fromJson)) ?? const [],
+  );
+
+  final List<PackSummary> packs;
+
+  Map<String, Object?> toJson() => {'packs': packs.map((e) => e.toJson()).toList()};
+}
+
+/// An installed content pack, with the credit it must be shown under.
+class PackSummary {
+  const PackSummary({
+    this.attribution = '',
+    this.description = '',
+    this.entryCount = 0,
+    this.license = '',
+    this.licenseUrl = '',
+    this.name = '',
+    this.packId = '',
+    this.schemaId = '',
+    this.sourceUrl = '',
+    this.version = '',
+  });
+
+  factory PackSummary.fromJson(Map<String, Object?> json) => PackSummary(
+    attribution: readString(json['attribution']) ?? '',
+    description: readString(json['description']) ?? '',
+    entryCount: readInt(json['entry_count']) ?? 0,
+    license: readString(json['license']) ?? '',
+    licenseUrl: readString(json['license_url']) ?? '',
+    name: readString(json['name']) ?? '',
+    packId: readString(json['pack_id']) ?? '',
+    schemaId: readString(json['schema_id']) ?? '',
+    sourceUrl: readString(json['source_url']) ?? '',
+    version: readString(json['version']) ?? '',
+  );
+
+  final String attribution;
+  final String description;
+  final int entryCount;
+  final String license;
+  final String licenseUrl;
+  final String name;
+  final String packId;
+  final String schemaId;
+  final String sourceUrl;
+  final String version;
+
+  Map<String, Object?> toJson() => {
+    'attribution': attribution,
+    'description': description,
+    'entry_count': entryCount,
+    'license': license,
+    'license_url': licenseUrl,
+    'name': name,
+    'pack_id': packId,
+    'schema_id': schemaId,
+    'source_url': sourceUrl,
+    'version': version,
+  };
+}
+
+class ParentSystemsResponse {
+  const ParentSystemsResponse({this.parentSystems = const []});
+
+  factory ParentSystemsResponse.fromJson(Map<String, Object?> json) => ParentSystemsResponse(
+    parentSystems:
+        readList(json['parent_systems'], (e) => readObject(e, LookupOut.fromJson)) ?? const [],
+  );
+
+  final List<LookupOut> parentSystems;
+
+  Map<String, Object?> toJson() => {
+    'parent_systems': parentSystems.map((e) => e.toJson()).toList(),
+  };
+}
+
 class PasswordChange {
   const PasswordChange({this.currentPassword = '', this.newPassword = ''});
 
@@ -5099,6 +5851,26 @@ class PublisherRef {
   final String url;
 
   Map<String, Object?> toJson() => {'name': name, 'url': url};
+}
+
+class RefreshIndexResponse {
+  const RefreshIndexResponse({this.count = 0, this.errors, this.status = ''});
+
+  factory RefreshIndexResponse.fromJson(Map<String, Object?> json) => RefreshIndexResponse(
+    count: readInt(json['count']) ?? 0,
+    errors: readList(json['errors'], (e) => readMap(e, (e) => e)),
+    status: readString(json['status']) ?? '',
+  );
+
+  final int count;
+  final List<Map<String, Object?>>? errors;
+  final String status;
+
+  Map<String, Object?> toJson() => {
+    'count': count,
+    'errors': errors?.map((e) => e).toList(),
+    'status': status,
+  };
 }
 
 class RenamedItem {
@@ -6622,6 +7394,72 @@ class SheetSourcesOut {
   };
 }
 
+/// Outcome of a sidecar backfill run.
+class SidecarExportResponse {
+  const SidecarExportResponse({
+    this.covers = 0,
+    this.errors = const [],
+    this.failed = 0,
+    this.readOnly = false,
+    this.skippedForeign = 0,
+    this.skippedLinked = 0,
+    this.skippedMissing = 0,
+    this.written = 0,
+  });
+
+  factory SidecarExportResponse.fromJson(Map<String, Object?> json) => SidecarExportResponse(
+    covers: readInt(json['covers']) ?? 0,
+    errors: readList(json['errors'], (e) => readString(e)) ?? const [],
+    failed: readInt(json['failed']) ?? 0,
+    readOnly: readBool(json['read_only']) ?? false,
+    skippedForeign: readInt(json['skipped_foreign']) ?? 0,
+    skippedLinked: readInt(json['skipped_linked']) ?? 0,
+    skippedMissing: readInt(json['skipped_missing']) ?? 0,
+    written: readInt(json['written']) ?? 0,
+  );
+
+  final int covers;
+  final List<String> errors;
+  final int failed;
+  final bool readOnly;
+  final int skippedForeign;
+  final int skippedLinked;
+  final int skippedMissing;
+  final int written;
+
+  Map<String, Object?> toJson() => {
+    'covers': covers,
+    'errors': errors.map((e) => e).toList(),
+    'failed': failed,
+    'read_only': readOnly,
+    'skipped_foreign': skippedForeign,
+    'skipped_linked': skippedLinked,
+    'skipped_missing': skippedMissing,
+    'written': written,
+  };
+}
+
+/// Metadata sidecar export configuration (issue #300).
+class SidecarSettings {
+  const SidecarSettings({this.covers = false, this.formats, this.overwriteForeign = false});
+
+  factory SidecarSettings.fromJson(Map<String, Object?> json) => SidecarSettings(
+    covers: readBool(json['covers']) ?? false,
+    formats: readList(json['formats'], (e) => readString(e)),
+    overwriteForeign: readBool(json['overwrite_foreign']) ?? false,
+  );
+
+  final bool covers;
+  final List<String>? formats;
+  final bool overwriteForeign;
+
+  Map<String, Object?> toJson() => {
+    'covers': covers,
+    'formats': formats?.map((e) => e).toList(),
+    'overwrite_foreign': overwriteForeign,
+  };
+}
+
 class SkippedItem {
   const SkippedItem({this.detail, this.id = '', this.reason = ''});
 
@@ -6636,6 +7474,63 @@ class SkippedItem {
   final String reason;
 
   Map<String, Object?> toJson() => {'detail': detail, 'id': id, 'reason': reason};
+}
+
+/// What the UI may know about a source's token - never the token itself.
+class SourceCredentialInfo {
+  const SourceCredentialInfo({this.envLocked = false, this.header = '', this.unreadable = false});
+
+  factory SourceCredentialInfo.fromJson(Map<String, Object?> json) => SourceCredentialInfo(
+    envLocked: readBool(json['env_locked']) ?? false,
+    header: readString(json['header']) ?? '',
+    unreadable: readBool(json['unreadable']) ?? false,
+  );
+
+  final bool envLocked;
+  final String header;
+  final bool unreadable;
+
+  Map<String, Object?> toJson() => {
+    'env_locked': envLocked,
+    'header': header,
+    'unreadable': unreadable,
+  };
+}
+
+/// An access token for one configured index source (issue #642).
+///
+/// ``header`` defaults to ``Authorization``, sent as ``Bearer <token>``; any
+/// other header name (GitLab's ``PRIVATE-TOKEN``) carries the token as is.
+class SourceCredentialSet {
+  const SourceCredentialSet({this.header, this.token = '', this.url = ''});
+
+  factory SourceCredentialSet.fromJson(Map<String, Object?> json) => SourceCredentialSet(
+    header: readString(json['header']),
+    token: readString(json['token']) ?? '',
+    url: readString(json['url']) ?? '',
+  );
+
+  final String? header;
+  final String token;
+  final String url;
+
+  Map<String, Object?> toJson() => {'header': header, 'token': token, 'url': url};
+}
+
+class SourceCredentialsResponse {
+  const SourceCredentialsResponse({this.sourceCredentials});
+
+  factory SourceCredentialsResponse.fromJson(Map<String, Object?> json) =>
+      SourceCredentialsResponse(
+        sourceCredentials: readMap(
+          json['source_credentials'],
+          (e) => readObject(e, SourceCredentialInfo.fromJson),
+        ),
+      );
+
+  final Map<String, SourceCredentialInfo>? sourceCredentials;
+
+  Map<String, Object?> toJson() => {'source_credentials': sourceCredentials};
 }
 
 /// One suggested (system) book for the create wizard.
@@ -6864,6 +7759,18 @@ class SystemDetail {
     'urls': urls.map((e) => e.toJson()).toList(),
     'year': year,
   };
+}
+
+class SystemFamiliesResponse {
+  const SystemFamiliesResponse({this.families = const []});
+
+  factory SystemFamiliesResponse.fromJson(Map<String, Object?> json) => SystemFamiliesResponse(
+    families: readList(json['families'], (e) => readObject(e, LookupOut.fromJson)) ?? const [],
+  );
+
+  final List<LookupOut> families;
+
+  Map<String, Object?> toJson() => {'families': families.map((e) => e.toJson()).toList()};
 }
 
 /// A game system, as built by `_serializers.serialize_system_summary`.
@@ -7794,6 +8701,26 @@ class UISettingsResponse {
     'show_stat_systems': showStatSystems,
     'show_stat_tokens': showStatTokens,
     'sidebar_stats': sidebarStats?.map((e) => e).toList(),
+  };
+}
+
+class UpdateAllResponse {
+  const UpdateAllResponse({this.failed = const [], this.status = '', this.updated = const []});
+
+  factory UpdateAllResponse.fromJson(Map<String, Object?> json) => UpdateAllResponse(
+    failed: readList(json['failed'], (e) => readObject(e, AddonUpdateFailure.fromJson)) ?? const [],
+    status: readString(json['status']) ?? '',
+    updated: readList(json['updated'], (e) => readObject(e, AddonUpdated.fromJson)) ?? const [],
+  );
+
+  final List<AddonUpdateFailure> failed;
+  final String status;
+  final List<AddonUpdated> updated;
+
+  Map<String, Object?> toJson() => {
+    'failed': failed.map((e) => e.toJson()).toList(),
+    'status': status,
+    'updated': updated.map((e) => e.toJson()).toList(),
   };
 }
 

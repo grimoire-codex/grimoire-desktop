@@ -17,6 +17,7 @@ export 'src/access.dart';
 export 'src/audio.dart';
 export 'src/backups_logs.dart';
 export 'src/campaigns.dart';
+export 'src/catalogue_addons.dart';
 export 'src/characters.dart';
 export 'src/credentials.dart';
 export 'src/errors.dart';

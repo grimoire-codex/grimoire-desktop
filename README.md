@@ -137,7 +137,12 @@ server that offers only SSO is signed in to with an API key.
      the sections hidden for everyone (here too) and the default stats; Backups: made,
      downloaded and deleted, on a schedule in local time, with how many to keep and where;
      and Logs: the server's log by level and user, searched, followed live and read
-     further back, reached from a user's activity too.
+     further back, reached from a user's activity too; Catalogue: Grimoire Codex DB
+     (address, hashes, the collection kept in sync, a test), the lookup lists (genres as a
+     tree, families, parent systems, licenses, dice and materials) with what removing a
+     value takes, and metadata sidecars written into the library; and Add-ons: community
+     scrapers and importers installed, updated, turned off and removed, code-running ones
+     asked about first, their sources with tokens for private ones, and content packs.
    - The GM screen, wargames (armies
      and leagues), library extras (compendium, metadata, bulk edits, favorites, tags,
      share links, duplicates, the file manager), and the editors (VTT map editor, token creator).

@@ -448,6 +448,153 @@ class GrimoireClient {
     ),
   );
 
+  // ------------------------------------------------------------ catalogue
+
+  /// Every genre, top-level and tiered.
+  Future<List<GenreOut>> genres() async =>
+      GenresResponse.fromJson(await _json('GET', '/api/genres')).genres;
+
+  Future<GenreOut> addGenre(String name, {String? parentId}) async => GenreOut.fromJson(
+    await _json(
+      'POST',
+      '/api/genres',
+      body: GenreCreate(name: name, parentId: parentId).toJson(),
+    ),
+  );
+
+  /// One of the flat lookup lists, by its path: `system-families`,
+  /// `parent-systems` or `licenses`.
+  Future<List<LookupOut>> lookupValues(String list) async {
+    final body = await _json('GET', '/api/${_seg(list)}');
+    return switch (list) {
+      'system-families' => SystemFamiliesResponse.fromJson(body).families,
+      'parent-systems' => ParentSystemsResponse.fromJson(body).parentSystems,
+      _ => LicensesResponse.fromJson(body).licenses,
+    };
+  }
+
+  Future<void> addLookupValue(String list, String name) =>
+      _send('POST', '/api/${_seg(list)}', body: {'name': name});
+
+  Future<List<DiceMaterialOut>> diceMaterials() async =>
+      DiceMaterialsResponse.fromJson(await _json('GET', '/api/dice-materials')).diceMaterials;
+
+  Future<DiceMaterialOut> addDiceMaterial(String name, String group) async =>
+      DiceMaterialOut.fromJson(
+        await _json(
+          'POST',
+          '/api/dice-materials',
+          body: DiceMaterialCreate(name: name, group: group).toJson(),
+        ),
+      );
+
+  /// Removes value [id] from lookup list [list] (`genres` too). One still in
+  /// use is refused (409, with its name and how many use it) unless [force].
+  Future<LookupDeleteResponse> removeLookupValue(
+    String list,
+    String id, {
+    bool force = false,
+  }) async => LookupDeleteResponse.fromJson(
+    await _json('DELETE', '/api/${_seg(list)}/${_seg(id)}', query: {if (force) 'force': 'true'}),
+  );
+
+  Future<SidecarSettings> sidecarSettings() async =>
+      SidecarSettings.fromJson(await _json('GET', '/api/maintenance/sidecars/settings'));
+
+  Future<SidecarSettings> saveSidecarSettings(SidecarSettings settings) async =>
+      SidecarSettings.fromJson(
+        await _json('PUT', '/api/maintenance/sidecars/settings', body: settings.toJson()),
+      );
+
+  /// Writes the saved sidecar formats beside every book in the library.
+  Future<SidecarExportResponse> exportSidecars() async =>
+      SidecarExportResponse.fromJson(await _json('POST', '/api/maintenance/sidecars/export'));
+
+  /// Whether Grimoire Codex DB is on here (its API token is set), and where.
+  Future<CodexStatus> codexStatus() async =>
+      CodexStatus.fromJson(await _json('GET', '/api/codex/status'));
+
+  Future<CodexSettingsResponse> codexSettings() async =>
+      CodexSettingsResponse.fromJson(await _json('GET', '/api/codex/settings'));
+
+  Future<CodexSettingsResponse> saveCodexSettings(CodexSettingsUpdate changes) async =>
+      CodexSettingsResponse.fromJson(
+        await _json('PUT', '/api/codex/settings', body: _withoutNulls(changes.toJson())),
+      );
+
+  Future<CodexTestResponse> testCodex() async =>
+      CodexTestResponse.fromJson(await _json('POST', '/api/codex/test'));
+
+  /// Marks every linked book and system owned in the token account's collection.
+  Future<CodexCollectionSyncResponse> syncCodexCollection() async =>
+      CodexCollectionSyncResponse.fromJson(await _json('POST', '/api/codex/collection/sync'));
+
+  // ------------------------------------------------------------ add-ons
+
+  /// Installed add-ons, those the sources offer, and the sources themselves.
+  Future<AddonListResponse> addons() async =>
+      AddonListResponse.fromJson(await _json('GET', '/api/addons'));
+
+  /// Reads every source's index again; [RefreshIndexResponse.errors] lists
+  /// the sources that couldn't be read.
+  Future<RefreshIndexResponse> refreshAddons() async =>
+      RefreshIndexResponse.fromJson(await _json('POST', '/api/addons/refresh'));
+
+  Future<UpdateAllResponse> updateAllAddons() async =>
+      UpdateAllResponse.fromJson(await _json('POST', '/api/addons/update-all'));
+
+  Future<void> saveAddonSettings(AddonSettingsUpdate changes) =>
+      _send('PATCH', '/api/addons/settings', body: _withoutNulls(changes.toJson()));
+
+  /// Installs (or updates) add-on [id] for everyone, from [indexUrl] (the
+  /// one it was listed from when null). [approveScript] consents to the code
+  /// it runs; only Settings asks that.
+  Future<void> installAddon(String id, {bool approveScript = false, String? indexUrl}) => _send(
+    'POST',
+    '/api/addons/${_seg(id)}/install',
+    body: {
+      'approve_script': approveScript,
+      if (indexUrl != null && indexUrl.isNotEmpty) 'index_url': indexUrl,
+    },
+  );
+
+  Future<void> setAddonEnabled(String id, bool enabled) => _send(
+    'PATCH',
+    '/api/addons/${_seg(id)}',
+    body: _withoutNulls(AddonUpdate(enabled: enabled).toJson()),
+  );
+
+  Future<void> removeAddon(String id) => _send('DELETE', '/api/addons/${_seg(id)}');
+
+  /// Saves the token sent to private add-on source [url], in [header].
+  Future<SourceCredentialsResponse> setSourceCredential(
+    String url,
+    String token, {
+    String? header,
+  }) async => SourceCredentialsResponse.fromJson(
+    await _json(
+      'PUT',
+      '/api/addons/sources/credential',
+      body: _withoutNulls(SourceCredentialSet(url: url, token: token, header: header).toJson()),
+    ),
+  );
+
+  Future<SourceCredentialsResponse> clearSourceCredential(String url) async =>
+      SourceCredentialsResponse.fromJson(
+        await _json('DELETE', '/api/addons/sources/credential', query: {'url': url}),
+      );
+
+  /// The character content packs installed on the server.
+  Future<List<PackSummary>> contentPacks() async =>
+      PackListResponse.fromJson(await _json('GET', '/api/content/packs')).packs;
+
+  /// Reads the packs in the data folder again, after one was added or changed.
+  Future<List<PackSummary>> reloadContentPacks() async =>
+      PackListResponse.fromJson(await _json('POST', '/api/content/packs/reload')).packs;
+
+  Future<void> uninstallContentPack(String packId) =>
+      _send('DELETE', '/api/rulesets/packs/${_seg(packId)}');
+
   /// Revokes the session on the server (best effort) and forgets the credentials.
   Future<void> logout() async {
     final refresh = _credentials.refreshToken;
@@ -938,17 +1085,6 @@ class GrimoireClient {
 
   Future<void> removeCharacterImporter(String importerId) =>
       _send('DELETE', '/api/characters/importers/${_seg(importerId)}');
-
-  /// An admin installing an add-on for everyone, from the cached index. Never
-  /// approves a script: that consent belongs in the server's own settings.
-  Future<void> installAddon(String addonId, {String? indexUrl}) => _send(
-    'POST',
-    '/api/addons/${_seg(addonId)}/install',
-    body: {
-      'approve_script': false,
-      if (indexUrl != null && indexUrl.isNotEmpty) 'index_url': indexUrl,
-    },
-  );
 
   /// The sheets the user can make characters with.
   Future<SchemaListResponse> characterSchemas() async =>
@@ -2169,7 +2305,10 @@ class GrimoireClient {
       if (detail is Map && detail['message'] is String) return detail['message'] as String;
       if (detail is List && detail.isNotEmpty) {
         final first = detail.first;
-        if (first is Map && first['msg'] is String) return first['msg'] as String;
+        // Pydantic starts a validator's own words with "Value error, ".
+        if (first is Map && first['msg'] is String) {
+          return (first['msg'] as String).replaceFirst(RegExp(r'^Value error, '), '');
+        }
       }
     } on FormatException {
       // Not JSON (a proxy's error page): fall through to the status line.

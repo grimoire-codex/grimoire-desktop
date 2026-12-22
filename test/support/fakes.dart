@@ -31,6 +31,7 @@ import 'package:http/testing.dart';
 
 import 'fake_account.dart';
 import 'fake_backups_logs.dart';
+import 'fake_catalogue.dart';
 import 'fake_library_tools.dart';
 import 'fake_people.dart';
 import 'fake_settings.dart';
@@ -120,6 +121,9 @@ class FakeGrimoire {
 
   /// Backups and the server log.
   final ops = FakeBackupsLogs();
+
+  /// Lookup lists, sidecars, Grimoire Codex DB, add-ons and content packs.
+  final catalogue = FakeCatalogue();
 
   /// A tiny PNG, for files that must draw.
   static List<int> get png => _png;
@@ -1219,6 +1223,8 @@ class FakeGrimoire {
       ..ui = uiSettings
       ..values['password_auth_enabled'] = passwordAuth
       ..values['guest_access_enabled'] = guestAccess;
+    final catalogueReply = catalogue.handle(r);
+    if (catalogueReply != null) return catalogueReply;
     final opsReply = ops.handle(r);
     if (opsReply != null) return opsReply;
     final libraryReply = tools.handle(r);
