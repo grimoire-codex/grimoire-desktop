@@ -214,6 +214,21 @@ class _Sidebar extends ConsumerWidget {
                 selected: path.startsWith('/characters'),
                 onTap: () => context.go('/characters'),
               ),
+            // Favorites and tags are kept on a server.
+            if (!guest && source?.kind == SourceKind.remote) ...[
+              _NavItem(
+                icon: Icons.favorite_border,
+                label: 'Favorites',
+                selected: path == '/favorites',
+                onTap: () => context.go('/favorites'),
+              ),
+              _NavItem(
+                icon: Icons.sell_outlined,
+                label: 'Tags',
+                selected: path == '/tags',
+                onTap: () => context.go('/tags'),
+              ),
+            ],
             if (!guest)
               _NavItem(
                 icon: Icons.search,

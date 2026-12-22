@@ -10,7 +10,9 @@ import '../characters/character_view.dart';
 import '../characters/characters_view.dart';
 import '../connect/connect_view.dart';
 import '../connect/welcome_view.dart';
+import '../library/favorites_view.dart';
 import '../library/library_view.dart';
+import '../library/tags_view.dart';
 import '../library/system_view.dart';
 import '../media/map_view.dart';
 import '../media/audio.dart';
@@ -107,6 +109,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/search',
             builder: (_, state) => SearchView(initialQuery: state.uri.queryParameters['q'] ?? ''),
           ),
+          GoRoute(path: '/favorites', builder: (_, _) => const FavoritesView()),
+          GoRoute(
+            path: '/tags',
+            builder: (_, state) => TagsView(tag: state.uri.queryParameters['tag']),
+          ),
           GoRoute(path: '/sources', builder: (_, _) => const SourcesView()),
           GoRoute(
             path: '/settings',
@@ -165,6 +172,8 @@ bool guestBarred(String path) =>
     path == '/tokens' ||
     path == '/audio' ||
     path == '/search' ||
+    path == '/favorites' ||
+    path == '/tags' ||
     path.startsWith('/settings') ||
     path.startsWith('/system/');
 

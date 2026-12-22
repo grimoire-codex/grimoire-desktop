@@ -178,6 +178,13 @@ class FakeGrimoire {
   final tags = <Map<String, Object?>>[];
   final tagged = <String, List<Map<String, Object?>>>{};
 
+  /// Folders carrying each tag (TaggedFolder JSON), and what is in each, by path.
+  final taggedFolders = <String, List<Map<String, Object?>>>{};
+  final folderItems = <String, List<Map<String, Object?>>>{};
+
+  /// Tag renames and deletes asked for.
+  final tagChanges = <String>[];
+
   /// `/api/settings/ui` overrides: hidden sections, uploads turned off.
   final uiSettings = <String, Object?>{};
 
@@ -1238,7 +1245,7 @@ class FakeGrimoire {
       ..ui = uiSettings
       ..values['password_auth_enabled'] = passwordAuth
       ..values['guest_access_enabled'] = guestAccess;
-    final browseReply = browse.handle(r);
+    final browseReply = browse.handle(r, systems: systems, books: books);
     if (browseReply != null) return browseReply;
     final catalogueReply = catalogue.handle(r);
     if (catalogueReply != null) return catalogueReply;
@@ -1282,17 +1289,54 @@ class FakeGrimoire {
     final setsReply = _audioSets(r);
     if (setsReply != null) return setsReply;
     if (path == '/api/tags') return json({'tags': tags});
+    final oneTag = RegExp(r'^/api/tags/([^/]+)$').firstMatch(path);
+    if (oneTag != null && r.method != 'GET') {
+      final internal = Uri.decodeComponent(oneTag.group(1)!);
+      final tag = tags.where((t) => t['internal'] == internal).firstOrNull;
+      if (tag == null) return json({'detail': 'Not found'}, 404);
+      if (r.method == 'DELETE') {
+        tagChanges.add('delete $internal');
+        tags.remove(tag);
+        tagged.remove(internal);
+        return json({'status': 'ok'});
+      }
+      final display = '${(jsonDecode(r.body) as Map)['display']}';
+      final next = display.toLowerCase().replaceAll(' ', '-');
+      tagChanges.add('rename $internal $display');
+      tag
+        ..['display'] = display
+        ..['internal'] = next;
+      tagged[next] = tagged.remove(internal) ?? [];
+      return json({'display': display, 'internal': next});
+    }
+    final tagFolder = RegExp(r'^/api/tags/([^/]+)/folder-items$').firstMatch(path);
+    if (tagFolder != null) {
+      final items = folderItems[r.url.queryParameters['folder']] ?? const [];
+      return json({'items': items, 'total': items.length});
+    }
     final tagItems = RegExp(r'^/api/tags/([^/]+)/items$').firstMatch(path);
     if (tagItems != null) {
-      final items = tagged[Uri.decodeComponent(tagItems.group(1)!)] ?? const [];
+      final internal = Uri.decodeComponent(tagItems.group(1)!);
+      final all = tagged[internal] ?? const [];
+      final type = r.url.queryParameters['resource_type'];
+      final items = [
+        for (final i in all)
+          if (type == null || i['item_type'] == type) i,
+      ];
       final offset = int.parse(r.url.queryParameters['offset'] ?? '0');
+      final limit = int.parse(r.url.queryParameters['limit'] ?? '500');
+      final counts = <String, int>{};
+      for (final i in all) {
+        counts['${i['item_type']}'] = (counts['${i['item_type']}'] ?? 0) + 1;
+      }
+      final tag = tags.where((t) => t['internal'] == internal).firstOrNull;
       return json({
-        'internal': tagItems.group(1),
-        'display': tagItems.group(1),
-        'category': '',
-        'counts': <String, int>{},
-        'folders': <Object?>[],
-        'items': items.skip(offset).take(500).toList(),
+        'internal': internal,
+        'display': tag?['display'] ?? internal,
+        'category': tag?['category'] ?? '',
+        'counts': counts,
+        'folders': taggedFolders[internal] ?? const <Object?>[],
+        'items': items.skip(offset).take(limit).toList(),
         'total': items.length,
       });
     }

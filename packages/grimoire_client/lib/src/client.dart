@@ -2225,6 +2225,78 @@ class GrimoireClient {
 
   // ----------------------------------------------------------------- tags
 
+  /// Everything a person has favorited, each as the server describes it:
+  /// `item_type`, `item_id`, and a title, name or filename.
+  Future<List<Map<String, Object?>>> favoriteItems() async => [
+    for (final i in FavoritesResponse.fromJson(await _json('GET', '/api/favorites')).items)
+      if (i is Map) i.cast<String, Object?>(),
+  ];
+
+  /// What carries tag [internal]: a page of one [resourceType]'s items (or
+  /// every type's counts and folders, with [limit] 0), each a map as
+  /// [favoriteItems] gives them.
+  Future<TagItemsResponse> tagItems(
+    String internal, {
+    String? resourceType,
+    int limit = 60,
+    int offset = 0,
+  }) async => TagItemsResponse.fromJson(
+    await _json(
+      'GET',
+      '/api/tags/${_seg(internal)}/items',
+      query: {'resource_type': resourceType, 'limit': '$limit', 'offset': '$offset'},
+    ),
+  );
+
+  /// A page of what sits in [folder], a folder carrying tag [internal].
+  Future<TagFolderItemsResponse> tagFolderItems(
+    String internal,
+    String resourceType,
+    String folder, {
+    int limit = 60,
+    int offset = 0,
+  }) async => TagFolderItemsResponse.fromJson(
+    await _json(
+      'GET',
+      '/api/tags/${_seg(internal)}/folder-items',
+      query: {
+        'resource_type': resourceType,
+        'folder': folder,
+        'limit': '$limit',
+        'offset': '$offset',
+      },
+    ),
+  );
+
+  /// Renames a tag (GMs and admins); its key may change, or it may join a
+  /// tag of that name already.
+  Future<TagRenamedResponse> renameTag(String internal, String display) async =>
+      TagRenamedResponse.fromJson(
+        await _json('PATCH', '/api/tags/${_seg(internal)}', body: {'display': display}),
+      );
+
+  /// Takes a tag off everything that carries it (GMs and admins).
+  Future<void> deleteTag(String internal) => _send('DELETE', '/api/tags/${_seg(internal)}');
+
+  /// An archive of what carries tag [tag]: all of it (`tag`), one type
+  /// (`tag_type`), or one tagged folder (`tag_folder`).
+  Future<StreamedDownload> streamTagArchive(
+    String type,
+    String tag, {
+    String? resourceType,
+    String? folder,
+    String format = 'zip',
+  }) => _stream(
+    '/api/downloads/archive',
+    query: {
+      'type': type,
+      'tag': tag,
+      'resource_type': resourceType,
+      'folder': folder,
+      'fmt': format,
+    },
+  );
+
   Future<List<TagListItem>> tags() async =>
       TagsResponse.fromJson(await _json('GET', '/api/tags')).tags;
 

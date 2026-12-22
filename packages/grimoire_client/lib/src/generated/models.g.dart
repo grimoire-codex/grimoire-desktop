@@ -9364,6 +9364,21 @@ class SystemSummary {
   };
 }
 
+/// One page of the items inside a tagged folder.
+class TagFolderItemsResponse {
+  const TagFolderItemsResponse({this.items = const [], this.total = 0});
+
+  factory TagFolderItemsResponse.fromJson(Map<String, Object?> json) => TagFolderItemsResponse(
+    items: readList(json['items'], (e) => e) ?? const [],
+    total: readInt(json['total']) ?? 0,
+  );
+
+  final List<Object?> items;
+  final int total;
+
+  Map<String, Object?> toJson() => {'items': items.map((e) => e).toList(), 'total': total};
+}
+
 /// A tag's summary plus one page of the items carrying it directly.
 class TagItemsResponse {
   const TagItemsResponse({
@@ -9441,6 +9456,21 @@ class TagListItem {
     'internal': internal,
     'is_favorite': isFavorite,
   };
+}
+
+/// The result of a rename or merge — no `category` is returned by either.
+class TagRenamedResponse {
+  const TagRenamedResponse({this.display = '', this.internal = ''});
+
+  factory TagRenamedResponse.fromJson(Map<String, Object?> json) => TagRenamedResponse(
+    display: readString(json['display']) ?? '',
+    internal: readString(json['internal']) ?? '',
+  );
+
+  final String display;
+  final String internal;
+
+  Map<String, Object?> toJson() => {'display': display, 'internal': internal};
 }
 
 class TaggedAudioItem {

@@ -265,3 +265,7 @@ CodexSubmitResponse
 BookBulkResult
 BulkResult
 BulkTagResult
+
+# Library extras: Favorites and Tags pages
+TagFolderItemsResponse
+TagRenamedResponse

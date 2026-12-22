@@ -188,7 +188,12 @@ server that offers only SSO is signed in to with an API key.
      books picked (Shift for a run of them, or all of a grid's systems), tags added to them
      all, books added to a campaign together, and a bulk editor stepping through each with
      the same fields, values given to all of them, Fetch metadata for each, and only what
-     changed saved together, any refused named. Still to come: metadata editing, scrapers and Grimoire Codex DB, bulk edits, the
+     changed saved together, any refused named; the Favorites page (favorite tags as chips,
+     then each kind of thing in a section of its own, folded away when asked); and the Tags
+     page: every tag grouped by kind, found, sorted A to Z or by use, favorites only, and
+     what carries the chosen one (each kind a page at a time, the folders tagged with it to
+     open), downloaded whole, by kind or by folder, and renamed or deleted by GMs and admins.
+     Still to come: metadata editing, scrapers and Grimoire Codex DB, bulk edits, the
      Favorites and Tags pages, share links, duplicates and the file manager.
    - The GM screen, wargames (armies
      and leagues), and the editors (VTT map editor, token creator).

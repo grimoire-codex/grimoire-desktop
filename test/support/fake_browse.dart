@@ -27,7 +27,11 @@ class FakeBrowse {
         'is_default': isDefault,
       });
 
-  http.Response? handle(http.Request r) {
+  http.Response? handle(
+    http.Request r, {
+    List<Map<String, Object?>> systems = const [],
+    List<Map<String, Object?>> books = const [],
+  }) {
     final path = r.url.path;
     if (!path.startsWith('/api/saved-filters') &&
         !path.startsWith('/api/pins') &&
@@ -89,7 +93,7 @@ class FakeBrowse {
             for (final f in favorites)
               {'item_type': f.split(':').first, 'item_id': f.split(':').skip(1).join(':')},
           ],
-          'items': const [],
+          'items': [for (final f in favorites) _describe(f, systems, books)],
         });
       case ('POST', '/api/favorites'):
         final b = body();
@@ -121,6 +125,29 @@ class FakeBrowse {
       return http.Response('', 204);
     }
     return null;
+  }
+
+  /// A favorite as the server describes it.
+  static Map<String, Object?> _describe(
+    String key,
+    List<Map<String, Object?>> systems,
+    List<Map<String, Object?>> books,
+  ) {
+    final type = key.split(':').first;
+    final id = key.split(':').skip(1).join(':');
+    final system = systems.where((x) => x['id'] == id).firstOrNull;
+    final book = books.where((x) => x['id'] == id).firstOrNull;
+    return switch (type) {
+      'system' => {'item_type': 'system', 'item_id': id, 'name': system?['name'] ?? id},
+      'book' => {
+        'item_type': 'book',
+        'item_id': id,
+        'title': book?['title'] ?? id,
+        'page_count': book?['page_count'],
+      },
+      'tag' => {'item_type': 'tag', 'item_id': id, 'display': id, 'internal': id, 'count': 1},
+      _ => {'item_type': type, 'item_id': id, 'filename': '$id.png', 'has_thumbnail': false},
+    };
   }
 
   http.Response _json(Object body, [int status = 200]) =>
