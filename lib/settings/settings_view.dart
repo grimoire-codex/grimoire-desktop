@@ -20,6 +20,7 @@ import 'overview_section.dart';
 import 'people_sections.dart';
 import 'preference_sections.dart';
 import 'settings_common.dart';
+import 'share_link_sections.dart';
 import 'sidebar_sections.dart';
 import 'sign_in_sections.dart';
 
@@ -88,15 +89,24 @@ final settingsAreas = <SettingsArea>[
   SettingsArea(
     id: 'connections',
     title: 'Connections',
-    description: 'Reading apps and API keys.',
+    description: 'Reading apps, API keys and share links.',
     icon: Icons.link,
     entries: const [
       (id: 'opds', title: 'OPDS feed', keywords: 'e-reader, kavita, panels, chunky, feed, ebook'),
       (id: 'api-keys', title: 'API keys', keywords: 'token, scripts, mcp, homepage, automation'),
+      (
+        id: 'share-links',
+        title: 'Share links',
+        keywords: 'share, public link, revoke, password, expire, vtt, discord',
+      ),
     ],
     build: (me, ui) => [
       const OpdsSection(),
       if ((ui?.apiKeysEnabled ?? false) && me.apiKeysAllowed) const ApiKeysSection(),
+      // Listed while the server has share links at all, so someone whose
+      // permission was withdrawn can still revoke what they made.
+      if ((ui?.shareLinksEnabled ?? false) && me.role != 'guest')
+        ShareLinksSection(canShare: canShareLinks(me, ui)),
     ],
   ),
   SettingsArea(
@@ -138,7 +148,7 @@ final settingsAreas = <SettingsArea>[
     title: 'Access',
     description:
         'What people can see and do across the server: restricted categories and folders, '
-        'campaign upload limits, and every API key in use.',
+        'campaign upload limits, every API key in use, and who may make share links.',
     icon: Icons.shield_outlined,
     server: true,
     entries: const [
@@ -158,12 +168,18 @@ final settingsAreas = <SettingsArea>[
         keywords: 'upload, files, limit, size, megabytes, mb, quota',
       ),
       (id: 'all-api-keys', title: 'All API keys', keywords: 'api keys, tokens, revoke, apps'),
+      (
+        id: 'share-link-roles',
+        title: 'Share links by role',
+        keywords: 'share links, public link, gm, player, roles, permission',
+      ),
     ],
     build: (me, ui) => [
       const CategoryAccessSection(),
       const FolderAccessSection(),
       const CampaignUploadsSection(),
       if (ui?.apiKeysEnabled ?? false) const ApiKeysSection(all: true),
+      const ShareLinkRolesSection(),
     ],
   ),
   SettingsArea(

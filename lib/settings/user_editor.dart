@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grimoire_client/grimoire_client.dart';
 
+import '../share/share_links.dart';
 import '../app/theme.dart';
 import '../sources/client_providers.dart';
 import '../widgets/async_body.dart';
@@ -192,6 +193,7 @@ class _UserEditorState extends ConsumerState<UserEditor> {
           if (!widget.isSelf) ...[const Divider(height: 32), _AccessGrants(user: _user)],
           const Divider(height: 32),
           _Campaigns(user: _user),
+          if (widget.shareLinksOn) ...[const Divider(height: 32), _ShareLinks(user: _user)],
           const Divider(height: 32),
           Align(
             alignment: Alignment.centerRight,
@@ -622,6 +624,34 @@ class _Campaigns extends ConsumerWidget {
       expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
       title: Text('Campaigns (${user.campaignCount})', style: _heading.copyWith(fontSize: 14)),
       children: [_CampaignList(userId: user.id)],
+    ),
+  );
+}
+
+/// Every share link an account made, fetched only once opened. The admin can
+/// revoke any of them; one suspended because its owner lost the permission is
+/// listed as such, since it comes back if the permission does.
+class _ShareLinks extends StatelessWidget {
+  const _ShareLinks({required this.user});
+
+  final UserOut user;
+
+  @override
+  Widget build(BuildContext context) => Theme(
+    data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+    child: ExpansionTile(
+      key: Key('user-share-links-${user.id}'),
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: EdgeInsets.zero,
+      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+      title: Text('Share links', style: _heading.copyWith(fontSize: 14)),
+      children: [
+        ShareLinkList(
+          query: (type: null, id: null, userId: user.id),
+          emptyText: 'No share links.',
+          showItem: true,
+        ),
+      ],
     ),
   );
 }

@@ -192,9 +192,12 @@ server that offers only SSO is signed in to with an API key.
      then each kind of thing in a section of its own, folded away when asked); and the Tags
      page: every tag grouped by kind, found, sorted A to Z or by use, favorites only, and
      what carries the chosen one (each kind a page at a time, the folders tagged with it to
-     open), downloaded whole, by kind or by folder, and renamed or deleted by GMs and admins.
-     Still to come: metadata editing, scrapers and Grimoire Codex DB, bulk edits, the
-     Favorites and Tags pages, share links, duplicates and the file manager.
+     open), downloaded whole, by kind or by folder, and renamed or deleted by GMs and admins;
+     and share links: a public link to a book, map, token or track, made from the book menu,
+     the reader or the item's page (a label, an expiry, an optional password), copied as the
+     share page or the file itself, revoked and deleted, with your own links in Settings, the
+     roles that may share under Access, and each user's links in People.
+     Still to come: duplicates and the file manager.
    - The GM screen, wargames (armies
      and leagues), and the editors (VTT map editor, token creator).
 4. **Shipping.** Developer ID signing and notarization, a DMG, and Sparkle updates.

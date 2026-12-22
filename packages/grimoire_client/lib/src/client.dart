@@ -2297,6 +2297,53 @@ class GrimoireClient {
     },
   );
 
+  // ------------------------------------------------------------ share links
+
+  /// This user's share links, newest first; with [resourceType] and
+  /// [resourceId], only those for that one item. Revoked links stay listed.
+  Future<List<ShareLinkOut>> shareLinks({String? resourceType, String? resourceId}) async => _list(
+    await _jsonAny(
+      'GET',
+      '/api/share-links',
+      query: {'resource_type': resourceType, 'resource_id': resourceId},
+    ),
+    ShareLinkOut.fromJson,
+  );
+
+  /// Every share link user [userId] made (admins only).
+  Future<List<ShareLinkOut>> userShareLinks(String userId) async =>
+      _list(await _jsonAny('GET', '/api/share-links/users/${_seg(userId)}'), ShareLinkOut.fromJson);
+
+  /// A new link to item [resourceId] of [resourceType] (book, map, token,
+  /// audio or model). A null [expiresInDays] never expires; an empty
+  /// [password] means none.
+  Future<ShareLinkOut> createShareLink({
+    required String resourceType,
+    required String resourceId,
+    String label = '',
+    int? expiresInDays,
+    String password = '',
+  }) async => ShareLinkOut.fromJson(
+    await _json(
+      'POST',
+      '/api/share-links',
+      body: {
+        'resource_type': resourceType,
+        'resource_id': resourceId,
+        'label': label,
+        'expires_in_days': expiresInDays,
+        if (password.isNotEmpty) 'password': password,
+      },
+    ),
+  );
+
+  /// Stops link [id] working; it stays listed, as revoked.
+  Future<ShareLinkOut> revokeShareLink(String id) async =>
+      ShareLinkOut.fromJson(await _json('POST', '/api/share-links/${_seg(id)}/revoke'));
+
+  /// Deletes link [id] for good.
+  Future<void> deleteShareLink(String id) => _send('DELETE', '/api/share-links/${_seg(id)}');
+
   Future<List<TagListItem>> tags() async =>
       TagsResponse.fromJson(await _json('GET', '/api/tags')).tags;
 

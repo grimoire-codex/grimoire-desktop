@@ -36,6 +36,7 @@ import 'fake_browse.dart';
 import 'fake_catalogue.dart';
 import 'fake_compendium.dart';
 import 'fake_metadata.dart';
+import 'fake_share.dart';
 import 'fake_shelf.dart';
 import 'fake_library_tools.dart';
 import 'fake_people.dart';
@@ -133,6 +134,7 @@ class FakeGrimoire {
   final shelf = FakeShelf();
   final compendium = FakeCompendium();
   final metadata = FakeMetadata();
+  final share = FakeShare();
 
   /// A tiny PNG, for files that must draw.
   static List<int> get png => _png;
@@ -1263,6 +1265,8 @@ class FakeGrimoire {
       }
       return settingsReply;
     }
+    final shareReply = share.handle(r, me);
+    if (shareReply != null) return shareReply;
     final contentReply = _content(r);
     if (contentReply != null) return contentReply;
     final campaignReply = _campaigns(r);

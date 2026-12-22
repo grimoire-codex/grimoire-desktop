@@ -14,6 +14,7 @@ import '../library/library_providers.dart';
 import '../library/reading.dart';
 import '../widgets/async_body.dart';
 import '../library/library_repository.dart';
+import '../share/share_links.dart';
 import 'page_image.dart';
 import 'toc_panel.dart';
 
@@ -217,6 +218,7 @@ class _ReaderState extends ConsumerState<_Reader> {
               setState(() => _fit = 1.0);
               _keepPage();
             },
+            share: ShareButton(type: 'book', id: book.id, title: book.title),
             externalLabel: library?.externalLinkLabel ?? '',
             onOpenExternally: () {
               final link = library?.externalLink(book);
@@ -306,6 +308,7 @@ class _ReaderBar extends StatelessWidget {
     required this.onZoomOut,
     required this.onZoomIn,
     required this.onFitWidth,
+    required this.share,
     required this.externalLabel,
     required this.onOpenExternally,
   });
@@ -322,6 +325,7 @@ class _ReaderBar extends StatelessWidget {
   final VoidCallback onZoomOut;
   final VoidCallback onZoomIn;
   final VoidCallback onFitWidth;
+  final Widget share;
   final String externalLabel;
   final VoidCallback onOpenExternally;
 
@@ -385,6 +389,7 @@ class _ReaderBar extends StatelessWidget {
             icon: const Icon(Icons.fit_screen_outlined, size: 20),
             onPressed: onFitWidth,
           ),
+          share,
           IconButton(
             tooltip: externalLabel,
             icon: const Icon(Icons.open_in_new, size: 18),

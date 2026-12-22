@@ -8712,6 +8712,94 @@ class SetupRequest {
   Map<String, Object?> toJson() => {'password': password, 'username': username};
 }
 
+class ShareLinkOut {
+  const ShareLinkOut({
+    this.createdAt,
+    this.expiresAt,
+    this.fileUrl,
+    this.filename = '',
+    this.hasPassword = false,
+    this.id = '',
+    this.label = '',
+    this.lastUsedAt,
+    this.resourceId = '',
+    this.resourceName = '',
+    this.resourceType = '',
+    this.revokedAt,
+    this.state = '',
+    this.url,
+    this.useCount = 0,
+    this.userId,
+    this.username,
+    this.variant,
+    this.variantOptions,
+  });
+
+  factory ShareLinkOut.fromJson(Map<String, Object?> json) => ShareLinkOut(
+    createdAt: readString(json['created_at']),
+    expiresAt: readString(json['expires_at']),
+    fileUrl: readString(json['file_url']),
+    filename: readString(json['filename']) ?? '',
+    hasPassword: readBool(json['has_password']) ?? false,
+    id: readString(json['id']) ?? '',
+    label: readString(json['label']) ?? '',
+    lastUsedAt: readString(json['last_used_at']),
+    resourceId: readString(json['resource_id']) ?? '',
+    resourceName: readString(json['resource_name']) ?? '',
+    resourceType: readString(json['resource_type']) ?? '',
+    revokedAt: readString(json['revoked_at']),
+    state: readString(json['state']) ?? '',
+    url: readString(json['url']),
+    useCount: readInt(json['use_count']) ?? 0,
+    userId: readString(json['user_id']),
+    username: readString(json['username']),
+    variant: readString(json['variant']),
+    variantOptions: readMap(json['variant_options'], (e) => e),
+  );
+
+  final String? createdAt;
+  final String? expiresAt;
+  final String? fileUrl;
+  final String filename;
+  final bool hasPassword;
+  final String id;
+  final String label;
+  final String? lastUsedAt;
+  final String resourceId;
+  final String resourceName;
+  final String resourceType;
+  final String? revokedAt;
+  final String state;
+  final String? url;
+  final int useCount;
+  final String? userId;
+  final String? username;
+  final String? variant;
+  final Map<String, Object?>? variantOptions;
+
+  Map<String, Object?> toJson() => {
+    'created_at': createdAt,
+    'expires_at': expiresAt,
+    'file_url': fileUrl,
+    'filename': filename,
+    'has_password': hasPassword,
+    'id': id,
+    'label': label,
+    'last_used_at': lastUsedAt,
+    'resource_id': resourceId,
+    'resource_name': resourceName,
+    'resource_type': resourceType,
+    'revoked_at': revokedAt,
+    'state': state,
+    'url': url,
+    'use_count': useCount,
+    'user_id': userId,
+    'username': username,
+    'variant': variant,
+    'variant_options': variantOptions,
+  };
+}
+
 /// One blank sheet a member can duplicate.
 class SheetSourceOut {
   const SheetSourceOut({this.id = '', this.name = ''});

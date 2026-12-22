@@ -9,6 +9,7 @@ import 'package:grimoire_client/grimoire_client.dart';
 import '../app/theme.dart';
 import '../campaigns/campaign_providers.dart' show uiSettingsProvider;
 import '../media/add_to_campaign.dart';
+import '../share/share_links.dart';
 import '../sources/client_providers.dart';
 import '../sources/current_user.dart';
 import '../widgets/async_body.dart';
@@ -19,10 +20,10 @@ import 'library_providers.dart';
 import 'reading.dart';
 import 'system_filters.dart' show tell;
 
-enum _Action { details, edit, favorite, campaign, download, versions, reset, reocr, rescan }
+enum _Action { details, edit, favorite, campaign, download, share, versions, reset, reocr, rescan }
 
 /// Opens a book's menu at [position]: its details, favorite, adding it to a
-/// campaign, downloading it or one of its versions, starting it over, and, for
+/// campaign, downloading it or one of its versions, a share link, starting it over, and, for
 /// GMs and admins, reading it again. Mirrors the web's BookActionsMenu.
 Future<void> showBookMenu(
   BuildContext context,
@@ -37,6 +38,7 @@ Future<void> showBookMenu(
   final favorite = ref.read(favoritesProvider).value?.contains('book:${book.id}') ?? false;
   final started = ref.read(readingProvider).pages.containsKey(book.id);
   final editor = onServer && (role == 'admin' || role == 'gm');
+  final share = ref.read(canShareProvider);
   final pdf = book.mimeType == null || book.mimeType == 'application/pdf';
   final processed = book.indexed == true || book.indexFailed == true;
 
@@ -67,6 +69,7 @@ Future<void> showBookMenu(
       if (onServer && !guest && !hideCampaigns)
         item(_Action.campaign, Icons.playlist_add, 'Add to campaign…'),
       if (onServer) item(_Action.download, Icons.download_outlined, 'Download'),
+      if (share) item(_Action.share, Icons.share_outlined, 'Share link…'),
       if (book.variantCount > 0)
         item(_Action.versions, Icons.layers_outlined, 'Versions (${book.variantCount + 1})…'),
       if (started) item(_Action.reset, Icons.restart_alt, 'Reset reading progress'),
@@ -101,6 +104,8 @@ Future<void> showBookMenu(
       );
     case _Action.download:
       await downloadBook(context, ref, book.id, book.filename);
+    case _Action.share:
+      await showShareDialog(context, type: 'book', id: book.id, title: book.title);
     case _Action.versions:
       await showDialog<void>(
         context: context,

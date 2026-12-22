@@ -10,6 +10,7 @@ import '../app/theme.dart';
 import '../campaigns/campaign_providers.dart';
 import '../sources/client_providers.dart';
 import '../sources/current_user.dart';
+import '../share/share_links.dart';
 import '../widgets/async_body.dart';
 import '../widgets/open_file.dart';
 import '../widgets/save_file.dart';
@@ -18,7 +19,7 @@ import 'gallery_kind.dart';
 import 'tag_editor.dart';
 
 // The page an item of a gallery opens on: a toolbar (back, previous and
-// next, versions, downloads, adding it to a campaign), the item itself, and
+// next, versions, downloads, a share link, adding it to a campaign), the item itself, and
 // its details beside it. Maps and tokens each fill in their own parts.
 
 /// Shows [message], dropping any still waiting, so the newest is seen.
@@ -305,6 +306,7 @@ class MediaPage extends ConsumerWidget {
             ],
             child: const _MenuLabel(Icons.download_outlined, 'Download'),
           ),
+          ShareButton(type: _type, id: id, title: title),
           if (!guest && settings?.hideCampaigns != true) ...[
             const SizedBox(width: 8),
             OutlinedButton.icon(
