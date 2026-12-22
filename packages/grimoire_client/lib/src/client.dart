@@ -703,6 +703,92 @@ class GrimoireClient {
   Future<void> removeSystemCover(String systemId) =>
       _send('DELETE', '/api/systems/${_seg(systemId)}/cover');
 
+  // Versions (admins): what each is, which leads, and leaving or deleting one.
+
+  /// Says what version [id] is: its [kind] and an optional [label].
+  Future<void> describeVersion(String type, String id, String kind, String label) => _send(
+    'POST',
+    '/api/duplicates/describe',
+    body: {'resource_type': type, 'id': id, 'kind': kind, 'label': label},
+  );
+
+  /// Makes version [newMainId] the family's main entry in place of [oldMainId],
+  /// which becomes a version of it described by [kind] and [label].
+  Future<void> promoteVersion(
+    String type, {
+    required String newMainId,
+    required String oldMainId,
+    String kind = 'version',
+    String label = '',
+  }) => _send(
+    'POST',
+    '/api/duplicates/promote',
+    body: {
+      'resource_type': type,
+      'new_parent_id': newMainId,
+      'old_parent_id': oldMainId,
+      'kind': kind,
+      'label': label,
+    },
+  );
+
+  /// Takes versions [ids] out of their family: each stands on its own again.
+  Future<void> unlinkVersions(String type, List<String> ids) =>
+      _send('POST', '/api/duplicates/unlink', body: {'resource_type': type, 'ids': ids});
+
+  /// Deletes version [id]: its entry, and its file too with [deleteFile].
+  Future<void> deleteVersion(String type, String id, {required bool deleteFile}) => _send(
+    'DELETE',
+    '/api/duplicates/items/${_seg(type)}/${_seg(id)}',
+    body: {'delete_file': deleteFile},
+  );
+
+  // A book on other systems' shelves (GMs and admins).
+
+  /// The systems a book is shown on besides its own.
+  Future<List<BookSystemLinkRef>> bookSystems(String bookId) async => _list(
+    await _jsonAny('GET', '/api/books/${_seg(bookId)}/systems'),
+    BookSystemLinkRef.fromJson,
+  );
+
+  /// Shows a book on [systemId]'s shelf too, in [category] there.
+  Future<List<BookSystemLinkRef>> addBookSystem(
+    String bookId,
+    String systemId, {
+    String? category,
+  }) async => _list(
+    _decode(
+      await _send(
+        'POST',
+        '/api/books/${_seg(bookId)}/systems',
+        body: {'system_id': systemId, 'category': ?category},
+      ),
+    ),
+    BookSystemLinkRef.fromJson,
+  );
+
+  /// Moves a linked book to [category] on [systemId]'s shelf.
+  Future<List<BookSystemLinkRef>> setBookSystemCategory(
+    String bookId,
+    String systemId,
+    String? category,
+  ) async => _list(
+    _decode(
+      await _send(
+        'PATCH',
+        '/api/books/${_seg(bookId)}/systems/${_seg(systemId)}',
+        body: {'category': category},
+      ),
+    ),
+    BookSystemLinkRef.fromJson,
+  );
+
+  /// Takes a book off [systemId]'s shelf; it stays on its own.
+  Future<List<BookSystemLinkRef>> removeBookSystem(String bookId, String systemId) async => _list(
+    _decode(await _send('DELETE', '/api/books/${_seg(bookId)}/systems/${_seg(systemId)}')),
+    BookSystemLinkRef.fromJson,
+  );
+
   /// A book's file as stored, read as it arrives rather than held in memory.
   Future<StreamedDownload> streamBookFile(String bookId) =>
       _stream('/api/books/${_seg(bookId)}/file');

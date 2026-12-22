@@ -176,8 +176,10 @@ server that offers only SSO is signed in to with an API key.
      who can see it) and a system's (name, description, family, parent system, edition,
      license, year, genres, tags, dice and materials, publishers, links, character
      builders, its cover book, explicit content and who can see it), saving only what
-     changed, with covers uploaded or taken away, and an empty system deleted. Still to
-     come: metadata editing, scrapers and Grimoire Codex DB, bulk edits, the
+     changed, with covers uploaded or taken away, and an empty system deleted; a book's
+     versions for admins (what each is, which leads, unlinking one, deleting its entry or
+     its file too); and the other systems' shelves a book is shown on, each in a category
+     there. Still to come: metadata editing, scrapers and Grimoire Codex DB, bulk edits, the
      Favorites and Tags pages, share links, duplicates and the file manager.
    - The GM screen, wargames (armies
      and leagues), and the editors (VTT map editor, token creator).

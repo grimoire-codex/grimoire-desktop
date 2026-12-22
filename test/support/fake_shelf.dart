@@ -34,6 +34,12 @@ class FakeShelf {
   /// Systems a campaign uses, which the server refuses to delete.
   final usedSystems = <String>{};
 
+  /// Version changes asked for: `describe <id> <kind> <label>`, `promote <new> <old>`...
+  final versionJobs = <String>[];
+
+  /// The other shelves each book is on: system id to category there.
+  final bookLinks = <String, Map<String, String?>>{};
+
   http.Response? handle(
     http.Request r,
     List<Map<String, Object?>> systems,
@@ -48,6 +54,84 @@ class FakeShelf {
         200,
         headers: {'content-type': 'application/zip'},
       );
+    }
+    final dup = RegExp(r'^/api/duplicates/(describe|promote|unlink|items/book/(.+))$')
+        .firstMatch(path);
+    if (dup != null) {
+      final b = r.body.isEmpty
+          ? <String, Object?>{}
+          : (jsonDecode(r.body) as Map).cast<String, Object?>();
+      if (me['role'] != 'admin') return _json({'detail': 'Admin access required'}, 403);
+      List<Map<String, Object?>> variantsOf(Map<String, Object?> book) => [
+        for (final v in (book['variants'] as List?) ?? const []) (v as Map).cast<String, Object?>(),
+      ];
+      switch (dup.group(1)) {
+        case 'describe':
+          versionJobs.add('describe ${b['id']} ${b['kind']} ${b['label']}');
+          for (final book in books) {
+            final vs = variantsOf(book);
+            for (final v in vs) {
+              if (v['id'] == b['id']) {
+                v
+                  ..['kind'] = b['kind']
+                  ..['label'] = b['label'];
+              }
+            }
+            book['variants'] = vs;
+          }
+        case 'promote':
+          versionJobs.add('promote ${b['new_parent_id']} ${b['old_parent_id']} ${b['kind']}');
+        case 'unlink':
+          versionJobs.add('unlink ${(b['ids']! as List).join(',')}');
+          for (final book in books) {
+            book['variants'] = [
+              for (final v in variantsOf(book))
+                if (!(b['ids']! as List).contains(v['id'])) v,
+            ];
+            book['variant_count'] = (book['variants']! as List).length;
+          }
+        default:
+          final id = Uri.decodeComponent(dup.group(2)!);
+          versionJobs.add('delete $id ${b['delete_file'] == true ? 'with file' : 'entry only'}');
+          for (final book in books) {
+            book['variants'] = [
+              for (final v in variantsOf(book))
+                if (v['id'] != id) v,
+            ];
+            book['variant_count'] = (book['variants']! as List).length;
+          }
+      }
+      return _json({'status': 'ok'});
+    }
+    final links = RegExp(r'^/api/books/([^/]+)/systems(?:/([^/]+))?$').firstMatch(path);
+    if (links != null) {
+      final bookId = Uri.decodeComponent(links.group(1)!);
+      final on = bookLinks.putIfAbsent(bookId, () => {});
+      if (r.method != 'GET' && me['role'] == 'player') {
+        return _json({'detail': 'GM or admin access required'}, 403);
+      }
+      final b = r.body.isEmpty
+          ? <String, Object?>{}
+          : (jsonDecode(r.body) as Map).cast<String, Object?>();
+      final target = links.group(2) == null ? null : Uri.decodeComponent(links.group(2)!);
+      switch (r.method) {
+        case 'POST':
+          on['${b['system_id']}'] = b['category'] as String?;
+        case 'PATCH':
+          on[target!] = b['category'] as String?;
+        case 'DELETE':
+          on.remove(target);
+      }
+      return _json([
+        for (final e in on.entries)
+          {
+            'id': e.key,
+            'name': systems.where((x) => x['id'] == e.key).firstOrNull?['name'] ?? e.key,
+            'category': e.value,
+            'game_type': 'ttrpg',
+            'is_one_page': false,
+          },
+      ]);
     }
     final edit = RegExp(r'^/api/(books|systems)/([^/]+)(/cover)?$').firstMatch(path);
     if (edit != null && r.method != 'GET') {

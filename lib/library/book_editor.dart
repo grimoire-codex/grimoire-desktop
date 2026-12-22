@@ -8,6 +8,7 @@ import '../sources/client_providers.dart';
 import '../sources/current_user.dart';
 import '../widgets/async_body.dart';
 import '../widgets/pick_image.dart';
+import 'book_versions.dart';
 import 'library_providers.dart';
 import 'metadata_fields.dart';
 import 'system_filters.dart' show tell;
@@ -393,6 +394,12 @@ class _BookFormState extends ConsumerState<_BookForm> {
                         effective: b.effectiveAccessLevel,
                         onChanged: (v) => _set('access_level', v),
                       ),
+                    if (admin && b.variants.isNotEmpty) ...[
+                      const Divider(),
+                      BookVersionsSection(book: b),
+                    ],
+                    const Divider(),
+                    AlsoShownInSection(book: b),
                     if (_error != null)
                       Text(
                         _error!,
