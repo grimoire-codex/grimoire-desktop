@@ -101,9 +101,16 @@ Future<void> openMap(WidgetTester tester, String key) async {
 }
 
 /// Waits for the map's picture to decode, which happens outside fake time.
+/// Another map's may still be up, so it is over once nothing moves: a picture
+/// on its way has a spinner.
 Future<void> drawn(WidgetTester tester) async {
-  await settleIo(tester, () => mapPicture.evaluate().isNotEmpty);
-  await tester.pumpAndSettle();
+  var still = 0;
+  for (var i = 0; i < 200 && still < 3; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester.pump(const Duration(milliseconds: 100));
+    still = tester.binding.hasScheduledFrame ? 0 : still + 1;
+  }
+  expect(still, 3, reason: 'the map is still loading');
 }
 
 Future<void> tapKey(WidgetTester tester, String key) async {
