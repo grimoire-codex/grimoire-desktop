@@ -84,12 +84,21 @@ class _SignInFormState extends State<SignInForm> {
             ? 'Wrong username or password.'
             : e.isUnauthorized
             ? "That API key wasn't accepted."
+            : e.isForbidden && _useApiKey
+            ? _keyRefused(e)
             : describeError(e),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  /// Why a key that exists is turned away: older servers let no key ask who
+  /// is signed in. Anything else, the server explains.
+  static String _keyRefused(GrimoireException e) => e.message.contains('for this endpoint')
+      ? "This server's version of Grimoire can't sign apps in with an API key. "
+            'Update Grimoire on the server, then try again.'
+      : e.message;
 
   @override
   Widget build(BuildContext context) {
@@ -116,8 +125,8 @@ class _SignInFormState extends State<SignInForm> {
           if (!_passwordsAllowed) ...[
             Text(
               "This server signs in with single sign-on, which this app doesn't support "
-              "yet. Create an API key in Grimoire's settings (your admin may need to allow it) "
-              'and paste it here.',
+              "yet. Create an API key in Grimoire's settings (your admin may need to allow it), "
+              'let it read and write everything you want to use here, and paste it in.',
               style: text.bodySmall?.copyWith(color: GrimoireColors.textDim),
             ),
             const SizedBox(height: 16),

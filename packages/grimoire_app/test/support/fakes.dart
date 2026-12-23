@@ -194,6 +194,9 @@ class FakeGrimoire {
   /// `/api/settings/ui` overrides: hidden sections, uploads turned off.
   final uiSettings = <String, Object?>{};
 
+  /// What every request with an API key is refused with (403), if any.
+  String? keysRefused;
+
   /// Whether guests may sign in and be made (`guest_access_enabled`).
   bool guestAccess = false;
 
@@ -1254,6 +1257,9 @@ class FakeGrimoire {
         });
     }
     if (!_authorized(r)) return json({'detail': 'Not authenticated'}, 401);
+    if (keysRefused case final why? when r.headers.containsKey('X-API-Key')) {
+      return json({'detail': why}, 403);
+    }
     if (path == '/api/auth/me') return json(user);
     final accountReply = account.handle(r, me);
     if (accountReply != null) return accountReply;

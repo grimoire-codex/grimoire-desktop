@@ -156,7 +156,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text("That API key wasn't accepted."), findsOneWidget);
 
+    // As a server answers from before keys could ask who is signed in.
+    server.keysRefused = 'API keys cannot be used for this endpoint';
     await tester.enterText(find.byKey(const Key('api-key')), 'good-key');
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Update Grimoire on the server'), findsOneWidget);
+    server.keysRefused = 'API keys are not enabled for your account';
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+    await tester.pumpAndSettle();
+    expect(find.text('API keys are not enabled for your account'), findsOneWidget);
+    expect(store.sources, isEmpty);
+
+    server.keysRefused = null;
     await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
     await tester.pumpAndSettle();
     expect(store.credentials[store.sources.single.id]?.apiKey, 'good-key');
