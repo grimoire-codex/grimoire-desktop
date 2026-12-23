@@ -28,6 +28,7 @@ class GrimoireClient {
     this.userAgent,
     this.onCredentialsChanged,
     this.timeout = const Duration(seconds: 30),
+    this.busyDelays = const [Duration(seconds: 1), Duration(seconds: 2), Duration(seconds: 4)],
   }) : _http = httpClient ?? http.Client();
 
   /// The server's base URL, without `/api` (see `normalizeServerUrl`).
@@ -41,6 +42,14 @@ class GrimoireClient {
   final void Function(Credentials credentials)? onCredentialsChanged;
 
   final Duration timeout;
+
+  /// How long to wait before each new request for a page the server was too
+  /// busy to render: one retry per entry, as the web reader backs off.
+  final List<Duration> busyDelays;
+
+  /// Told after every request whether the server could be reached: false when
+  /// nothing answered, or a proxy answered that the server behind it is gone.
+  void Function(bool reached)? onReached;
 
   final http.Client _http;
   Credentials _credentials;
@@ -1087,8 +1096,45 @@ class GrimoireClient {
   // -------------------------------------------------------------- images
 
   /// A page rendered by the server (WebP), numbered from 1.
-  Future<Uint8List> pageImage(String bookId, int page, {int width = 1200}) =>
-      _bytes('/api/books/${_seg(bookId)}/page/$page', query: {'width': '$width'});
+  ///
+  /// Grimoire answers 503 once too many pages are rendering at once. That says
+  /// nothing about this page, so it is asked for again after [busyDelays].
+  Future<Uint8List> pageImage(String bookId, int page, {int width = 1200}) async {
+    final path = '/api/books/${_seg(bookId)}/page/$page';
+    for (var attempt = 0; ; attempt++) {
+      try {
+        return await _bytes(path, query: {'width': '$width'});
+      } on GrimoireException catch (e) {
+        if (e.statusCode != 503 || attempt >= busyDelays.length) rethrow;
+        await Future<void>.delayed(busyRetryDelay(e.retryAfter, busyDelays[attempt]));
+      }
+    }
+  }
+
+  // ----------------------------------------------------------- bookmarks
+
+  /// The user's bookmarks in a book, in page order.
+  Future<List<BookmarkOut>> bookmarks(String bookId) async => _list(
+    await _jsonAny('GET', '/api/bookmarks', query: {'book_id': bookId}),
+    BookmarkOut.fromJson,
+  );
+
+  /// Bookmarks page [page] (from 1) of a book.
+  Future<BookmarkOut> addBookmark(String bookId, int page, {String? label}) async =>
+      BookmarkOut.fromJson(
+        await _json(
+          'POST',
+          '/api/bookmarks',
+          body: {'book_id': bookId, 'page_number': page, 'label': ?label},
+        ),
+      );
+
+  /// Renames a bookmark; an empty [label] goes back to naming its page.
+  Future<void> renameBookmark(String bookmarkId, String label) =>
+      _send('PATCH', '/api/bookmarks/${_seg(bookmarkId)}', body: {'label': label});
+
+  Future<void> deleteBookmark(String bookmarkId) =>
+      _send('DELETE', '/api/bookmarks/${_seg(bookmarkId)}');
 
   /// A book's cover thumbnail. [version] busts caches after a cover change.
   Future<Uint8List> bookThumbnail(String bookId, {String? version}) =>
@@ -2702,6 +2748,7 @@ class GrimoireClient {
       _errorMessage(response),
       statusCode: response.statusCode,
       detail: _errorDetail(response),
+      retryAfter: response.headers['retry-after'],
     );
   }
 
@@ -2758,10 +2805,14 @@ class GrimoireClient {
     }
     try {
       // Only the answer's start is timed: a big file takes as long as it takes.
-      return await _http.send(request).timeout(timeout);
+      final response = await _http.send(request).timeout(timeout);
+      onReached?.call(!_serverGone(response));
+      return response;
     } on TimeoutException {
+      onReached?.call(false);
       throw GrimoireException('${url.host} did not answer in time');
     } on http.ClientException catch (e) {
+      onReached?.call(false);
       throw GrimoireException('Could not reach ${url.host}: ${e.message}');
     }
   }
@@ -2813,10 +2864,14 @@ class GrimoireClient {
     if (extraHeaders != null) request.headers.addAll(extraHeaders);
     try {
       final streamed = await _http.send(request).timeout(timeout);
-      return await http.Response.fromStream(streamed).timeout(timeout);
+      final response = await http.Response.fromStream(streamed).timeout(timeout);
+      onReached?.call(!_serverGone(response));
+      return response;
     } on TimeoutException {
+      onReached?.call(false);
       throw GrimoireException('${url.host} did not answer in time');
     } on http.ClientException catch (e) {
+      onReached?.call(false);
       throw GrimoireException('Could not reach ${url.host}: ${e.message}');
     }
   }
@@ -2858,6 +2913,13 @@ class GrimoireClient {
     _credentials = next;
     onCredentialsChanged?.call(next);
   }
+
+  /// Whether a reverse proxy answered that the server behind it is down.
+  /// Grimoire answers 502 too, when a site it asked (an add-on catalogue, say)
+  /// didn't, but always as JSON; a proxy sends a web page.
+  static bool _serverGone(http.BaseResponse response) =>
+      (response.statusCode == 502 || response.statusCode == 504) &&
+      !(response.headers['content-type'] ?? '').contains('json');
 
   /// The refresh token from a response's `Set-Cookie`, if it set one.
   ///

@@ -1,6 +1,6 @@
 /// A request to a Grimoire server that did not succeed.
 class GrimoireException implements Exception {
-  const GrimoireException(this.message, {this.statusCode, this.detail});
+  const GrimoireException(this.message, {this.statusCode, this.detail, this.retryAfter});
 
   /// What went wrong, from the server's `detail` when it sent one.
   final String message;
@@ -10,6 +10,9 @@ class GrimoireException implements Exception {
 
   /// The server's `detail` when it sent an object rather than a message.
   final Map<String, Object?>? detail;
+
+  /// The server's `Retry-After`, as sent.
+  final String? retryAfter;
 
   /// The server could not be reached (no connection, DNS, timeout, TLS).
   bool get isNetwork => statusCode == null;
@@ -25,4 +28,13 @@ class GrimoireException implements Exception {
   String toString() => statusCode == null
       ? 'GrimoireException: $message'
       : 'GrimoireException($statusCode): $message';
+}
+
+/// The wait before asking a busy server again: the longer of its `Retry-After`
+/// (seconds, capped so a bad header can't stall the reader) and [backoff].
+Duration busyRetryDelay(String? retryAfter, Duration backoff) {
+  final seconds = int.tryParse(retryAfter?.trim() ?? '');
+  if (seconds == null) return backoff;
+  final asked = Duration(seconds: seconds.clamp(0, 30));
+  return asked > backoff ? asked : backoff;
 }

@@ -296,3 +296,4 @@ VariantMain
 LinkResult
 MergeMetadataResult
 GroupEdge
+BookmarkOut

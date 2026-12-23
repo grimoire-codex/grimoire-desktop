@@ -2174,6 +2174,47 @@ class BookSystemRef {
   };
 }
 
+/// One bookmark, as built by `_helpers._serialize`.
+class BookmarkOut {
+  const BookmarkOut({
+    this.bookId = '',
+    this.createdAt = '',
+    this.id = '',
+    this.label,
+    this.notes = '',
+    this.pageNumber = 0,
+    this.selectedText,
+  });
+
+  factory BookmarkOut.fromJson(Map<String, Object?> json) => BookmarkOut(
+    bookId: readString(json['book_id']) ?? '',
+    createdAt: readString(json['created_at']) ?? '',
+    id: readString(json['id']) ?? '',
+    label: readString(json['label']),
+    notes: readString(json['notes']) ?? '',
+    pageNumber: readInt(json['page_number']) ?? 0,
+    selectedText: readString(json['selected_text']),
+  );
+
+  final String bookId;
+  final String createdAt;
+  final String id;
+  final String? label;
+  final String notes;
+  final int pageNumber;
+  final String? selectedText;
+
+  Map<String, Object?> toJson() => {
+    'book_id': bookId,
+    'created_at': createdAt,
+    'id': id,
+    'label': label,
+    'notes': notes,
+    'page_number': pageNumber,
+    'selected_text': selectedText,
+  };
+}
+
 /// One row in a folder listing — a folder or an indexed/unindexed file.
 class BrowseEntry {
   const BrowseEntry({
@@ -4044,6 +4085,35 @@ class CompendiumBrowseResponse {
   };
 }
 
+/// A credit an entry must be shown under, from the pack or ruleset ``name``.
+class CompendiumCredit {
+  const CompendiumCredit({
+    this.attribution = '',
+    this.license = '',
+    this.licenseUrl = '',
+    this.name = '',
+  });
+
+  factory CompendiumCredit.fromJson(Map<String, Object?> json) => CompendiumCredit(
+    attribution: readString(json['attribution']) ?? '',
+    license: readString(json['license']) ?? '',
+    licenseUrl: readString(json['license_url']) ?? '',
+    name: readString(json['name']) ?? '',
+  );
+
+  final String attribution;
+  final String license;
+  final String licenseUrl;
+  final String name;
+
+  Map<String, Object?> toJson() => {
+    'attribution': attribution,
+    'license': license,
+    'license_url': licenseUrl,
+    'name': name,
+  };
+}
+
 /// One compendium entry, from a pack or a ruleset.
 class CompendiumEntry {
   const CompendiumEntry({
@@ -4109,10 +4179,11 @@ class CompendiumEntry {
   };
 }
 
-/// An entry with the definition it renders by.
+/// An entry with the definition it renders by and the credits it needs.
 class CompendiumEntryDetail {
   const CompendiumEntryDetail({
     this.contentType = '',
+    this.credits,
     this.data,
     this.display = '',
     this.entryId = '',
@@ -4130,6 +4201,7 @@ class CompendiumEntryDetail {
 
   factory CompendiumEntryDetail.fromJson(Map<String, Object?> json) => CompendiumEntryDetail(
     contentType: readString(json['content_type']) ?? '',
+    credits: readList(json['credits'], (e) => readObject(e, CompendiumCredit.fromJson)),
     data: readMap(json['data'], (e) => e),
     display: readString(json['display']) ?? '',
     entryId: readString(json['entry_id']) ?? '',
@@ -4147,6 +4219,7 @@ class CompendiumEntryDetail {
   );
 
   final String contentType;
+  final List<CompendiumCredit>? credits;
   final Map<String, Object?>? data;
   final String display;
   final String entryId;
@@ -4163,6 +4236,7 @@ class CompendiumEntryDetail {
 
   Map<String, Object?> toJson() => {
     'content_type': contentType,
+    'credits': credits?.map((e) => e.toJson()).toList(),
     'data': data,
     'display': display,
     'entry_id': entryId,
@@ -8840,6 +8914,7 @@ class SearchResponse {
   const SearchResponse({
     this.audio = const [],
     this.bookMatches = const [],
+    this.commonWordsOnly = false,
     this.fields = const [],
     this.maps = const [],
     this.models = const [],
@@ -8853,6 +8928,7 @@ class SearchResponse {
     audio: readList(json['audio'], (e) => readObject(e, SearchAudioHit.fromJson)) ?? const [],
     bookMatches:
         readList(json['book_matches'], (e) => readObject(e, SearchBookMatch.fromJson)) ?? const [],
+    commonWordsOnly: readBool(json['common_words_only']) ?? false,
     fields: readList(json['fields'], (e) => readString(e)) ?? const [],
     maps: readList(json['maps'], (e) => readObject(e, SearchMapHit.fromJson)) ?? const [],
     models: readList(json['models'], (e) => readObject(e, SearchModelHit.fromJson)) ?? const [],
@@ -8864,6 +8940,7 @@ class SearchResponse {
 
   final List<SearchAudioHit> audio;
   final List<SearchBookMatch> bookMatches;
+  final bool commonWordsOnly;
   final List<String> fields;
   final List<SearchMapHit> maps;
   final List<SearchModelHit> models;
@@ -8875,6 +8952,7 @@ class SearchResponse {
   Map<String, Object?> toJson() => {
     'audio': audio.map((e) => e.toJson()).toList(),
     'book_matches': bookMatches.map((e) => e.toJson()).toList(),
+    'common_words_only': commonWordsOnly,
     'fields': fields.map((e) => e).toList(),
     'maps': maps.map((e) => e.toJson()).toList(),
     'models': models.map((e) => e.toJson()).toList(),
