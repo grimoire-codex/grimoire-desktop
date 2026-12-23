@@ -112,6 +112,7 @@ void main() {
     expect(saved.guest, isTrue);
     expect(saved.username, 'Robin');
     expect(saved.toJson()['guest'], isTrue);
+    expect(Source.fromJson(saved.toJson())!.guestCampaign, 'c1');
     expect(store.credentials[saved.id]?.accessToken, 'guest-token');
     expect(store.credentials[saved.id]?.refreshToken, 'guest-refresh');
 

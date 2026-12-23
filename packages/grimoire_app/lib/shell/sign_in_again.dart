@@ -43,10 +43,19 @@ class _SignInAgainState extends ConsumerState<SignInAgain> {
 
   /// Keeps the sign-in. Someone else's downloads and pictures go first: they
   /// may be of things this person isn't let see.
-  Future<void> _signedIn(GrimoireClient client, String username, {required bool guest}) async {
-    final id = widget.source.id;
-    final before = widget.source.username;
-    if (before != null && before.toLowerCase() != username.toLowerCase()) {
+  Future<void> _signedIn(
+    GrimoireClient client,
+    String username, {
+    required bool guest,
+    String? campaign,
+  }) async {
+    final Source(:id, username: before) = widget.source;
+    // A guest's name is only a nickname, so their campaign has to match too.
+    final same =
+        before?.toLowerCase() == username.toLowerCase() &&
+        guest == widget.source.guest &&
+        campaign == widget.source.guestCampaign;
+    if (before != null && !same) {
       final kept = ref.read(offlineItemsProvider).values.any((i) => i.sourceId == id);
       unawaited(ref.read(offlineItemsProvider.notifier).removeAll(id));
       unawaited(ref.read(diskCacheProvider).forget(id));
@@ -59,7 +68,13 @@ class _SignInAgainState extends ConsumerState<SignInAgain> {
     }
     await ref
         .read(sourcesProvider.notifier)
-        .updateCredentials(id, client.credentials, username: username, guest: guest);
+        .updateCredentials(
+          id,
+          client.credentials,
+          username: username,
+          guest: guest,
+          guestCampaign: campaign,
+        );
   }
 
   @override
@@ -89,7 +104,8 @@ class _SignInAgainState extends ConsumerState<SignInAgain> {
                   if (_asGuest)
                     GuestCodeForm(
                       client: client,
-                      onSignedIn: (guest) => _signedIn(client, guest.name, guest: true),
+                      onSignedIn: (guest) =>
+                          _signedIn(client, guest.name, guest: true, campaign: guest.campaignId),
                     )
                   else
                     SignInForm(

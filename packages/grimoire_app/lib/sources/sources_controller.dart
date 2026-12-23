@@ -85,15 +85,24 @@ class SourcesController extends AsyncNotifier<SourcesState> {
     Credentials credentials, {
     String? username,
     bool? guest,
+    String? guestCampaign,
   }) async {
     final source = state.value?.byId(id);
     if (source == null) return;
     final listChanged =
         (username != null && username != source.username) ||
-        (guest != null && guest != source.guest);
+        (guest != null && (guest != source.guest || guestCampaign != source.guestCampaign));
     if (source.credentials == credentials && !listChanged) return;
     state = AsyncData(
-      _replace(id, (s) => s.copyWith(credentials: credentials, username: username, guest: guest)),
+      _replace(
+        id,
+        (s) => s.copyWith(
+          credentials: credentials,
+          username: username,
+          guest: guest,
+          guestCampaign: guestCampaign,
+        ),
+      ),
     );
     await _store.saveCredentials(id, credentials);
     if (listChanged) await _store.saveList(_current.sources, _current.activeId);

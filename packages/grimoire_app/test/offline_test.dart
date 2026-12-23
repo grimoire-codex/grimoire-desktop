@@ -67,10 +67,14 @@ void main() {
     var file = 'pdf bytes';
     Completer<void>? hold;
     http.Response? refuse;
+    // A file's bytes as they arrive, and what happens as its answer is given.
+    Stream<List<int>>? arriving;
+    void Function()? onFile;
     final asked = <String>[];
 
     setUp(() {
       (token, file, hold, refuse) = ('v1', 'pdf bytes', null, null);
+      (arriving, onFile) = (null, null);
       asked.clear();
     });
 
@@ -117,6 +121,10 @@ void main() {
             return http.StreamedResponse(Stream.value(r.bodyBytes), r.statusCode);
           }
           await hold?.future;
+          onFile?.call();
+          if (arriving case final bytes?) {
+            return http.StreamedResponse(bytes, 200, contentLength: file.length);
+          }
           return answer(utf8.encode(file), 'application/pdf');
         }),
       );
@@ -231,6 +239,86 @@ void main() {
       expect(file.readAsStringSync(), 'pdf bytes');
       await until(c, 'a/book/b1', (_) => file.parent.listSync().length == 2);
       expect(file.parent.listSync(), hasLength(2));
+    });
+
+    test('a file arrives in pieces, whole and in order', () async {
+      final c = container();
+      final pieces = [for (var i = 0; i < 200; i++) '$i,' * 50];
+      file = pieces.join();
+      arriving = Stream.fromIterable(pieces.map(utf8.encode));
+      keep(c);
+      final item = await until(c, 'a/book/b1', (i) => i?.isReady ?? false);
+      expect(c.read(offlineItemsProvider.notifier).file(item!).readAsStringSync(), file);
+    });
+
+    test('removed with part of the file here, it stops and makes room', () async {
+      final c = container();
+      final items = c.read(offlineItemsProvider.notifier);
+      for (final id in ['x1', 'x2']) {
+        var stopped = false;
+        final body = StreamController<List<int>>(onCancel: () => stopped = true);
+        arriving = body.stream;
+        final folder = Directory(offlineItemDir(data.path, 'a', 'book', id));
+        keep(c, id);
+        body.add(utf8.encode('pdf'));
+        bool begun() =>
+            folder.existsSync() &&
+            folder.listSync().whereType<File>().any(
+              (f) => f.path.contains('incoming-') && f.lengthSync() == 3,
+            );
+        await until(c, 'a/book/$id', (_) => begun());
+        expect(begun(), isTrue);
+        await items.remove('a/book/$id');
+        await until(c, 'a/book/$id', (_) => stopped && !folder.existsSync());
+        expect(stopped, isTrue);
+        expect(folder.existsSync(), isFalse);
+        expect(c.read(offlineItemsProvider), isEmpty);
+      }
+      arriving = null;
+      keep(c);
+      expect((await until(c, 'a/book/b1', (i) => i?.isReady ?? false))!.isReady, isTrue);
+    });
+
+    test('removed just as its file is opened, it leaves its place to others', () async {
+      final c = container();
+      final items = c.read(offlineItemsProvider.notifier);
+      for (final id in ['x1', 'x2', 'x3', 'x4']) {
+        final removed = Completer<void>();
+        onFile = () =>
+            Timer(Duration.zero, () => items.remove('a/book/$id').then((_) => removed.complete()));
+        keep(c, id);
+        await removed.future;
+      }
+      onFile = null;
+      keep(c);
+      expect((await until(c, 'a/book/b1', (i) => i?.isReady ?? false))!.isReady, isTrue);
+      expect(c.read(offlineItemsProvider).keys, ['a/book/b1']);
+    });
+
+    test('a file that stalls or stops short is not kept', () async {
+      final usual = OfflineItems.quiet;
+      addTearDown(() => OfflineItems.quiet = usual);
+      OfflineItems.quiet = const Duration(milliseconds: 100);
+      final c = container();
+      var stopped = false;
+      final body = StreamController<List<int>>(onCancel: () => stopped = true)
+        ..add(utf8.encode('pdf'));
+      arriving = body.stream;
+      keep(c);
+      final stalled = await until(c, 'a/book/b1', (i) => i?.status == OfflineStatus.failed);
+      expect(stalled!.error, 'The download stopped arriving.');
+      expect(stopped, isTrue);
+
+      arriving = Stream.value(utf8.encode('pdf'));
+      keep(c, 'b2');
+      final short = await until(c, 'a/book/b2', (i) => i?.status == OfflineStatus.failed);
+      expect(short!.error, 'The download was cut short.');
+      for (final id in ['b1', 'b2']) {
+        final folder = Directory(offlineItemDir(data.path, 'a', 'book', id));
+        bool half() => folder.listSync().any((f) => f.path.contains('incoming-'));
+        await until(c, 'a/book/$id', (_) => !half());
+        expect(half(), isFalse);
+      }
     });
 
     test('what the last run left behind is cleared, and only that', () async {
@@ -524,6 +612,59 @@ void main() {
       expect(find.textContaining("Removed gm's downloads"), findsOneWidget);
       expect(c.read(sourcesProvider).requireValue.active!.username, 'rae');
       await tester.pumpAndSettle(const Duration(seconds: 1));
+    });
+
+    testWidgets("a guest back in their campaign keeps their copies; another's go", (tester) async {
+      await open(tester);
+      server
+        ..guestAccess = true
+        ..campaigns.add(
+          FakeGrimoire.campaign(
+            'c1',
+            players: [
+              {
+                ...FakeGrimoire.player('g1', guest: true),
+                'display_name': 'Robin',
+                'guest_code': 'ROBIN12345',
+              },
+            ],
+          ),
+        );
+      await keep(tester, 'book', 'b1');
+      final c = scope(tester);
+      Future<void> joinAfter(String campaign, {bool guest = true}) async {
+        await c
+            .read(sourcesProvider.notifier)
+            .updateCredentials(
+              'a',
+              Credentials.none,
+              username: 'Robin',
+              guest: guest,
+              guestCampaign: guest ? campaign : null,
+            );
+        c.read(routerProvider).go('/campaigns');
+        await tester.pumpAndSettle();
+        if (!guest) {
+          await tester.tap(find.byKey(const Key('switch-guest')));
+          await tester.pumpAndSettle();
+        }
+        await tester.enterText(find.byKey(const Key('guest-code')), 'ROBIN12345');
+        await tester.tap(find.byKey(const Key('guest-join')));
+        await tester.pumpAndSettle();
+        final source = c.read(sourcesProvider).requireValue.active!;
+        expect((source.isSignedIn, source.guest, source.guestCampaign), (true, true, 'c1'));
+      }
+
+      await joinAfter('c1');
+      expect(c.read(offlineItemsProvider), hasLength(1));
+      await joinAfter('c0');
+      expect(c.read(offlineItemsProvider), isEmpty);
+
+      // An account of the same name is someone else too.
+      await keep(tester, 'book', 'b1');
+      await joinAfter('', guest: false);
+      expect(c.read(offlineItemsProvider), isEmpty);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
     });
 
     testWidgets('a book opens where it was left, however early it is opened', (tester) async {

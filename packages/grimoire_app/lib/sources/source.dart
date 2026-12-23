@@ -22,6 +22,7 @@ class Source {
     this.credentials = Credentials.none,
     this.username,
     this.guest = false,
+    this.guestCampaign,
   });
 
   final String id;
@@ -43,19 +44,29 @@ class Source {
   /// campaigns and characters, and signing in again asks for a code.
   final bool guest;
 
+  /// The campaign a guest's code was for.
+  final String? guestCampaign;
+
   /// A local library needs no sign-in.
   bool get isSignedIn => kind == SourceKind.local || credentials.isSignedIn;
 
-  Source copyWith({String? name, Credentials? credentials, String? username, bool? guest}) =>
-      Source(
-        id: id,
-        name: name ?? this.name,
-        kind: kind,
-        baseUrl: baseUrl,
-        credentials: credentials ?? this.credentials,
-        username: username ?? this.username,
-        guest: guest ?? this.guest,
-      );
+  /// A change of [guest] says whose campaign too: [guestCampaign] goes with it.
+  Source copyWith({
+    String? name,
+    Credentials? credentials,
+    String? username,
+    bool? guest,
+    String? guestCampaign,
+  }) => Source(
+    id: id,
+    name: name ?? this.name,
+    kind: kind,
+    baseUrl: baseUrl,
+    credentials: credentials ?? this.credentials,
+    username: username ?? this.username,
+    guest: guest ?? this.guest,
+    guestCampaign: guest == null ? this.guestCampaign : guestCampaign,
+  );
 
   /// The non-secret part, for preferences. Credentials are stored separately.
   Map<String, Object?> toJson() => {
@@ -65,6 +76,7 @@ class Source {
     'base_url': baseUrl.toString(),
     'username': username,
     if (guest) 'guest': true,
+    'guest_campaign': ?guestCampaign,
   };
 
   static Source? fromJson(Object? json, {Credentials credentials = Credentials.none}) {
@@ -83,6 +95,7 @@ class Source {
       credentials: credentials,
       username: json['username'] is String ? json['username'] as String : null,
       guest: json['guest'] == true,
+      guestCampaign: json['guest_campaign'] is String ? json['guest_campaign'] as String : null,
     );
   }
 }

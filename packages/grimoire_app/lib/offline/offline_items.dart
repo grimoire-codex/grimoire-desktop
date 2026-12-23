@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grimoire_client/grimoire_client.dart';
 import 'package:path/path.dart' as p;
@@ -151,7 +152,8 @@ class OfflineItems extends Notifier<Map<String, OfflineItem>> {
   static const atOnce = 2;
 
   /// How long a download may bring nothing.
-  static const _quiet = Duration(seconds: 60);
+  @visibleForTesting
+  static Duration quiet = const Duration(seconds: 60);
 
   final _queue = <String>[];
 
@@ -192,14 +194,17 @@ class OfflineItems extends Notifier<Map<String, OfflineItem>> {
   /// Deletes what the last run left behind: downloads it never finished, and
   /// copies that were open, and so couldn't be deleted, when they were removed.
   void _sweep(Iterable<OfflineItem> items) {
+    // Compared by library, item and file name: how a system spells the folders
+    // above them can vary.
+    String place(String path) => p.joinAll(p.split(path).reversed.take(3));
     final keep = {
-      for (final i in items) ...[_path(i), cover(i).path],
+      for (final i in items) ...[place(_path(i)), place(cover(i).path)],
     };
     try {
       for (final library in Directory(offlineDir(_root)).listSync().whereType<Directory>()) {
         for (final item in library.listSync().whereType<Directory>()) {
           final files = item.listSync();
-          final left = files.where((f) => !keep.contains(f.path)).toList();
+          final left = files.where((f) => !keep.contains(place(f.path))).toList();
           if (left.length == files.length) {
             item.deleteSync(recursive: true);
           } else {
@@ -269,9 +274,13 @@ class OfflineItems extends Notifier<Map<String, OfflineItem>> {
 
   /// Takes everything of one library off this device.
   Future<void> removeAll(String sourceId) async {
-    for (final item in [...state.values]) {
-      if (item.sourceId == sourceId) await remove(item.key);
-    }
+    final keys = [
+      for (final item in state.values)
+        if (item.sourceId == sourceId) item.key,
+    ];
+    // None of them starts as another makes room.
+    _queue.removeWhere(keys.contains);
+    await Future.wait(keys.map(remove));
   }
 
   void _next() {
@@ -318,7 +327,7 @@ class OfflineItems extends Notifier<Map<String, OfflineItem>> {
         return;
       }
       final size = answer.length ?? 0;
-      await _receive(key, answer.bytes, part, size);
+      await _receive(key, answer.bytes, part, size, stale);
       if (stale()) return;
       final arrived = await part.length();
       if (size > 0 && arrived != size) {
@@ -364,8 +373,26 @@ class OfflineItems extends Notifier<Map<String, OfflineItem>> {
   /// Writes [bytes] to [part], saying how far it has got a few times a second.
   /// Each piece is on disk before the next is asked for, and a connection that
   /// goes quiet is given up on.
-  Future<void> _receive(String key, Stream<List<int>> bytes, File part, int size) async {
-    final out = await part.open(mode: FileMode.write);
+  Future<void> _receive(
+    String key,
+    Stream<List<int>> bytes,
+    File part,
+    int size,
+    bool Function() stale,
+  ) async {
+    final RandomAccessFile out;
+    try {
+      out = await part.open(mode: FileMode.write);
+    } on FileSystemException {
+      unawaited(bytes.listen(null).cancel()); // Lets go of the connection.
+      rethrow;
+    }
+    if (stale()) {
+      // Removed as the file opened: its place is no longer this one's to take.
+      unawaited(bytes.listen(null).cancel());
+      await out.close();
+      return;
+    }
     final done = Completer<void>();
     var writing = Future<void>.value();
     var received = 0;
@@ -376,7 +403,7 @@ class OfflineItems extends Notifier<Map<String, OfflineItem>> {
 
     final sub = bytes
         .timeout(
-          _quiet,
+          quiet,
           onTimeout: (sink) => sink
             ..addError(const GrimoireException('The download stopped arriving.'))
             ..close(),

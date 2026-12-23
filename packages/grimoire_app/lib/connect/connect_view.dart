@@ -136,6 +136,7 @@ class _ConnectViewState extends ConsumerState<ConnectView> {
       credentials: probe.client.credentials,
       username: guest.name,
       guest: true,
+      guestCampaign: guest.campaignId,
     );
     await ref.read(sourcesProvider.notifier).add(source);
     if (!mounted) return;
