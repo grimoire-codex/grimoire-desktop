@@ -177,7 +177,7 @@ class _AddonInstallDialogState extends State<AddonInstallDialog> {
                       if (a.sourceUrl.isNotEmpty)
                         TextButton.icon(
                           style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                          onPressed: () => openUrl(Uri.parse(a.sourceUrl)),
+                          onPressed: () => openLink(openUrl, a.sourceUrl),
                           icon: const Icon(Icons.open_in_new, size: 16),
                           label: const Text('Read the script'),
                         ),
@@ -1027,7 +1027,7 @@ class _ContentPacksSectionState extends ConsumerState<ContentPacksSection> {
                       ),
                       if (p.licenseUrl.isNotEmpty)
                         TextButton(
-                          onPressed: () => openUrl(Uri.parse(p.licenseUrl)),
+                          onPressed: () => openLink(ref.read(openUrlProvider), p.licenseUrl),
                           child: Text(p.license.isEmpty ? 'Licence' : p.license),
                         ),
                     ],

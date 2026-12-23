@@ -111,7 +111,7 @@ class _MemberSheetState extends ConsumerState<MemberSheet> {
 
   Future<void> _open() async {
     if (sheetKindOf(_m) == SheetKind.link) {
-      final opened = await ref.read(openUrlProvider)(Uri.parse(_m.characterSheetUrl!.trim()));
+      final opened = await openLink(ref.read(openUrlProvider), _m.characterSheetUrl);
       if (!opened && mounted) _tell("Couldn't open the link.");
       return;
     }

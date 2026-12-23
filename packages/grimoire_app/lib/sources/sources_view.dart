@@ -11,8 +11,7 @@ import 'client_providers.dart';
 import 'source.dart';
 import 'sources_controller.dart';
 import '../widgets/compact.dart';
-import '../offline/disk_cache.dart';
-import '../offline/offline_items.dart';
+import '../offline/forget_files.dart';
 
 /// Manage libraries: rename, sign out of or remove each one, or add another.
 class SourcesView extends ConsumerWidget {
@@ -109,8 +108,7 @@ class _SourceCard extends ConsumerWidget {
     if (source.kind == SourceKind.remote) {
       await ref.read(clientForSourceProvider(source.id)).logout();
       // Its files go too, without the list waiting on them.
-      unawaited(ref.read(offlineItemsProvider.notifier).removeAll(source.id));
-      unawaited(ref.read(diskCacheProvider).forget(source.id));
+      forgetFiles(ref, source.id);
     }
     await ref.read(sourcesProvider.notifier).remove(source.id);
     ref.invalidate(clientForSourceProvider(source.id));

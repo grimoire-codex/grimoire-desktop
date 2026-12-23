@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +7,7 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:grimoire_app/app/app.dart';
 import 'package:grimoire_app/app/app_host.dart';
 import 'package:grimoire_app/campaigns/time_zone.dart';
+import 'package:grimoire_app/widgets/open_file.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'local/desktop_host.dart';
@@ -14,6 +17,7 @@ Future<void> main() async {
   // Rendered pages are large once decoded (a 1600px page is ~10 MB); keep a
   // few dozen around so scrolling back doesn't render them again.
   PaintingBinding.instance.imageCache.maximumSizeBytes = 400 << 20;
+  unawaited(forgetPassingFiles()); // Whatever the last run opened elsewhere.
   final appData = await getApplicationSupportDirectory();
   final zone = detectTimeZone() ?? await _systemTimeZone();
   runApp(

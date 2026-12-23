@@ -46,15 +46,13 @@ void main() {
     expect(find.byKey(const Key('password-needs-oidc')), findsOneWidget);
   });
 
-  testWidgets('turning password sign-in off asks first, and says this app needs a key', (
-    tester,
-  ) async {
+  testWidgets('turning password sign-in off asks first', (tester) async {
     final s = withSso();
     await open(tester, s, area: 'sign-in');
     expect(find.byKey(const Key('password-needs-oidc')), findsNothing);
 
     await tapKey(tester, 'switch-password_auth_enabled');
-    expect(find.textContaining('you\'ll need an API key'), findsOneWidget);
+    expect(find.textContaining('have to sign in with single sign-on'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(writes(s), isEmpty);
@@ -360,7 +358,7 @@ void main() {
       area: 'sign-in',
       pickImage: () async => Upload(iconPng, filename: 'logo.svg', contentType: 'image/svg+xml'),
     );
-    final preview = find.byKey(const Key('oidc-button-preview'));
+    final preview = find.byKey(const Key('oidc-button-look'));
     await tester.ensureVisible(preview);
     expect(find.descendant(of: preview, matching: find.text('Sign in with SSO')), findsOneWidget);
 

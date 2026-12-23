@@ -20,8 +20,8 @@ final oidcIconProvider = FutureProvider.autoDispose.family<Uint8List, String>(
 /// The single sign-on button as the sign-in page draws it: the admin's
 /// colors, corner and icon, and the theme's look for anything left empty.
 /// Mirrors the web's OidcLoginButton.
-class OidcButtonPreview extends StatelessWidget {
-  const OidcButtonPreview({
+class OidcButton extends StatelessWidget {
+  const OidcButton({
     super.key,
     required this.label,
     this.background = '',
@@ -29,6 +29,7 @@ class OidcButtonPreview extends StatelessWidget {
     this.borderColor = '',
     this.radius = '',
     this.icon,
+    this.onPressed,
   });
 
   final String label;
@@ -38,6 +39,9 @@ class OidcButtonPreview extends StatelessWidget {
   final String radius;
   final Uint8List? icon;
 
+  /// Left out where it is only shown for how it looks.
+  final VoidCallback? onPressed;
+
   @override
   Widget build(BuildContext context) {
     Color? color(String v) => switch (hexColor(v)) {
@@ -45,13 +49,14 @@ class OidcButtonPreview extends StatelessWidget {
       null => null,
     };
     final fg = color(textColor) ?? GrimoireColors.text;
-    return Container(
-      key: const Key('oidc-button-preview'),
+    final corner = BorderRadius.circular((buttonRadius(radius) ?? 8).toDouble());
+    final button = Container(
+      key: const Key('oidc-button-look'),
       constraints: const BoxConstraints(minHeight: 44, maxWidth: 360),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: color(background) ?? GrimoireColors.card,
-        borderRadius: BorderRadius.circular((buttonRadius(radius) ?? 8).toDouble()),
+        borderRadius: corner,
         border: Border.all(color: color(borderColor) ?? GrimoireColors.border),
       ),
       child: Row(
@@ -81,6 +86,11 @@ class OidcButtonPreview extends StatelessWidget {
           ),
         ],
       ),
+    );
+    if (onPressed == null) return button;
+    return Semantics(
+      button: true,
+      child: InkWell(onTap: onPressed, borderRadius: corner, child: button),
     );
   }
 }
@@ -274,7 +284,7 @@ class _OidcButtonAppearanceState extends ConsumerState<OidcButtonAppearance> {
             color: GrimoireColors.bgDeep,
             borderRadius: BorderRadius.circular(8),
           ),
-          child: OidcButtonPreview(
+          child: OidcButton(
             label: _value(s, 'oidc_button_text'),
             background: _value(s, 'oidc_button_bg_color'),
             textColor: _value(s, 'oidc_button_text_color'),

@@ -50,7 +50,7 @@ class SourcesController extends AsyncNotifier<SourcesState> {
 
   /// Adds [source] and opens it.
   Future<void> add(Source source) async {
-    await _store.saveCredentials(source.id, source.credentials);
+    await _store.saveCredentials(source);
     await _save(SourcesState([..._current.sources, source], source.id));
   }
 
@@ -104,7 +104,7 @@ class SourcesController extends AsyncNotifier<SourcesState> {
         ),
       ),
     );
-    await _store.saveCredentials(id, credentials);
+    await _store.saveCredentials(_current.byId(id)!);
     if (listChanged) await _store.saveList(_current.sources, _current.activeId);
   }
 

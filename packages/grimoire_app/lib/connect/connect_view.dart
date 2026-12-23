@@ -64,14 +64,19 @@ class _ConnectViewState extends ConsumerState<ConnectView> {
     });
     try {
       var probe = await _probeAt(url);
-      // A bare address gets https; a server on the home network often has only http.
-      if (probe == null && !input.contains('://') && url.scheme == 'https') {
+      // A bare address gets https; a server on the home network often has only
+      // http. Anywhere else, going without is for the person to say.
+      final assumed = !input.contains('://') && url.scheme == 'https';
+      if (probe == null && assumed && onHomeNetwork(url)) {
         probe = await _probeAt(url.replace(scheme: 'http'));
       }
       if (!mounted) return;
       if (probe == null) {
         setState(
-          () => _error = "Couldn't reach a Grimoire server at ${url.host}. Check the address.",
+          () => _error = assumed && !onHomeNetwork(url)
+              ? "Couldn't reach a Grimoire server at ${url.host} over a secure connection. Check "
+                    'the address, or put http:// in front of it if the server has no https.'
+              : "Couldn't reach a Grimoire server at ${url.host}. Check the address.",
         );
       } else {
         setState(() {

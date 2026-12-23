@@ -73,7 +73,6 @@ class _CodexPanelState extends ConsumerState<CodexPanel> {
     final status = ref.watch(codexStatusProvider).value;
     if (status == null || !status.enabled) return const SizedBox.shrink();
     final linked = widget.codexId != null;
-    final record = linked ? Uri.tryParse('${status.url}/${widget.kind}/${widget.codexId}') : null;
     return Column(
       key: const Key('codex-panel'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -97,7 +96,10 @@ class _CodexPanelState extends ConsumerState<CodexPanel> {
             if (linked)
               TextButton.icon(
                 key: const Key('codex-record'),
-                onPressed: record == null ? null : () => ref.read(openUrlProvider)(record),
+                onPressed: () => openLink(
+                  ref.read(openUrlProvider),
+                  '${status.url}/${widget.kind}/${widget.codexId}',
+                ),
                 icon: const Icon(Icons.open_in_new, size: 14),
                 label: const Text('Linked · view on Grimoire Codex DB'),
               )
@@ -126,10 +128,7 @@ class _CodexPanelState extends ConsumerState<CodexPanel> {
               Flexible(child: Text(_result!, key: const Key('codex-result'))),
               if (_editUrl != null)
                 TextButton(
-                  onPressed: () {
-                    final u = Uri.tryParse(_editUrl!);
-                    if (u != null) ref.read(openUrlProvider)(u);
-                  },
+                  onPressed: () => openLink(ref.read(openUrlProvider), _editUrl),
                   child: const Text('View the edit'),
                 ),
             ],

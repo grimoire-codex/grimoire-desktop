@@ -2,9 +2,9 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:grimoire_client/grimoire_client.dart' show safeLink;
 import 'package:markdown/markdown.dart' as md;
-import 'package:url_launcher/url_launcher.dart';
 
 import '../app/theme.dart';
+import 'open_url.dart';
 
 /// The tint behind the GM's secrets.
 const secretTint = Color(0x40C9A84C);
@@ -235,8 +235,7 @@ class _Builder {
           yield* _inline(node.children, linkStyle.copyWith(decoration: TextDecoration.none));
           return;
         }
-        final recognizer = TapGestureRecognizer()
-          ..onTap = () => launchUrl(Uri.parse(href), mode: LaunchMode.externalApplication);
+        final recognizer = TapGestureRecognizer()..onTap = () => openLink(openUrl, href);
         recognizers.add(recognizer);
         yield TextSpan(
           children: _inline(node.children, linkStyle),

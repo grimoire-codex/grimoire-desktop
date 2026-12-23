@@ -76,8 +76,9 @@ Local libraries:
   characters, add-ons and admin are server features, and anything shared with other
   people (invites, guests, availability, calendar feeds) will stay one.
 
-Single sign-on isn't supported yet, because it needs a redirect back into the app. A
-server that offers only SSO is signed in to with an API key.
+Single sign-on (Authentik and the like) opens your browser and comes back to the app. It needs
+a server newer than Grimoire 1.12.1, connected at the address you open it at in a browser. Until
+then, a server that offers only SSO is signed in to with an API key.
 
 ## Roadmap
 

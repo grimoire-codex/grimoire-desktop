@@ -500,10 +500,7 @@ class _SystemPageState extends ConsumerState<_SystemPage> {
                         key: const Key('system-links'),
                         tooltip: 'Links',
                         icon: const Icon(Icons.link, size: 20),
-                        onSelected: (url) {
-                          final uri = Uri.tryParse(url);
-                          if (uri != null) ref.read(openUrlProvider)(uri);
-                        },
+                        onSelected: (url) => openLink(ref.read(openUrlProvider), url),
                         itemBuilder: (_) => [
                           for (final l in links)
                             PopupMenuItem(

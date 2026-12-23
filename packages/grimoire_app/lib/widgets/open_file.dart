@@ -27,11 +27,29 @@ typedef OpenFile = Future<bool> Function(String name, Uint8List bytes);
 
 Future<bool> openFile(String name, Uint8List bytes) async {
   if (!canOpenFile(name)) return false;
-  final base = await getTemporaryDirectory();
-  final dir = await Directory(p.join(base.path, 'grimoire-open')).createTemp();
-  final file = File(p.join(dir.path, safeFileName(name)));
-  await file.writeAsBytes(bytes);
+  final file = await passingFile(name);
+  await file.writeAsBytes(bytes); // Kept: the other app reads it from here.
   return launchUrl(Uri.file(file.path));
+}
+
+Future<Directory> _passingFolder() async =>
+    Directory(p.join((await getTemporaryDirectory()).path, 'grimoire-open'));
+
+/// A place for a file on its way to another app, in a folder of its own so it
+/// can keep its [name].
+Future<File> passingFile(String name) async {
+  final folder = await (await _passingFolder()).create(recursive: true);
+  return File(p.join((await folder.createTemp()).path, safeFileName(name)));
+}
+
+/// Deletes the files handed to other apps. Done as the app starts, and when a
+/// library is removed or someone else signs in to it.
+Future<void> forgetPassingFiles() async {
+  try {
+    await (await _passingFolder()).delete(recursive: true);
+  } on Object {
+    // Nothing was handed over, or another app still has one open.
+  }
 }
 
 /// How screens open a downloaded file. Tests swap in one that records it.

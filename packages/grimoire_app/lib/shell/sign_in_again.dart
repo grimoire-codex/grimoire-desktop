@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grimoire_client/grimoire_client.dart';
@@ -8,7 +6,7 @@ import '../app/app_host.dart';
 import '../app/theme.dart';
 import '../connect/guest_code_form.dart';
 import '../connect/sign_in_form.dart';
-import '../offline/disk_cache.dart';
+import '../offline/forget_files.dart';
 import '../offline/offline_items.dart';
 import '../sources/client_providers.dart';
 import '../sources/source.dart';
@@ -57,8 +55,7 @@ class _SignInAgainState extends ConsumerState<SignInAgain> {
         campaign == widget.source.guestCampaign;
     if (before != null && !same) {
       final kept = ref.read(offlineItemsProvider).values.any((i) => i.sourceId == id);
-      unawaited(ref.read(offlineItemsProvider.notifier).removeAll(id));
-      unawaited(ref.read(diskCacheProvider).forget(id));
+      forgetFiles(ref, id);
       if (kept) {
         final device = ref.read(appHostProvider).device;
         ScaffoldMessenger.of(

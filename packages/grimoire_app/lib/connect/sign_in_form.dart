@@ -1,15 +1,21 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grimoire_client/grimoire_client.dart';
 
 import '../app/theme.dart';
+import '../settings/oidc_button.dart';
 import '../widgets/async_body.dart';
 import '../widgets/login_message.dart';
+import 'single_sign_on.dart';
 
-/// Signs [client] in with a password or an API key.
+/// Signs [client] in with a password, the server's single sign-on or an API key.
 ///
-/// Single sign-on needs a redirect back into the app, which Grimoire doesn't
-/// offer desktop apps yet, so an SSO-only server is signed in to with an API key.
-class SignInForm extends StatefulWidget {
+/// Older servers can't hand a single sign-on to an app; one that offers
+/// nothing else is signed in to with an API key.
+class SignInForm extends ConsumerStatefulWidget {
   const SignInForm({
     super.key,
     required this.client,
@@ -30,21 +36,39 @@ class SignInForm extends StatefulWidget {
   final void Function(String username) onSignedIn;
 
   @override
-  State<SignInForm> createState() => _SignInFormState();
+  ConsumerState<SignInForm> createState() => _SignInFormState();
 }
 
-class _SignInFormState extends State<SignInForm> {
+class _SignInFormState extends ConsumerState<SignInForm> {
   late final _username = TextEditingController(text: widget.initialUsername);
   final _password = TextEditingController();
   final _apiKey = TextEditingController();
-  late bool _useApiKey = !_passwordsAllowed;
+  late bool _useApiKey = !_passwordsAllowed && !_browserAllowed;
+  late final Future<Uint8List?> _icon = _loadIcon();
   bool _busy = false;
   String? _error;
 
+  /// The sign-in going on in the browser.
+  SingleSignOn? _inBrowser;
+
   bool get _passwordsAllowed => widget.config?.passwordAuthEnabled ?? true;
+
+  bool get _browserAllowed =>
+      (widget.config?.oidcEnabled ?? false) && (widget.config?.oidcAppSignIn ?? false);
+
+  Future<Uint8List?> _loadIcon() async {
+    final url = widget.config?.oidcButtonIconUrl ?? '';
+    if (url.isEmpty) return null;
+    try {
+      return await widget.client.oidcButtonIcon(url);
+    } on Exception {
+      return null; // The button does without.
+    }
+  }
 
   @override
   void dispose() {
+    _inBrowser?.cancel();
     _username.dispose();
     _password.dispose();
     _apiKey.dispose();
@@ -93,6 +117,22 @@ class _SignInFormState extends State<SignInForm> {
     }
   }
 
+  Future<void> _signInWithBrowser() async {
+    final signIn = SingleSignOn(widget.client);
+    setState(() {
+      _inBrowser = signIn;
+      _error = null;
+    });
+    try {
+      final login = await signIn.run(ref.read(signInBrowserProvider));
+      if (login != null && mounted) widget.onSignedIn(login.user.username);
+    } on GrimoireException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _inBrowser = null);
+    }
+  }
+
   /// Why a key that exists is turned away: older servers let no key ask who
   /// is signed in. Anything else, the server explains.
   static String _keyRefused(GrimoireException e) => e.message.contains('for this endpoint')
@@ -122,72 +162,130 @@ class _SignInFormState extends State<SignInForm> {
             ),
             const SizedBox(height: 16),
           ],
-          if (!_passwordsAllowed) ...[
-            Text(
-              "This server signs in with single sign-on, which this app doesn't support "
-              "yet. Create an API key in Grimoire's settings (your admin may need to allow it), "
-              'let it read and write everything you want to use here, and paste it in.',
-              style: text.bodySmall?.copyWith(color: GrimoireColors.textDim),
-            ),
-            const SizedBox(height: 16),
-          ],
-          if (_useApiKey)
-            TextField(
-              key: const Key('api-key'),
-              controller: _apiKey,
-              autofocus: true,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'API key'),
-              onSubmitted: (_) => _submit(),
-            )
+          if (_inBrowser != null)
+            ..._waiting(text)
           else ...[
-            TextField(
-              key: const Key('username'),
-              controller: _username,
-              autofocus: widget.initialUsername == null,
-              autofillHints: const [AutofillHints.username],
-              decoration: const InputDecoration(labelText: 'Username'),
-              textInputAction: TextInputAction.next,
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              key: const Key('password'),
-              controller: _password,
-              autofocus: widget.initialUsername != null,
-              obscureText: true,
-              autofillHints: const [AutofillHints.password],
-              decoration: const InputDecoration(labelText: 'Password'),
-              onSubmitted: (_) => _submit(),
-            ),
-          ],
-          if (_error != null) ...[
-            const SizedBox(height: 12),
-            Text(_error!, style: text.bodySmall?.copyWith(color: GrimoireColors.danger)),
-          ],
-          const SizedBox(height: 20),
-          FilledButton(
-            onPressed: _busy ? null : _submit,
-            child: _busy
-                ? const SizedBox.square(
-                    dimension: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(widget.submitLabel),
-          ),
-          if (_passwordsAllowed) ...[
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: _busy
-                  ? null
-                  : () => setState(() {
-                      _useApiKey = !_useApiKey;
-                      _error = null;
-                    }),
-              child: Text(_useApiKey ? 'Use a password instead' : 'Use an API key instead'),
-            ),
+            if (_browserAllowed) ...[_providerButton(), const SizedBox(height: 16)],
+            if (_error != null && !_hasFields) _errorText(text),
+            if (_hasFields) ..._fields(text),
+            ..._otherWays(),
           ],
         ],
       ),
     );
   }
+
+  /// Whether there is anything to type in: not where the browser does it all.
+  bool get _hasFields => _useApiKey || _passwordsAllowed;
+
+  Widget _errorText(TextTheme text) =>
+      Text(_error!, style: text.bodySmall?.copyWith(color: GrimoireColors.danger));
+
+  Widget _providerButton() {
+    final config = widget.config!;
+    return Center(
+      child: FutureBuilder<Uint8List?>(
+        future: _icon,
+        builder: (context, icon) => OidcButton(
+          key: const Key('single-sign-on'),
+          label: config.oidcButtonText,
+          background: config.oidcButtonBgColor,
+          textColor: config.oidcButtonTextColor,
+          borderColor: config.oidcButtonBorderColor,
+          radius: '${config.oidcButtonRadius ?? ''}',
+          icon: icon.data,
+          onPressed: _busy ? null : _signInWithBrowser,
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _waiting(TextTheme text) => [
+    const Center(child: CircularProgressIndicator()),
+    const SizedBox(height: 16),
+    Text('Finish signing in in your browser.', textAlign: TextAlign.center, style: text.bodyMedium),
+    const SizedBox(height: 8),
+    TextButton(
+      key: const Key('cancel-single-sign-on'),
+      onPressed: () => _inBrowser?.cancel(),
+      child: const Text('Cancel'),
+    ),
+  ];
+
+  List<Widget> _fields(TextTheme text) => [
+    if (_useApiKey && !_passwordsAllowed) ...[
+      Text(
+        _browserAllowed
+            ? "Create an API key in Grimoire's settings (your admin may need to allow it), "
+                  'let it read and write everything you want to use here, and paste it in.'
+            : "This server signs in with single sign-on, but can't pass that on to an app: "
+                  'Grimoire there may need an update, or its admin has turned it off. Until '
+                  "then, create an API key in Grimoire's settings (your admin may need to "
+                  'allow it), let it read and write everything you want to use here, and '
+                  'paste it in.',
+        style: text.bodySmall?.copyWith(color: GrimoireColors.textDim),
+      ),
+      const SizedBox(height: 16),
+    ],
+    if (_useApiKey)
+      TextField(
+        key: const Key('api-key'),
+        controller: _apiKey,
+        autofocus: true,
+        obscureText: true,
+        decoration: const InputDecoration(labelText: 'API key'),
+        onSubmitted: (_) => _submit(),
+      )
+    else ...[
+      TextField(
+        key: const Key('username'),
+        controller: _username,
+        autofocus: widget.initialUsername == null,
+        autofillHints: const [AutofillHints.username],
+        decoration: const InputDecoration(labelText: 'Username'),
+        textInputAction: TextInputAction.next,
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        key: const Key('password'),
+        controller: _password,
+        autofocus: widget.initialUsername != null,
+        obscureText: true,
+        autofillHints: const [AutofillHints.password],
+        decoration: const InputDecoration(labelText: 'Password'),
+        onSubmitted: (_) => _submit(),
+      ),
+    ],
+    if (_error != null) ...[const SizedBox(height: 12), _errorText(text)],
+    const SizedBox(height: 20),
+    FilledButton(
+      onPressed: _busy ? null : _submit,
+      child: _busy
+          ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
+          : Text(widget.submitLabel),
+    ),
+  ];
+
+  /// The switch between an API key and the server's own ways in.
+  List<Widget> _otherWays() => [
+    if (_passwordsAllowed || _browserAllowed) ...[
+      const SizedBox(height: 8),
+      TextButton(
+        key: const Key('switch-api-key'),
+        onPressed: _busy
+            ? null
+            : () => setState(() {
+                _useApiKey = !_useApiKey;
+                _error = null;
+              }),
+        child: Text(
+          !_useApiKey
+              ? 'Use an API key instead'
+              : _passwordsAllowed
+              ? 'Use a password instead'
+              : "Don't use an API key",
+        ),
+      ),
+    ],
+  ];
 }

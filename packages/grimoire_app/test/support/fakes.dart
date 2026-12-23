@@ -70,7 +70,7 @@ class MemorySourceStore implements SourceStore {
   }
 
   @override
-  Future<void> saveCredentials(String sourceId, Credentials c) async => credentials[sourceId] = c;
+  Future<void> saveCredentials(Source s) async => credentials[s.id] = s.credentials;
 
   @override
   Future<void> deleteCredentials(String sourceId) async => credentials.remove(sourceId);
@@ -81,6 +81,7 @@ class FakeGrimoire {
   FakeGrimoire({
     this.initialized = true,
     this.passwordAuth = true,
+    this.appSignIn = false,
     this.systems = const [],
     this.books = const [],
     this.pageCount = 3,
@@ -88,6 +89,9 @@ class FakeGrimoire {
 
   bool initialized;
   bool passwordAuth;
+
+  /// Whether apps can use the server's single sign-on.
+  bool appSignIn;
 
   /// Character details by id, and installed sheets (SchemaDetail JSON) by id.
   final characters = <String, Map<String, Object?>>{};
@@ -1186,13 +1190,25 @@ class FakeGrimoire {
           'guest_access_enabled': guestAccess,
           'custom_login_message_enabled': settings.values['custom_login_message_enabled'],
           'custom_login_message': settings.values['custom_login_message'],
-          'oidc_enabled': !passwordAuth,
+          'oidc_enabled': !passwordAuth || appSignIn,
+          'oidc_app_sign_in': appSignIn,
           'oidc_button_text': 'SSO',
           'oidc_auto_launch': false,
         });
       case '/api/auth/login':
         final body = jsonDecode(r.body) as Map<String, Object?>;
         if (body['password'] != 'secret') return json({'detail': 'Invalid credentials'}, 401);
+        return http.Response(
+          jsonEncode({'token': 'token-1', 'user': user}),
+          200,
+          headers: {
+            'content-type': 'application/json',
+            'set-cookie': 'grimoire_refresh=refresh-1; Path=/api/auth; HttpOnly',
+          },
+        );
+      case '/api/auth/openid/app-token':
+        final body = jsonDecode(r.body) as Map<String, Object?>;
+        if (body['code'] != 'code-1') return json({'detail': 'This sign-in has expired'}, 400);
         return http.Response(
           jsonEncode({'token': 'token-1', 'user': user}),
           200,

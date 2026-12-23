@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:grimoire_client/grimoire_client.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/theme.dart';
 import '../../widgets/async_body.dart';
+import '../../widgets/open_url.dart';
 
 /// The import dialog's importers: the ones this user can run, then the ones
 /// the catalogue offers that they do not have yet.
@@ -316,7 +316,7 @@ class _Link extends StatelessWidget {
         children: [
           Text(label, style: style?.copyWith(color: GrimoireColors.textMuted)),
           InkWell(
-            onTap: () => launchUrl(Uri.parse(url)),
+            onTap: () => openLink(openUrl, url),
             child: Text(url, style: style?.copyWith(color: GrimoireColors.accent)),
           ),
         ],

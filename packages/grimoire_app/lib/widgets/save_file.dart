@@ -10,7 +10,7 @@ import 'package:grimoire_client/grimoire_client.dart';
 typedef SaveBytes = Future<String?> Function(String suggestedName, Uint8List bytes);
 
 Future<String?> saveBytes(String suggestedName, Uint8List bytes) async {
-  final location = await file_selector.getSaveLocation(suggestedName: suggestedName);
+  final location = await file_selector.getSaveLocation(suggestedName: safeFileName(suggestedName));
   if (location == null) return null;
   await File(location.path).writeAsBytes(bytes);
   return location.path;
@@ -34,7 +34,7 @@ typedef SaveStream = Future<String?> Function(
 );
 
 Future<String?> saveStream(String suggestedName, Future<StreamedDownload> Function() open) async {
-  final location = await file_selector.getSaveLocation(suggestedName: suggestedName);
+  final location = await file_selector.getSaveLocation(suggestedName: safeFileName(suggestedName));
   if (location == null) return null;
   final file = File(location.path);
   try {

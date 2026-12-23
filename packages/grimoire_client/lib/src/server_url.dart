@@ -1,3 +1,30 @@
+import 'dart:io';
+
+/// Whether [url] is somewhere on the home network, going by its address: a
+/// private IP address, a bare name, or a name only a home router gives out.
+bool onHomeNetwork(Uri url) {
+  final ip = InternetAddress.tryParse(url.host);
+  if (ip == null) {
+    final host = url.host.toLowerCase();
+    return !host.contains('.') ||
+        const [
+          '.local',
+          '.lan',
+          '.home',
+          '.internal',
+          '.localdomain',
+          '.home.arpa',
+        ].any(host.endsWith);
+  }
+  if (ip.isLoopback || ip.isLinkLocal) return true;
+  final b = ip.rawAddress;
+  if (ip.type == InternetAddressType.IPv6) return b[0] & 0xfe == 0xfc;
+  return b[0] == 10 ||
+      (b[0] == 172 && b[1] & 0xf0 == 16) ||
+      (b[0] == 192 && b[1] == 168) ||
+      (b[0] == 100 && b[1] & 0xc0 == 64); // Tailscale and the like
+}
+
 /// Turns what a person types into a server field into a base URL.
 ///
 /// Adds `https://` when no scheme is given (`http://` for localhost and

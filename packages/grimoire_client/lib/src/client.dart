@@ -78,6 +78,25 @@ class GrimoireClient {
   Future<LoginResponse> login(String username, String password) =>
       _signIn('/api/auth/login', LoginRequest(username: username, password: password).toJson());
 
+  /// The page that signs in through the server's identity provider, for a
+  /// browser to open. It comes back to [returnTo] with a `code` for
+  /// [appSignIn], or an `error`, and [state] either way. [challenge] is the
+  /// PKCE (S256) challenge of the verifier the code is traded in with.
+  Uri appSignInPage({required Uri returnTo, required String state, required String challenge}) =>
+      resolve('/api/auth/openid/login', {
+        'redirect_uri': '$returnTo',
+        'state': state,
+        'code_challenge': challenge,
+        'code_challenge_method': 'S256',
+      });
+
+  /// Trades the one-time [code] the browser came back with for a session,
+  /// keeping the new token pair.
+  Future<LoginResponse> appSignIn(String code, String verifier) => _signIn(
+    '/api/auth/openid/app-token',
+    AppTokenRequest(code: code, codeVerifier: verifier).toJson(),
+  );
+
   /// Creates the first admin on a new server and signs in as them.
   Future<LoginResponse> setup(String username, String password) =>
       _signIn('/api/auth/setup', SetupRequest(username: username, password: password).toJson());

@@ -23,6 +23,7 @@ dependencies:
   file_selector: ^1.1.0
   path_provider: ^2.1.7
   path: ^1.9.1
+  crypto: ^3.0.8
   markdown: ^7.4.0
   lucide_icons_flutter: ^4.0.5
   just_audio: ^0.10.6
@@ -33,6 +34,8 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   http: any
   fake_async: ^1.3.3
+  path_provider_platform_interface: any
+  shared_preferences_platform_interface: any
 
 flutter:
   uses-material-design: true

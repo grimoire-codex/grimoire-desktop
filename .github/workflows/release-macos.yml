@@ -33,7 +33,7 @@ jobs:
     runs-on: macos-latest
     env:
       VERSION: ${{ needs.version.outputs.version }}
-      CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+      SIGNED: ${{ secrets.MACOS_CERTIFICATE != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -41,6 +41,7 @@ jobs:
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
+      - run: flutter pub get --enforce-lockfile
       - run: flutter test
       - run: >-
           flutter build macos --release --build-name "$VERSION" --build-number "$GITHUB_RUN_NUMBER"
@@ -48,8 +49,9 @@ jobs:
       # With no Developer ID certificate, the image is built unsigned and the
       # README tells people how to open it.
       - name: Import the Developer ID certificate
-        if: env.CERTIFICATE != ''
+        if: env.SIGNED == 'true'
         env:
+          CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
           CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
         run: |
           keychain="$RUNNER_TEMP/signing.keychain-db"
@@ -69,7 +71,7 @@ jobs:
           echo "SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
       - run: tool/make_dmg.sh "dist/Grimoire-$VERSION-macos.dmg"
       - name: Notarize
-        if: env.CERTIFICATE != ''
+        if: env.SIGNED == 'true'
         env:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}

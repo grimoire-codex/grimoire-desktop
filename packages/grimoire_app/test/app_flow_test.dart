@@ -97,6 +97,28 @@ void main() {
     expect(plain.requests, isEmpty);
   });
 
+  testWidgets('a server out on the internet is never tried without https unasked', (tester) async {
+    useDesktopWindow(tester);
+    final plain = FakeGrimoire();
+    await tester.pumpWidget(
+      testApp(store: MemorySourceStore(), servers: {'http://games.example': plain}),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Connect to a server'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('server-address')), 'games.example');
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('put http:// in front'), findsOneWidget);
+    expect(plain.requests, isEmpty);
+
+    await tester.enterText(find.byKey(const Key('server-address')), 'http://games.example');
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('username')), findsOneWidget);
+    expect(find.textContaining('Not encrypted'), findsOneWidget);
+  });
+
   testWidgets('an unreachable address says so', (tester) async {
     useDesktopWindow(tester);
     await tester.pumpWidget(testApp(store: MemorySourceStore(), servers: {}));

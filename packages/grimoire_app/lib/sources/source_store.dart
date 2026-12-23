@@ -20,7 +20,8 @@ abstract interface class SourceStore {
 
   Future<void> saveList(List<Source> sources, String? activeId);
 
-  Future<void> saveCredentials(String sourceId, Credentials credentials);
+  /// Saves [source]'s credentials, for the server it is at.
+  Future<void> saveCredentials(Source source);
 
   Future<void> deleteCredentials(String sourceId);
 }
@@ -34,10 +35,13 @@ class DeviceSourceStore implements SourceStore {
             // The login keychain, which needs no keychain-sharing entitlement;
             // the data-protection keychain fails in unsigned development builds.
             mOptions: MacOsOptions(usesDataProtectionKeychain: false),
+            // A backup restored to another phone signs in again there.
+            iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device),
           );
 
   static const _listKey = 'sources.v1';
   static const _activeKey = 'sources.active';
+  static const _serverKey = 'server';
 
   final SharedPreferencesAsync _prefs;
   final FlutterSecureStorage _secure;
@@ -54,7 +58,7 @@ class DeviceSourceStore implements SourceStore {
         for (final entry in decoded) {
           final bare = Source.fromJson(entry);
           if (bare == null) continue;
-          sources.add(bare.copyWith(credentials: await _readCredentials(bare.id)));
+          sources.add(bare.copyWith(credentials: await _readCredentials(bare)));
         }
       }
     }
@@ -73,21 +77,38 @@ class DeviceSourceStore implements SourceStore {
   }
 
   @override
-  Future<void> saveCredentials(String sourceId, Credentials credentials) async {
-    if (!credentials.isSignedIn && !credentials.canRefresh) {
-      return deleteCredentials(sourceId);
-    }
-    await _secure.write(key: _credentialsKey(sourceId), value: jsonEncode(credentials.toJson()));
+  Future<void> saveCredentials(Source source) async {
+    final Source(:id, :credentials, :baseUrl) = source;
+    if (!credentials.isSignedIn && !credentials.canRefresh) return deleteCredentials(id);
+    await _secure.write(
+      key: _credentialsKey(id),
+      value: jsonEncode({...credentials.toJson(), _serverKey: '$baseUrl'}),
+    );
   }
 
   @override
   Future<void> deleteCredentials(String sourceId) => _secure.delete(key: _credentialsKey(sourceId));
 
-  Future<Credentials> _readCredentials(String id) async {
+  /// Deletes credentials left by libraries no longer on the list. An iPhone
+  /// keeps them when the app is deleted, though the list goes with it.
+  Future<void> forgetStrays() async {
+    final kept = {for (final s in (await load()).sources) _credentialsKey(s.id)};
+    for (final key in [...(await _secure.readAll()).keys]) {
+      if (key.startsWith('source.') && key.endsWith('.credentials') && !kept.contains(key)) {
+        await _secure.delete(key: key);
+      }
+    }
+  }
+
+  Future<Credentials> _readCredentials(Source source) async {
     try {
-      final raw = await _secure.read(key: _credentialsKey(id));
+      final raw = await _secure.read(key: _credentialsKey(source.id));
       final decoded = raw == null ? null : _tryDecode(raw);
-      return decoded is Map<String, Object?> ? Credentials.fromJson(decoded) : Credentials.none;
+      if (decoded is! Map<String, Object?>) return Credentials.none;
+      // Only ever for the server they came from. Earlier builds didn't note it.
+      final server = decoded[_serverKey];
+      if (server != null && server != '${source.baseUrl}') return Credentials.none;
+      return Credentials.fromJson(decoded);
     } catch (_) {
       // A Keychain the app can't read (moved machine, denied prompt) means signing in again.
       return Credentials.none;

@@ -326,6 +326,7 @@ class ApiKeyPermissionOut {
     this.group = '',
     this.id = '',
     this.levels = const [],
+    this.mcpLevels = const [],
     this.tags = const [],
   });
 
@@ -334,6 +335,7 @@ class ApiKeyPermissionOut {
     group: readString(json['group']) ?? '',
     id: readString(json['id']) ?? '',
     levels: readList(json['levels'], (e) => readString(e)) ?? const [],
+    mcpLevels: readList(json['mcp_levels'], (e) => readString(e)) ?? const [],
     tags: readList(json['tags'], (e) => readString(e)) ?? const [],
   );
 
@@ -341,6 +343,7 @@ class ApiKeyPermissionOut {
   final String group;
   final String id;
   final List<String> levels;
+  final List<String> mcpLevels;
   final List<String> tags;
 
   Map<String, Object?> toJson() => {
@@ -348,6 +351,7 @@ class ApiKeyPermissionOut {
     'group': group,
     'id': id,
     'levels': levels.map((e) => e).toList(),
+    'mcp_levels': mcpLevels.map((e) => e).toList(),
     'tags': tags.map((e) => e).toList(),
   };
 }
@@ -386,6 +390,22 @@ class ApiKeyWithSecret {
   final String key;
 
   Map<String, Object?> toJson() => {'api_key': apiKey.toJson(), 'key': key};
+}
+
+/// The one-time code an app was sent back with, and the PKCE verifier
+/// behind the challenge it gave `/login`.
+class AppTokenRequest {
+  const AppTokenRequest({this.code = '', this.codeVerifier = ''});
+
+  factory AppTokenRequest.fromJson(Map<String, Object?> json) => AppTokenRequest(
+    code: readString(json['code']) ?? '',
+    codeVerifier: readString(json['code_verifier']) ?? '',
+  );
+
+  final String code;
+  final String codeVerifier;
+
+  Map<String, Object?> toJson() => {'code': code, 'code_verifier': codeVerifier};
 }
 
 class ApplyRequest {
@@ -875,6 +895,7 @@ class AuthConfigResponse {
     this.customLoginMessage = '',
     this.customLoginMessageEnabled = false,
     this.guestAccessEnabled = false,
+    this.oidcAppSignIn = false,
     this.oidcAutoLaunch = false,
     this.oidcButtonBgColor = '',
     this.oidcButtonBorderColor = '',
@@ -890,6 +911,7 @@ class AuthConfigResponse {
     customLoginMessage: readString(json['custom_login_message']) ?? '',
     customLoginMessageEnabled: readBool(json['custom_login_message_enabled']) ?? false,
     guestAccessEnabled: readBool(json['guest_access_enabled']) ?? false,
+    oidcAppSignIn: readBool(json['oidc_app_sign_in']) ?? false,
     oidcAutoLaunch: readBool(json['oidc_auto_launch']) ?? false,
     oidcButtonBgColor: readString(json['oidc_button_bg_color']) ?? '',
     oidcButtonBorderColor: readString(json['oidc_button_border_color']) ?? '',
@@ -904,6 +926,7 @@ class AuthConfigResponse {
   final String customLoginMessage;
   final bool customLoginMessageEnabled;
   final bool guestAccessEnabled;
+  final bool oidcAppSignIn;
   final bool oidcAutoLaunch;
   final String oidcButtonBgColor;
   final String oidcButtonBorderColor;
@@ -918,6 +941,7 @@ class AuthConfigResponse {
     'custom_login_message': customLoginMessage,
     'custom_login_message_enabled': customLoginMessageEnabled,
     'guest_access_enabled': guestAccessEnabled,
+    'oidc_app_sign_in': oidcAppSignIn,
     'oidc_auto_launch': oidcAutoLaunch,
     'oidc_button_bg_color': oidcButtonBgColor,
     'oidc_button_border_color': oidcButtonBorderColor,
@@ -1062,6 +1086,7 @@ class AvailabilityRow {
   const AvailabilityRow({
     this.dates = const {},
     this.displayName,
+    this.isGm = false,
     this.isOwner = false,
     this.userId = '',
     this.username = '',
@@ -1070,6 +1095,7 @@ class AvailabilityRow {
   factory AvailabilityRow.fromJson(Map<String, Object?> json) => AvailabilityRow(
     dates: readMap(json['dates'], (e) => readObject(e, AvailabilityCell.fromJson)) ?? const {},
     displayName: readString(json['display_name']),
+    isGm: readBool(json['is_gm']) ?? false,
     isOwner: readBool(json['is_owner']) ?? false,
     userId: readString(json['user_id']) ?? '',
     username: readString(json['username']) ?? '',
@@ -1077,6 +1103,7 @@ class AvailabilityRow {
 
   final Map<String, AvailabilityCell> dates;
   final String? displayName;
+  final bool isGm;
   final bool isOwner;
   final String userId;
   final String username;
@@ -1084,6 +1111,7 @@ class AvailabilityRow {
   Map<String, Object?> toJson() => {
     'dates': dates,
     'display_name': displayName,
+    'is_gm': isGm,
     'is_owner': isOwner,
     'user_id': userId,
     'username': username,
@@ -2500,6 +2528,7 @@ class CampaignCreate {
     this.description = '',
     this.gmTitle = 'Game Master',
     this.isGmCampaign = false,
+    this.labels,
     this.name = '',
     this.parentCampaignId,
     this.resources,
@@ -2511,6 +2540,7 @@ class CampaignCreate {
     description: readString(json['description']) ?? '',
     gmTitle: readString(json['gm_title']) ?? 'Game Master',
     isGmCampaign: readBool(json['is_gm_campaign']) ?? false,
+    labels: readList(json['labels'], (e) => readString(e)),
     name: readString(json['name']) ?? '',
     parentCampaignId: readString(json['parent_campaign_id']),
     resources: readList(json['resources'], (e) => readObject(e, CampaignResourceInput.fromJson)),
@@ -2521,6 +2551,7 @@ class CampaignCreate {
   final String description;
   final String gmTitle;
   final bool isGmCampaign;
+  final List<String>? labels;
   final String name;
   final String? parentCampaignId;
   final List<CampaignResourceInput>? resources;
@@ -2531,12 +2562,27 @@ class CampaignCreate {
     'description': description,
     'gm_title': gmTitle,
     'is_gm_campaign': isGmCampaign,
+    'labels': labels?.map((e) => e).toList(),
     'name': name,
     'parent_campaign_id': parentCampaignId,
     'resources': resources?.map((e) => e.toJson()).toList(),
     'system_id': systemId,
     'system_name': systemName,
   };
+}
+
+class CampaignGmOut {
+  const CampaignGmOut({this.displayName = '', this.userId = ''});
+
+  factory CampaignGmOut.fromJson(Map<String, Object?> json) => CampaignGmOut(
+    displayName: readString(json['display_name']) ?? '',
+    userId: readString(json['user_id']) ?? '',
+  );
+
+  final String displayName;
+  final String userId;
+
+  Map<String, Object?> toJson() => {'display_name': displayName, 'user_id': userId};
 }
 
 /// One row of ``_helpers.build_members`` / ``core._members``.
@@ -2547,6 +2593,7 @@ class CampaignCreate {
 class CampaignMemberOut {
   const CampaignMemberOut({
     this.campaignAccess,
+    this.canOwn,
     this.characterName,
     this.characterSheetFilename,
     this.characterSheetUrl,
@@ -2558,6 +2605,7 @@ class CampaignMemberOut {
     this.id,
     this.isGuest,
     this.isOwner,
+    this.role,
     this.status,
     this.tokenEditable,
     this.userId = '',
@@ -2566,6 +2614,7 @@ class CampaignMemberOut {
 
   factory CampaignMemberOut.fromJson(Map<String, Object?> json) => CampaignMemberOut(
     campaignAccess: readBool(json['campaign_access']),
+    canOwn: readBool(json['can_own']),
     characterName: readString(json['character_name']),
     characterSheetFilename: readString(json['character_sheet_filename']),
     characterSheetUrl: readString(json['character_sheet_url']),
@@ -2577,6 +2626,7 @@ class CampaignMemberOut {
     id: readString(json['id']),
     isGuest: readBool(json['is_guest']),
     isOwner: readBool(json['is_owner']),
+    role: readString(json['role']),
     status: readString(json['status']),
     tokenEditable: readBool(json['token_editable']),
     userId: readString(json['user_id']) ?? '',
@@ -2584,6 +2634,7 @@ class CampaignMemberOut {
   );
 
   final bool? campaignAccess;
+  final bool? canOwn;
   final String? characterName;
   final String? characterSheetFilename;
   final String? characterSheetUrl;
@@ -2595,6 +2646,7 @@ class CampaignMemberOut {
   final String? id;
   final bool? isGuest;
   final bool? isOwner;
+  final String? role;
   final String? status;
   final bool? tokenEditable;
   final String userId;
@@ -2602,6 +2654,7 @@ class CampaignMemberOut {
 
   Map<String, Object?> toJson() => {
     'campaign_access': campaignAccess,
+    'can_own': canOwn,
     'character_name': characterName,
     'character_sheet_filename': characterSheetFilename,
     'character_sheet_url': characterSheetUrl,
@@ -2613,6 +2666,7 @@ class CampaignMemberOut {
     'id': id,
     'is_guest': isGuest,
     'is_owner': isOwner,
+    'role': role,
     'status': status,
     'token_editable': tokenEditable,
     'user_id': userId,
@@ -2632,12 +2686,14 @@ class CampaignOut {
     this.createdAt = '',
     this.description,
     this.gmTitle,
+    this.gms = const [],
     this.hasBanner = false,
     this.hasSchedule = false,
     this.id = '',
     this.invitationStatus,
     this.isArchived = false,
     this.isGmCampaign,
+    this.labels = const [],
     this.lastAccessedAt,
     this.locked = false,
     this.members = const [],
@@ -2653,6 +2709,9 @@ class CampaignOut {
     this.systemId,
     this.systemName,
     this.updatedAt = '',
+    this.viewerCanManage = false,
+    this.viewerIsGm = false,
+    this.viewerIsOwner = false,
   });
 
   factory CampaignOut.fromJson(Map<String, Object?> json) => CampaignOut(
@@ -2661,12 +2720,14 @@ class CampaignOut {
     createdAt: readString(json['created_at']) ?? '',
     description: readString(json['description']),
     gmTitle: readString(json['gm_title']),
+    gms: readList(json['gms'], (e) => readObject(e, CampaignGmOut.fromJson)) ?? const [],
     hasBanner: readBool(json['has_banner']) ?? false,
     hasSchedule: readBool(json['has_schedule']) ?? false,
     id: readString(json['id']) ?? '',
     invitationStatus: readString(json['invitation_status']),
     isArchived: readBool(json['is_archived']) ?? false,
     isGmCampaign: readBool(json['is_gm_campaign']),
+    labels: readList(json['labels'], (e) => readString(e)) ?? const [],
     lastAccessedAt: readString(json['last_accessed_at']),
     locked: readBool(json['locked']) ?? false,
     members:
@@ -2683,6 +2744,9 @@ class CampaignOut {
     systemId: readString(json['system_id']),
     systemName: readString(json['system_name']),
     updatedAt: readString(json['updated_at']) ?? '',
+    viewerCanManage: readBool(json['viewer_can_manage']) ?? false,
+    viewerIsGm: readBool(json['viewer_is_gm']) ?? false,
+    viewerIsOwner: readBool(json['viewer_is_owner']) ?? false,
   );
 
   final String? archivedAt;
@@ -2690,12 +2754,14 @@ class CampaignOut {
   final String createdAt;
   final String? description;
   final String? gmTitle;
+  final List<CampaignGmOut> gms;
   final bool hasBanner;
   final bool hasSchedule;
   final String id;
   final String? invitationStatus;
   final bool isArchived;
   final bool? isGmCampaign;
+  final List<String> labels;
   final String? lastAccessedAt;
   final bool locked;
   final List<CampaignMemberOut> members;
@@ -2711,6 +2777,9 @@ class CampaignOut {
   final String? systemId;
   final String? systemName;
   final String updatedAt;
+  final bool viewerCanManage;
+  final bool viewerIsGm;
+  final bool viewerIsOwner;
 
   Map<String, Object?> toJson() => {
     'archived_at': archivedAt,
@@ -2718,12 +2787,14 @@ class CampaignOut {
     'created_at': createdAt,
     'description': description,
     'gm_title': gmTitle,
+    'gms': gms.map((e) => e.toJson()).toList(),
     'has_banner': hasBanner,
     'has_schedule': hasSchedule,
     'id': id,
     'invitation_status': invitationStatus,
     'is_archived': isArchived,
     'is_gm_campaign': isGmCampaign,
+    'labels': labels.map((e) => e).toList(),
     'last_accessed_at': lastAccessedAt,
     'locked': locked,
     'members': members.map((e) => e.toJson()).toList(),
@@ -2739,6 +2810,9 @@ class CampaignOut {
     'system_id': systemId,
     'system_name': systemName,
     'updated_at': updatedAt,
+    'viewer_can_manage': viewerCanManage,
+    'viewer_is_gm': viewerIsGm,
+    'viewer_is_owner': viewerIsOwner,
   };
 }
 
@@ -2807,6 +2881,7 @@ class CampaignUpdate {
   const CampaignUpdate({
     this.description,
     this.gmTitle,
+    this.labels,
     this.name,
     this.parentCampaignId,
     this.systemId,
@@ -2816,6 +2891,7 @@ class CampaignUpdate {
   factory CampaignUpdate.fromJson(Map<String, Object?> json) => CampaignUpdate(
     description: readString(json['description']),
     gmTitle: readString(json['gm_title']),
+    labels: readList(json['labels'], (e) => readString(e)),
     name: readString(json['name']),
     parentCampaignId: readString(json['parent_campaign_id']),
     systemId: readString(json['system_id']),
@@ -2824,6 +2900,7 @@ class CampaignUpdate {
 
   final String? description;
   final String? gmTitle;
+  final List<String>? labels;
   final String? name;
   final String? parentCampaignId;
   final String? systemId;
@@ -2832,6 +2909,7 @@ class CampaignUpdate {
   Map<String, Object?> toJson() => {
     'description': description,
     'gm_title': gmTitle,
+    'labels': labels?.map((e) => e).toList(),
     'name': name,
     'parent_campaign_id': parentCampaignId,
     'system_id': systemId,
@@ -6514,7 +6592,7 @@ class LoginRequest {
   Map<String, Object?> toJson() => {'password': password, 'username': username};
 }
 
-/// Body shared by setup/login/refresh, as built by `_helpers.issue_login`.
+/// Body shared by setup/login/refresh, as built by `issue_login`.
 ///
 /// The refresh token is deliberately absent — it travels only as an HttpOnly
 /// cookie, so it must not appear in the schema either.
@@ -6979,19 +7057,21 @@ class MemberArtUploadOut {
   Map<String, Object?> toJson() => {'character_art_path': characterArtPath};
 }
 
-/// ``invite_member`` — literal ``{"user_id", "status"}``.
+/// ``invite_member`` and ``set_member_role`` — ``{"user_id", "status", "role"}``.
 class MemberInviteOut {
-  const MemberInviteOut({this.status = '', this.userId = ''});
+  const MemberInviteOut({this.role = '', this.status, this.userId = ''});
 
   factory MemberInviteOut.fromJson(Map<String, Object?> json) => MemberInviteOut(
-    status: readString(json['status']) ?? '',
+    role: readString(json['role']) ?? '',
+    status: readString(json['status']),
     userId: readString(json['user_id']) ?? '',
   );
 
-  final String status;
+  final String role;
+  final String? status;
   final String userId;
 
-  Map<String, Object?> toJson() => {'status': status, 'user_id': userId};
+  Map<String, Object?> toJson() => {'role': role, 'status': status, 'user_id': userId};
 }
 
 /// Returned by both the sheet upload and the blank-sheet duplicate.

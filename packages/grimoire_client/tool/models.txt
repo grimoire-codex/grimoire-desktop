@@ -6,6 +6,7 @@
 AuthStatusResponse
 AuthConfigResponse
 LoginRequest
+AppTokenRequest
 SetupRequest
 LoginResponse
 GuestLoginRequest

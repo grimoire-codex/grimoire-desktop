@@ -88,8 +88,7 @@ class PasswordSignInSection extends ConsumerWidget {
                       'Everyone, admins included, will have to sign in with single sign-on. If it '
                       'stops working, set the ALLOW_PASSWORD_AUTHENTICATION environment variable to '
                       'true and restart Grimoire to turn password sign-in back on.\n\n'
-                      'This app can\'t sign in with single sign-on yet, so to connect it again '
-                      'you\'ll need an API key.',
+                      'The Grimoire apps sign in that way too. One that can\'t needs an API key.',
                   action: 'Turn off password sign-in',
                 ),
           ),

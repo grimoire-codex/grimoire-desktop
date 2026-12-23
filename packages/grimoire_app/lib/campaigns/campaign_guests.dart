@@ -321,7 +321,7 @@ class _GuestShareDialogState extends ConsumerState<GuestShareDialog> {
   }
 
   Future<void> _email() async {
-    final opened = await ref.read(openUrlProvider)(Uri.parse(widget.share.mailtoUrl));
+    final opened = await openLink(ref.read(openUrlProvider), widget.share.mailtoUrl);
     if (!opened && mounted) {
       setState(() => _error = 'No mail app took the message. Copy it and send it yourself.');
     }
