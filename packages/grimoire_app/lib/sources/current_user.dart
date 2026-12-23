@@ -31,7 +31,7 @@ final currentUserProvider = FutureProvider<AuthMeResponse?>((ref) async {
     await store.write(slot, me.toJson());
     return me;
   } on GrimoireException catch (e) {
-    if (known == null || !e.isNetwork) rethrow;
+    if (known == null || !e.isUnreachable) rethrow;
     return known;
   } on TimeoutException {
     return known;

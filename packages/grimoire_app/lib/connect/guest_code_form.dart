@@ -64,7 +64,7 @@ class _GuestCodeFormState extends State<GuestCodeForm> {
       if (login.user.guestScope == wargameGuestScope) {
         await widget.client.logout();
         throw const GrimoireException(
-          "That code is for a league. The desktop app doesn't have leagues yet, "
+          "That code is for a league. This app doesn't have leagues yet, "
           'so open the invite in your browser.',
         );
       }

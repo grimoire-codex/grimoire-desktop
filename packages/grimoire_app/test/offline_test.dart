@@ -20,6 +20,7 @@ import 'package:grimoire_app/reader/local_page_image.dart';
 import 'package:grimoire_app/reader/pdf_reader.dart';
 import 'package:grimoire_app/sources/client_providers.dart';
 import 'package:grimoire_app/widgets/grimoire_image.dart';
+import 'package:grimoire_app/sources/sources_controller.dart';
 import 'package:grimoire_client/grimoire_client.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -214,6 +215,42 @@ void main() {
       expect(Directory(offlineItemDir(data.path, 'a', 'book', 'b1')).existsSync(), isFalse);
     });
 
+    test('stopped and asked for again, it is still this one that arrives', () async {
+      final c = container();
+      hold = Completer();
+      keep(c);
+      await until(c, 'a/book/b1', (_) => asked.contains('/api/books/b1/file'));
+      final gone = c.read(offlineItemsProvider.notifier).remove('a/book/b1');
+      keep(c);
+      await gone;
+      await until(c, 'a/book/b1', (_) => asked.where((p) => p.endsWith('/file')).length == 2);
+      hold!.complete();
+      final item = await until(c, 'a/book/b1', (i) => i?.isReady ?? false);
+      expect(item!.isReady, isTrue);
+      final file = c.read(offlineItemsProvider.notifier).file(item);
+      expect(file.readAsStringSync(), 'pdf bytes');
+      await until(c, 'a/book/b1', (_) => file.parent.listSync().length == 2);
+      expect(file.parent.listSync(), hasLength(2));
+    });
+
+    test('what the last run left behind is cleared, and only that', () async {
+      final c = container();
+      keep(c);
+      final item = await until(c, 'a/book/b1', (i) => i?.isReady ?? false);
+      final folder = c.read(offlineItemsProvider.notifier).file(item!).parent;
+      File('${folder.path}/incoming-1').writeAsStringSync('half');
+      final stray = Directory('${folder.parent.path}/book-old')..createSync();
+      File('${stray.path}/file-v1.pdf').writeAsStringSync('removed while open');
+      expect(container().read(offlineItemsProvider)['a/book/b1']!.isReady, isTrue);
+      expect(folder.listSync(), hasLength(2));
+      expect(stray.existsSync(), isFalse);
+
+      // A list that can't be read is no reason to delete anything.
+      File(offlineManifest(data.path)).writeAsStringSync('{');
+      expect(container().read(offlineItemsProvider), isEmpty);
+      expect(folder.listSync(), hasLength(2));
+    });
+
     test('libraries keep their own, removed together', () async {
       final c = container();
       keep(c);
@@ -246,7 +283,10 @@ void main() {
       }
 
       await cache.get('a/page/1', fetch);
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      // The picture is written after it is handed over.
+      for (var i = 0; i < 200 && await cache.read('a/page/1') == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 25));
+      }
       expect(await cache.get('a/page/1', fetch), hasLength(5));
       expect(fetched, 1);
 
@@ -293,6 +333,7 @@ void main() {
       status: OfflineStatus.ready,
     );
     var online = true;
+    http.Response? answer;
     var reached = true;
     var prefer = false;
     OfflineItem? kept = item;
@@ -304,6 +345,7 @@ void main() {
           baseUrl: Uri.parse('https://home.example'),
           httpClient: MockClient((r) async {
             if (!online) throw http.ClientException('No route');
+            if (answer case final a?) return a;
             return FakeGrimoire.json(
               r.url.path.endsWith('/toc') ? {'toc': <Object?>[]} : {'id': 'b1', 'title': 'Newer'},
             );
@@ -316,7 +358,10 @@ void main() {
       render: (_, _, _) => throw UnimplementedError(),
     );
 
-    setUp(() => (online, reached, prefer, kept) = (true, true, false, item));
+    setUp(() {
+      (online, reached, prefer, kept) = (true, true, false, item);
+      answer = null;
+    });
 
     test('answers from the server, and from the copy without it', () async {
       expect((await library().book('b1')).title, 'Newer');
@@ -324,6 +369,14 @@ void main() {
       online = false;
       expect((await library().book('b1')).title, 'Core');
       expect((await library().toc('b1')).single.title, 'Intro');
+      online = true;
+      // A proxy with nothing behind it is no server; one that says no is.
+      answer = http.Response('<h1>Bad gateway</h1>', 502, headers: {'content-type': 'text/html'});
+      expect((await library().book('b1')).title, 'Core');
+      answer = FakeGrimoire.json({'detail': 'Not yours'}, 403);
+      await expectLater(library().book('b1'), throwsA(isA<GrimoireException>()));
+      answer = null;
+      online = false;
       kept = null;
       await expectLater(library().book('b1'), throwsA(isA<GrimoireException>()));
     });
@@ -370,6 +423,7 @@ void main() {
       server.mapImages.add('cave');
       server.audioLibrary.add('rain.ogg', id: 'rain');
       pdfs = FakePdfs();
+      imageCache.clear(); // Pages an earlier test drew.
       players = FakePlayers();
       await tester.pumpWidget(
         testApp(
@@ -448,6 +502,28 @@ void main() {
       await tester.tap(find.byKey(const Key('download-audio-rain')));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byKey(const Key('player-bar')), findsOneWidget);
+    });
+
+    testWidgets('signed out, a kept book still opens; someone else starts afresh', (tester) async {
+      await open(tester);
+      await keep(tester, 'book', 'b1');
+      final c = scope(tester);
+      await c.read(sourcesProvider.notifier).updateCredentials('a', Credentials.none);
+      c.read(routerProvider).go('/read/b1');
+      await tester.pumpAndSettle();
+      expect(pdfs.drawn, isNotEmpty);
+
+      c.read(routerProvider).go('/library');
+      await tester.pumpAndSettle();
+      server.me = {...server.me, 'username': 'rae'};
+      await tester.enterText(find.byKey(const Key('username')), 'rae');
+      await tester.enterText(find.byKey(const Key('password')), 'secret');
+      await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+      await settleIo(tester, () => c.read(offlineItemsProvider).isEmpty);
+      expect(c.read(offlineItemsProvider), isEmpty);
+      expect(find.textContaining("Removed gm's downloads"), findsOneWidget);
+      expect(c.read(sourcesProvider).requireValue.active!.username, 'rae');
+      await tester.pumpAndSettle(const Duration(seconds: 1));
     });
 
     testWidgets('a book opens where it was left, however early it is opened', (tester) async {

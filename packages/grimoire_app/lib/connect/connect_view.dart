@@ -188,6 +188,9 @@ class _ConnectViewState extends ConsumerState<ConnectView> {
                 Text(
                   probe == null
                       ? 'The address of a Grimoire server: your own, or one a friend or your GM runs.'
+                      : probe.client.baseUrl.scheme == 'http'
+                      ? '${probe.client.baseUrl}\nNot encrypted: others on the same network could '
+                            'read what you send, your password included.'
                       : probe.client.baseUrl.toString(),
                   style: text.bodySmall?.copyWith(color: GrimoireColors.textMuted),
                 ),

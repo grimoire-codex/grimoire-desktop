@@ -6,6 +6,7 @@ class GrimoireException implements Exception {
     this.detail,
     this.retryAfter,
     this.untrusted = false,
+    this.gone = false,
   });
 
   /// What went wrong, from the server's `detail` when it sent one.
@@ -23,6 +24,12 @@ class GrimoireException implements Exception {
   /// Something answered on `https`, with a certificate this device doesn't
   /// trust. Never a reason to try plain `http`: it may not be the server.
   final bool untrusted;
+
+  /// A reverse proxy answered that the server behind it is down.
+  final bool gone;
+
+  /// Nothing came from the server itself: it, or the way to it, is down.
+  bool get isUnreachable => isNetwork || gone;
 
   /// The server could not be reached (no connection, DNS, timeout, TLS).
   bool get isNetwork => statusCode == null;

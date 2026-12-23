@@ -115,7 +115,7 @@ class _SignInFormState extends State<SignInForm> {
           ],
           if (!_passwordsAllowed) ...[
             Text(
-              "This server signs in with single sign-on, which the desktop app doesn't support "
+              "This server signs in with single sign-on, which this app doesn't support "
               "yet. Create an API key in Grimoire's settings (your admin may need to allow it) "
               'and paste it here.',
               style: text.bodySmall?.copyWith(color: GrimoireColors.textDim),

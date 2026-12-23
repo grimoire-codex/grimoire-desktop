@@ -150,10 +150,16 @@ String offlineFileName(String filename, Object? version) {
 class OfflineItems extends Notifier<Map<String, OfflineItem>> {
   static const atOnce = 2;
 
+  /// How long a download may bring nothing.
+  static const _quiet = Duration(seconds: 60);
+
   final _queue = <String>[];
 
   /// How to stop each download under way, once its file is arriving.
   final _running = <String, void Function()?>{};
+
+  /// Folders on their way out, for a new download of the same item to wait on.
+  final _clearing = <String, Future<void>>{};
 
   /// Counts each item's downloads, so one cancelled and started again isn't
   /// finished by the first.
@@ -166,11 +172,13 @@ class OfflineItems extends Notifier<Map<String, OfflineItem>> {
     final manifest = File(offlineManifest(ref.watch(appDataDirProvider)));
     try {
       final saved = jsonDecode(manifest.readAsStringSync());
-      return {
+      final items = {
         for (final j in ((saved as Map)['items'] as List?) ?? const [])
           if (OfflineItem.fromJson(j) case final item?)
             if (File(_path(item)).existsSync()) item.key: item,
       };
+      _sweep(items.values);
+      return items;
     } on Object {
       return const {}; // None yet, or a file that can't be read.
     }
@@ -180,6 +188,31 @@ class OfflineItems extends Notifier<Map<String, OfflineItem>> {
     offlineItemDir(_root, item.sourceId, item.type, item.id),
     offlineFileName(item.filename, item.detail['content_token']),
   );
+
+  /// Deletes what the last run left behind: downloads it never finished, and
+  /// copies that were open, and so couldn't be deleted, when they were removed.
+  void _sweep(Iterable<OfflineItem> items) {
+    final keep = {
+      for (final i in items) ...[_path(i), cover(i).path],
+    };
+    try {
+      for (final library in Directory(offlineDir(_root)).listSync().whereType<Directory>()) {
+        for (final item in library.listSync().whereType<Directory>()) {
+          final files = item.listSync();
+          final left = files.where((f) => !keep.contains(f.path)).toList();
+          if (left.length == files.length) {
+            item.deleteSync(recursive: true);
+          } else {
+            for (final f in left) {
+              f.deleteSync(recursive: true);
+            }
+          }
+        }
+      }
+    } on FileSystemException {
+      // Tried again on the next run.
+    }
+  }
 
   File file(OfflineItem item) => File(_path(item));
 
@@ -217,15 +250,21 @@ class OfflineItems extends Notifier<Map<String, OfflineItem>> {
     if (item == null) return;
     _queue.remove(key);
     _tickets[key] = (_tickets[key] ?? 0) + 1;
-    _running[key]?.call();
+    _running.remove(key)?.call();
     state = {...state}..remove(key);
     _save();
     final dir = Directory(offlineItemDir(_root, item.sourceId, item.type, item.id));
-    try {
-      await dir.delete(recursive: true);
-    } on FileSystemException {
-      // It hadn't got as far as a file.
-    }
+    final clearing = dir
+        .delete(recursive: true)
+        .then<void>(
+          (_) {},
+          // It hadn't got as far as a file, or it is open: swept on the next run.
+          onError: (Object _) {},
+        );
+    _clearing[key] = clearing;
+    _next();
+    await clearing;
+    if (identical(_clearing[key], clearing)) _clearing.remove(key);
   }
 
   /// Takes everything of one library off this device.
@@ -239,9 +278,11 @@ class OfflineItems extends Notifier<Map<String, OfflineItem>> {
     while (_running.length < atOnce && _queue.isNotEmpty) {
       final key = _queue.removeAt(0);
       _running[key] = null;
+      final ticket = _tickets[key] = (_tickets[key] ?? 0) + 1;
       unawaited(
-        _download(key, _tickets[key] = (_tickets[key] ?? 0) + 1).whenComplete(() {
-          _running.remove(key);
+        _download(key, ticket).whenComplete(() {
+          // Its place may already belong to a later download of the same item.
+          if (_tickets[key] == ticket) _running.remove(key);
           if (ref.mounted) _next();
         }),
       );
@@ -258,6 +299,7 @@ class OfflineItems extends Notifier<Map<String, OfflineItem>> {
       final client = ref.read(clientForSourceProvider(item.sourceId));
       _set(item.copyWith(status: OfflineStatus.downloading, received: 0), save: false);
       final about = await _about(client, item);
+      await _clearing[key];
       if (stale()) return;
       await dir.create(recursive: true);
       if (about.picture != null) {
@@ -320,25 +362,40 @@ class OfflineItems extends Notifier<Map<String, OfflineItem>> {
   }
 
   /// Writes [bytes] to [part], saying how far it has got a few times a second.
+  /// Each piece is on disk before the next is asked for, and a connection that
+  /// goes quiet is given up on.
   Future<void> _receive(String key, Stream<List<int>> bytes, File part, int size) async {
-    final sink = part.openWrite();
+    final out = await part.open(mode: FileMode.write);
     final done = Completer<void>();
+    var writing = Future<void>.value();
     var received = 0;
     final since = Stopwatch()..start();
-    final sub = bytes.listen(
-      (chunk) {
-        sink.add(chunk);
+    void fail(Object e) {
+      if (!done.isCompleted) done.completeError(e);
+    }
+
+    final sub = bytes
+        .timeout(
+          _quiet,
+          onTimeout: (sink) => sink
+            ..addError(const GrimoireException('The download stopped arriving.'))
+            ..close(),
+        )
+        .listen(null, onError: fail, cancelOnError: true);
+    sub
+      ..onData((chunk) {
+        writing = out.writeFrom(chunk).then<void>((_) {}, onError: fail);
+        sub.pause(writing);
         received += chunk.length;
         final item = state[key];
         if (item != null && since.elapsedMilliseconds > 250) {
           since.reset();
           _set(item.copyWith(received: received, size: size), save: false);
         }
-      },
-      onError: done.completeError,
-      onDone: done.complete,
-      cancelOnError: true,
-    );
+      })
+      ..onDone(() {
+        if (!done.isCompleted) done.complete();
+      });
     _running[key] = () {
       unawaited(sub.cancel());
       if (!done.isCompleted) done.complete();
@@ -346,7 +403,9 @@ class OfflineItems extends Notifier<Map<String, OfflineItem>> {
     try {
       await done.future;
     } finally {
-      await sink.close();
+      unawaited(sub.cancel());
+      await writing;
+      await out.close();
     }
   }
 

@@ -41,7 +41,9 @@ LibraryRepository _remote(Ref ref, String id) {
   return OfflineLibrary(
     RemoteLibrary(id, ref.watch(clientForSourceProvider(id)), cache: ref.watch(diskCacheProvider)),
     saved: (bookId) => offline.ready(id, 'book', bookId),
-    reached: () => ref.read(reachabilityProvider),
+    reached: () =>
+        ref.read(reachabilityProvider) &&
+        (ref.read(sourcesProvider).value?.byId(id)?.isSignedIn ?? false),
     preferSaved: () => ref.read(libraryPrefsProvider)[readSavedPref] == true,
     render: (item, page, width) =>
         pdfs.renderPage(offline.file(item).path, page, pixelWidth: width),

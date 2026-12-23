@@ -202,6 +202,30 @@ void main() {
       expect(changes, [Credentials.none]);
     });
 
+    test('a server that is restarting does not sign anyone out', () async {
+      for (final (status, type, unreachable) in [
+        (500, 'application/json', false),
+        (502, 'text/html', true),
+      ]) {
+        final client = _client((request) async {
+          if (request.url.path == '/api/auth/refresh') {
+            return http.Response('{}', status, headers: {'content-type': type});
+          }
+          return _json({'detail': 'expired'}, status: 401);
+        }, credentials: signedIn);
+        await expectLater(
+          client.me(),
+          throwsA(
+            isA<GrimoireException>().having((e) => (e.statusCode, e.isUnreachable), 'why', (
+              status,
+              unreachable,
+            )),
+          ),
+        );
+        expect(client.credentials, signedIn);
+      }
+    });
+
     test('being offline during a refresh keeps the credentials', () async {
       final client = _client((request) async {
         if (request.url.path == '/api/auth/refresh') {

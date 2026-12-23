@@ -2748,6 +2748,7 @@ class GrimoireClient {
     throw GrimoireException(
       _errorMessage(response),
       statusCode: response.statusCode,
+      gone: _serverGone(response),
       detail: _errorDetail(response),
       retryAfter: response.headers['retry-after'],
     );
@@ -2788,6 +2789,7 @@ class GrimoireClient {
     throw GrimoireException(
       _errorMessage(full),
       statusCode: full.statusCode,
+      gone: _serverGone(full),
       detail: _errorDetail(full),
     );
   }
@@ -2909,7 +2911,9 @@ class GrimoireClient {
       );
       return true;
     } on GrimoireException catch (e) {
-      if (e.isNetwork) rethrow; // offline is not signed out
+      // Only the server's own refusal signs out: not being offline, nor a
+      // server that is restarting or a proxy in front of it.
+      if (!e.isUnauthorized && !e.isForbidden) rethrow;
       _setCredentials(Credentials.none);
       return false;
     }
@@ -2961,6 +2965,7 @@ class GrimoireClient {
       throw GrimoireException(
         'The server sent something other than JSON - is this a Grimoire server?',
         statusCode: response.statusCode,
+        gone: _serverGone(response),
       );
     }
   }
@@ -2971,6 +2976,7 @@ class GrimoireClient {
     throw GrimoireException(
       'Unexpected response from ${response.request?.url.path}',
       statusCode: response.statusCode,
+      gone: _serverGone(response),
     );
   }
 

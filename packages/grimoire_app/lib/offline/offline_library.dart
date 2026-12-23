@@ -23,7 +23,7 @@ class OfflineLibrary implements LibraryRepository {
   /// The copy of a book on this device, once it is whole.
   final OfflineItem? Function(String bookId) saved;
 
-  /// Whether the server answered when last asked.
+  /// Whether the server can be asked: it answered last time, and is signed in to.
   final bool Function() reached;
 
   /// Whether copies are read even while the server can be.
@@ -43,7 +43,7 @@ class OfflineLibrary implements LibraryRepository {
     try {
       return await ask();
     } on GrimoireException catch (e) {
-      if (e.isNetwork || e.statusCode == 502 || e.statusCode == 504) return copy(item);
+      if (e.isUnreachable) return copy(item);
       rethrow;
     }
   }
