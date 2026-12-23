@@ -1,9 +1,9 @@
 import 'dart:convert';
 
+import 'package:grimoire_app/reader/pdf_reader.dart';
 import 'package:grimoire_client/grimoire_client.dart';
 import 'package:sqlite3/sqlite3.dart';
 
-import 'pdf_reader.dart';
 import 'scanner.dart';
 
 /// A book's row, as the catalog keeps it.

@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:grimoire_client/grimoire_client.dart';
-import 'package:grimoire_desktop/local/pdf_reader.dart';
+import 'package:grimoire_app/reader/pdf_reader.dart';
 import 'package:path/path.dart' as p;
 
 /// A PDF reader that "reads" files by name: `<anything>.pdf` has [pages] pages

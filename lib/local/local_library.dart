@@ -6,12 +6,14 @@ import 'package:flutter/painting.dart';
 import 'package:grimoire_client/grimoire_client.dart';
 import 'package:path/path.dart' as p;
 
-import '../library/library_repository.dart';
-import '../widgets/grimoire_image.dart';
+import 'package:grimoire_app/app/app_host.dart';
+import 'package:grimoire_app/library/library_repository.dart';
+import 'package:grimoire_app/reader/local_page_image.dart';
+import 'package:grimoire_app/reader/pdf_reader.dart';
+import 'package:grimoire_app/widgets/grimoire_image.dart';
+
 import 'catalog.dart';
 import 'local_shelf.dart';
-import 'local_page_image.dart';
-import 'pdf_reader.dart';
 import 'scanner.dart';
 
 /// Where a local library's catalog is in bringing itself up to date.
@@ -45,7 +47,7 @@ class IndexStatus {
 /// [refresh] scans the folder and then indexes new and changed books in the
 /// background (page count, outline, cover, every page's text). [revision]
 /// ticks whenever what the screens show may have changed.
-class LocalLibrary implements LibraryRepository {
+class LocalLibrary implements RevisedLibrary {
   LocalLibrary({
     required this.sourceId,
     required this.root,
@@ -70,7 +72,8 @@ class LocalLibrary implements LibraryRepository {
   static const _publishEvery = Duration(seconds: 2);
 
   final status = ValueNotifier<IndexStatus>(const IndexStatus.idle());
-  final revision = ValueNotifier<int>(0);
+  @override
+  final ValueNotifier<int> revision = ValueNotifier(0);
 
   Future<void>? _running;
   bool _disposed = false;

@@ -1,5 +1,11 @@
 # Grimoire for desktop
 
+> [!WARNING]
+> **Early alpha.** Grimoire for desktop is in early development. Expect bugs, missing features and changes
+> between versions that may mean signing in or setting it up again. It can change and
+> delete things on your server, so keep your server's backups turned on.
+> Please report what breaks in this repository's Issues.
+
 A native desktop app for [Grimoire](https://github.com/hunter-read/grimoire), the
 self-hosted TTRPG library manager. Built with Flutter, so it is compiled native code
 with no bundled browser. macOS comes first; Windows and Linux will follow from the same
@@ -215,20 +221,25 @@ server that offers only SSO is signed in to with an API key.
 
 ```
 lib/
-  app/        theme, routes, the root widget
-  connect/    welcome screen, adding a server, sign-in and first-admin forms
-  shell/      sidebar, library switcher, sign-in-again panel
-  sources/    the library list: model, storage (prefs + Keychain), controller, clients
-  library/    LibraryRepository (what every screen reads through), its remote
-              implementation, systems and a system's shelf, data providers
-  local/      local libraries: folder scanner, SQLite catalog (FTS5 search), PDFium
-              reader, background indexing
-  reader/     the page reader and its outline
-  search/     full-text search
-  widgets/    shared pieces: authenticated images, cover tiles, error states
+  main.dart   says which app this is (its AppHost) and starts it
+  local/      local libraries, which only the desktop has: folder scanner, SQLite
+              catalog (FTS5 search), background indexing
 packages/
-  grimoire_client/   the Grimoire API client, shared with the mobile app later
+  grimoire_app/      every screen and the logic behind it, shared with the mobile app
+    lib/app/         theme, routes, the root widget, AppHost (what differs per app)
+    lib/shell/       the frame around the screens, library switcher, sign-in-again panel
+    lib/sources/     the library list: model, storage (prefs + Keychain), clients
+    lib/connect/     welcome screen, adding a server, sign-in and first-admin forms
+    lib/library/     LibraryRepository (what every screen reads through), its remote
+                     implementation, systems, shelves, editors
+    lib/reader/      the page reader, its outline, and PDFium for files on this device
+    lib/widgets/     shared pieces: authenticated images, cover tiles, error states
+    ...              campaigns, characters, media, audio, search, settings, share, duplicates
+  grimoire_client/   the Grimoire API client, with no Flutter in it
 ```
+
+[Grimoire Mobile](https://github.com/grimoire-codex/grimoire-mobile) is a second thin app
+over `grimoire_app`. Build a feature there, and both apps have it.
 
 ### Local libraries
 
@@ -286,11 +297,12 @@ isn't needed.
 
 ```bash
 flutter run -d macos     # run the app
-flutter test             # app tests: a fake Grimoire server, temp folders, and one real
-                         # PDF (test/fixtures/sample.pdf) through PDFium
-flutter analyze
-dart format lib test packages/grimoire_client
+flutter test             # local libraries
+flutter analyze          # everything, packages included
+dart format lib test packages
 
+# The screens: a fake Grimoire server, and real PDFs through PDFium
+cd packages/grimoire_app && flutter test
 cd packages/grimoire_client && dart test && python3 -m unittest discover -s tool
 ```
 
@@ -307,3 +319,7 @@ an admin password).
 - Credentials go in the **login keychain** (`usesDataProtectionKeychain: false`), which
   works in unsigned development builds. The data-protection keychain needs a signed
   keychain-sharing entitlement.
+
+## License
+
+GPL-3.0, the same as Grimoire. See [`LICENSE`](LICENSE).

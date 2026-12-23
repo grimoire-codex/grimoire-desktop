@@ -5,17 +5,12 @@ import 'package:file_selector/file_selector.dart' as file_selector;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
-import '../sources/sources_controller.dart';
+import 'package:grimoire_app/app/app_host.dart';
+import 'package:grimoire_app/reader/pdf_reader.dart';
+import 'package:grimoire_app/sources/sources_controller.dart';
+
 import 'catalog.dart';
 import 'local_library.dart';
-import 'pdf_reader.dart';
-
-/// The app's own folder in Application Support. Set in `main` (tests use a temp folder).
-final appDataDirProvider = Provider<String>(
-  (ref) => throw UnimplementedError('appDataDirProvider is set in main()'),
-);
-
-final pdfReaderProvider = Provider<PdfReader>((ref) => PdfrxReader());
 
 /// Asks for a folder. Tests override it.
 final folderPickerProvider = Provider<Future<String?> Function()>(

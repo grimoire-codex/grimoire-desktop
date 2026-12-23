@@ -4,9 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:grimoire_client/grimoire_client.dart';
 import 'package:grimoire_desktop/local/catalog.dart';
 import 'package:grimoire_desktop/local/local_library.dart';
-import 'package:grimoire_desktop/local/pdf_reader.dart';
+import 'package:grimoire_app/reader/pdf_reader.dart';
 import 'package:grimoire_desktop/local/scanner.dart';
-import 'package:grimoire_desktop/widgets/snippet_text.dart';
+import 'package:grimoire_app/widgets/snippet_text.dart';
 import 'package:path/path.dart' as p;
 
 import 'support/local_fakes.dart';

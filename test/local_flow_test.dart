@@ -3,10 +3,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:grimoire_desktop/sources/source.dart';
+import 'package:grimoire_app/sources/source.dart';
+import 'package:grimoire_desktop/local/desktop_host.dart';
+import 'package:grimoire_desktop/local/local_providers.dart';
 import 'package:path/path.dart' as p;
 
-import 'support/fakes.dart';
+import '../packages/grimoire_app/test/support/fakes.dart';
 import 'support/local_fakes.dart';
 
 void main() {
@@ -36,12 +38,13 @@ void main() {
         store: store,
         appDataDir: appData,
         pdfReader: FakePdfReader(pages: 4),
-        pickFolder: libraryDir,
+        host: desktopHost,
+        extra: [folderPickerProvider.overrideWithValue(() async => libraryDir)],
       ),
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Use a folder on this Mac'));
+    await tester.tap(find.text('Use a folder on this computer'));
     await settleIo(tester, () => showing('3 books · 1 unreadable'));
 
     final source = store.sources.single;
@@ -100,7 +103,7 @@ void main() {
     expect(store.sources, isEmpty);
     expect(dataDir.existsSync(), isFalse);
     expect(File(p.join(libraryDir, 'Mothership/Modules/Dead Planet.pdf')).existsSync(), isTrue);
-    expect(find.text('Use a folder on this Mac'), findsOneWidget);
+    expect(find.text('Use a folder on this computer'), findsOneWidget);
   });
 
   testWidgets('adding the same folder again reopens it', (tester) async {
@@ -111,11 +114,12 @@ void main() {
         store: store,
         appDataDir: appData,
         pdfReader: FakePdfReader(),
-        pickFolder: libraryDir,
+        host: desktopHost,
+        extra: [folderPickerProvider.overrideWithValue(() async => libraryDir)],
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Use a folder on this Mac'));
+    await tester.tap(find.text('Use a folder on this computer'));
     await settleIo(tester, () => showing('3 books'));
 
     await tester.tap(find.byKey(const Key('library-switcher')));

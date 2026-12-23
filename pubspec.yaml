@@ -30,29 +30,19 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-
-  # The following adds the Cupertino Icons font to your application.
-  # Use with the CupertinoIcons class for iOS style icons.
-  cupertino_icons: ^1.0.8
-  flutter_riverpod: ^3.5.0
-  go_router: ^18.2.1
-  shared_preferences: ^2.5.6
-  flutter_secure_storage: ^11.2.0
-  url_launcher: ^6.3.3
+  # Every screen, shared with the mobile app.
+  grimoire_app:
+    path: packages/grimoire_app
   grimoire_client:
     path: packages/grimoire_client
-  pdfrx: ^3.0.0
-  # PDFium itself, for filling character sheets' form fields (pdfrx bundles it).
-  pdfium_dart: ^0.4.3
-  ffi: ^2.2.0
+  flutter_riverpod: ^3.5.0
+  go_router: ^18.2.1
+  # Local libraries: their catalog, and picking their folder.
   sqlite3: ^3.9.3
   file_selector: ^1.1.0
   path_provider: ^2.1.7
   crypto: ^3.0.8
   path: ^1.9.1
-  markdown: ^7.4.0
-  lucide_icons_flutter: ^4.0.5
-  just_audio: ^0.10.6
 
 dev_dependencies:
   flutter_test:

@@ -1,0 +1,38 @@
+name: grimoire_app
+description: "Grimoire's screens and logic, shared by the desktop and mobile apps"
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^3.5.0
+  go_router: ^18.2.1
+  shared_preferences: ^2.5.6
+  flutter_secure_storage: ^11.2.0
+  url_launcher: ^6.3.3
+  grimoire_client:
+    path: ../grimoire_client
+  pdfrx: ^3.0.0
+  # PDFium itself, for filling character sheets' form fields (pdfrx bundles it).
+  pdfium_dart: ^0.4.3
+  ffi: ^2.2.0
+  file_selector: ^1.1.0
+  path_provider: ^2.1.7
+  path: ^1.9.1
+  markdown: ^7.4.0
+  lucide_icons_flutter: ^4.0.5
+  just_audio: ^0.10.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  http: any
+  fake_async: ^1.3.3
+
+flutter:
+  uses-material-design: true
