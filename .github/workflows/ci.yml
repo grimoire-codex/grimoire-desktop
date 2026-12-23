@@ -1,3 +1,4 @@
+# The macOS app is built by macos.yml.
 name: CI
 
 on:
@@ -57,13 +58,9 @@ jobs:
         env:
           SHARD: ${{ matrix.shard }}
 
-  apps:
-    name: App (${{ matrix.target }})
-    runs-on: ${{ matrix.target }}-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        target: [macos, windows]
+  windows:
+    name: Windows app
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -74,4 +71,4 @@ jobs:
           cache: true
       # Local libraries: folders, SQLite and PDFium, on each system.
       - run: flutter test
-      - run: flutter build ${{ matrix.target }} --release
+      - run: flutter build windows --release

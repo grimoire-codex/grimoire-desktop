@@ -1,5 +1,5 @@
-# Builds the installers for a version tag and publishes them as a pre-release.
-# See docs/releasing.md.
+# Builds the Windows installer for a version tag and publishes it as a
+# pre-release. The macOS one is release-macos.yml. See docs/releasing.md.
 name: Release
 
 on:
@@ -27,63 +27,6 @@ jobs:
             exit 1
           fi
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
-
-  macos:
-    needs: version
-    runs-on: macos-latest
-    env:
-      VERSION: ${{ needs.version.outputs.version }}
-      CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-      - run: flutter test
-      - run: >-
-          flutter build macos --release --build-name "$VERSION" --build-number "$GITHUB_RUN_NUMBER"
-          --dart-define "GRIMOIRE_VERSION=$VERSION"
-      # With no Developer ID certificate, the image is built unsigned and the
-      # README tells people how to open it.
-      - name: Import the Developer ID certificate
-        if: env.CERTIFICATE != ''
-        env:
-          CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
-        run: |
-          keychain="$RUNNER_TEMP/signing.keychain-db"
-          password=$(uuidgen)
-          security create-keychain -p "$password" "$keychain"
-          security set-keychain-settings -lut 3600 "$keychain"
-          security unlock-keychain -p "$password" "$keychain"
-          echo "$CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
-          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" \
-            -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
-          rm "$RUNNER_TEMP/certificate.p12"
-          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" > /dev/null
-          security list-keychains -d user -s "$keychain" login.keychain-db
-          identity=$(security find-identity -v -p codesigning "$keychain" |
-            sed -n 's/.*"\(Developer ID Application: .*\)".*/\1/p' | head -1)
-          [ -n "$identity" ] || { echo "::error::No Developer ID Application certificate in it"; exit 1; }
-          echo "SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
-      - run: tool/make_dmg.sh "dist/Grimoire-$VERSION-macos.dmg"
-      - name: Notarize
-        if: env.CERTIFICATE != ''
-        env:
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
-        run: |
-          dmg="dist/Grimoire-$VERSION-macos.dmg"
-          xcrun notarytool submit "$dmg" --wait \
-            --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD"
-          xcrun stapler staple "$dmg"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: macos
-          path: dist/*.dmg
-          if-no-files-found: error
 
   windows:
     needs: version
@@ -124,21 +67,22 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: [version, macos, windows]
+    needs: windows
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    # One system at a time: they share the release and its checksums.
+    concurrency:
+      group: publish-${{ github.ref }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
+          name: windows
           path: dist
-          merge-multiple: true
-      - env:
+      - run: tool/publish.sh "$TAG" dist/*
+        env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: |
-          cd dist
-          sha256sum -- * > SHA256SUMS.txt
-          gh release create "$TAG" ./* --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
-            --title "Grimoire for desktop $TAG (alpha)" --generate-notes \
-            --notes "**Early alpha.** See [how to install](https://github.com/$GITHUB_REPOSITORY#install)."
