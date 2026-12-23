@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show HandshakeException, OSError;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -239,6 +240,9 @@ class FakeGrimoire {
 
   /// Whether nothing answers at its address.
   bool down = false;
+
+  /// Answers with a certificate no one vouches for.
+  bool untrusted = false;
 
   /// Access tokens this server accepts.
   final validTokens = <String>{'token-1'};
@@ -1153,6 +1157,9 @@ class FakeGrimoire {
   Future<http.Response> handle(http.Request r) async {
     requests.add(r);
     if (down) throw http.ClientException('No route to host', r.url);
+    if (untrusted) {
+      throw const HandshakeException('', OSError('CERTIFICATE_VERIFY_FAILED: self signed', 1));
+    }
     final path = r.url.path;
     final user = me;
     if (failing.contains(path)) {

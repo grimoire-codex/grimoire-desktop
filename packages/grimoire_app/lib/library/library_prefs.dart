@@ -65,9 +65,11 @@ enum ViewMode {
 /// are grouped, which strips are folded. Read once, written as they change.
 class LibraryPrefs extends Notifier<Map<String, Object?>> {
   String? _key;
+  bool _loaded = false;
 
   @override
   Map<String, Object?> build() {
+    _loaded = false;
     final source = ref.watch(activeSourceIdProvider);
     final user = ref.watch(currentUserProvider.select((u) => u.value?.id));
     if (source == null) return const {};
@@ -78,15 +80,23 @@ class LibraryPrefs extends Notifier<Map<String, Object?>> {
   }
 
   Future<void> _load(String key) async {
-    final saved = await ref.read(libraryPrefsStoreProvider).read(key);
-    // Changes made while it was being read win.
-    if (ref.mounted && _key == key) state = {...saved, ...state};
+    final store = ref.read(libraryPrefsStoreProvider);
+    final saved = await store.read(key);
+    if (!ref.mounted || _key != key) return;
+    // Changes made while it was being read win, and are saved with the rest.
+    final changed = state.isNotEmpty;
+    state = {...saved, ...state};
+    _loaded = true;
+    if (changed) unawaited(store.write(key, state));
   }
 
   void set(String name, Object? value) {
     state = {...state, name: value};
     final key = _key;
-    if (key != null) unawaited(ref.read(libraryPrefsStoreProvider).write(key, state));
+    // Not before what was saved is here: this would take its place.
+    if (key != null && _loaded) {
+      unawaited(ref.read(libraryPrefsStoreProvider).write(key, state));
+    }
   }
 }
 

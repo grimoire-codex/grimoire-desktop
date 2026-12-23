@@ -8,8 +8,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grimoire_app/app/app_host.dart';
+import 'package:grimoire_app/app/router.dart';
 import 'package:grimoire_app/library/library_repository.dart';
 import 'package:grimoire_app/library/remote_library.dart';
+import 'package:grimoire_app/library/library_prefs.dart';
 import 'package:grimoire_app/offline/disk_cache.dart';
 import 'package:grimoire_app/offline/offline_items.dart';
 import 'package:grimoire_app/offline/offline_library.dart';
@@ -43,6 +45,13 @@ class FakePdfs implements PdfReader {
     Canvas(recorder).drawColor(const Color(0xFFFFFFFF), BlendMode.src);
     return recorder.endRecording().toImageSync(8, 10);
   }
+}
+
+/// Preferences on a slow disk, as they come at start.
+class SlowPrefs extends MemoryLibraryPrefsStore {
+  @override
+  Future<Map<String, Object?>> read(String key) =>
+      Future.delayed(const Duration(milliseconds: 200), () => super.read(key));
 }
 
 void main() {
@@ -439,6 +448,39 @@ void main() {
       await tester.tap(find.byKey(const Key('download-audio-rain')));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byKey(const Key('player-bar')), findsOneWidget);
+    });
+
+    testWidgets('a book opens where it was left, however early it is opened', (tester) async {
+      await open(tester);
+      await keep(tester, 'book', 'b1');
+      final prefs = SlowPrefs()
+        ..saved['reading:a:u1'] = {
+          'pages': {'b1': 3, 'b2': 40},
+          'recent': [
+            {'id': 'b2', 'title': 'Other', 'opened_at': 1},
+          ],
+        };
+      // The app starts again, straight into the book.
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        testApp(
+          store: MemorySourceStore([remoteSource('a', 'home.example')], 'a'),
+          servers: {'home.example': server},
+          host: phoneHost,
+          appDataDir: data.path,
+          pdfReader: pdfs,
+          libraryPrefs: prefs,
+        ),
+      );
+      await tester.pump();
+      scope(tester).read(routerProvider).go('/read/b1');
+      await tester.pumpAndSettle();
+      expect(find.text('3 / 3'), findsOneWidget);
+      expect(prefs.saved['reading:a:u1']!['pages'], {'b1': 3, 'b2': 40});
+      expect(
+        [for (final b in prefs.saved['reading:a:u1']!['recent']! as List) (b as Map)['id']],
+        ['b1', 'b2'],
+      );
     });
 
     testWidgets('kept from the reader, and removed on the Downloads page', (tester) async {

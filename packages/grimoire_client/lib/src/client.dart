@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show IOException, TlsException;
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
@@ -2814,6 +2815,9 @@ class GrimoireClient {
     } on http.ClientException catch (e) {
       onReached?.call(false);
       throw GrimoireException('Could not reach ${url.host}: ${e.message}');
+    } on IOException catch (e) {
+      onReached?.call(false);
+      throw _ioFailure(url, e);
     }
   }
 
@@ -2873,6 +2877,9 @@ class GrimoireClient {
     } on http.ClientException catch (e) {
       onReached?.call(false);
       throw GrimoireException('Could not reach ${url.host}: ${e.message}');
+    } on IOException catch (e) {
+      onReached?.call(false);
+      throw _ioFailure(url, e);
     }
   }
 
@@ -2912,6 +2919,17 @@ class GrimoireClient {
     if (next == _credentials) return;
     _credentials = next;
     onCredentialsChanged?.call(next);
+  }
+
+  /// Failures package:http passes on as they are, a refused TLS handshake above all.
+  static GrimoireException _ioFailure(Uri url, IOException e) {
+    if (e is TlsException && '${e.message} ${e.osError?.message}'.contains('CERTIFICATE')) {
+      return GrimoireException(
+        "${url.host}'s security certificate isn't trusted on this device.",
+        untrusted: true,
+      );
+    }
+    return GrimoireException('Could not reach ${url.host}: a secure connection failed');
   }
 
   /// Whether a reverse proxy answered that the server behind it is down.

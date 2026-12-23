@@ -37,9 +37,10 @@ class ReaderView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final book = ref.watch(bookProvider(bookId));
+    final ready = ref.watch(readingReadyProvider).hasValue;
     return Scaffold(
       body: AsyncBody(
-        value: book,
+        value: ready ? book : const AsyncLoading<BookDetail>(),
         onRetry: () => ref.invalidate(bookProvider(bookId)),
         data: (b) => (b.pageCount ?? 0) > 0
             ? ref.watch(appHostProvider).phone

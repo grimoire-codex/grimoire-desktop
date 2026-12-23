@@ -77,6 +77,26 @@ void main() {
     expect(server.requests.first.url.toString(), 'http://nas.lan:9481/api/auth/status');
   });
 
+  testWidgets('a certificate that is not trusted never falls back to http', (tester) async {
+    useDesktopWindow(tester);
+    final secure = FakeGrimoire()..untrusted = true;
+    final plain = FakeGrimoire();
+    await tester.pumpWidget(
+      testApp(
+        store: MemorySourceStore(),
+        servers: {'https://nas.lan': secure, 'http://nas.lan': plain},
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Connect to a server'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('server-address')), 'nas.lan');
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining("certificate isn't trusted"), findsOneWidget);
+    expect(plain.requests, isEmpty);
+  });
+
   testWidgets('an unreachable address says so', (tester) async {
     useDesktopWindow(tester);
     await tester.pumpWidget(testApp(store: MemorySourceStore(), servers: {}));

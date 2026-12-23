@@ -73,20 +73,26 @@ class Reading {
 /// it in the browser: the last page of each book, and the books opened lately.
 class ReadingProgress extends Notifier<Reading> {
   String? _key;
+  bool _loaded = false;
+
+  /// Done once what was saved is here (see [readingReadyProvider]).
+  Future<void> loading = Future.value();
 
   @override
   Reading build() {
+    _loaded = false;
     final source = ref.watch(activeSourceIdProvider);
     final user = ref.watch(currentUserProvider.select((u) => u.value?.id));
     if (source == null) return const Reading();
     final key = 'reading:$source:${user ?? 'local'}';
     _key = key;
-    unawaited(_load(key));
+    loading = _load(key);
     return const Reading();
   }
 
   Future<void> _load(String key) async {
-    final saved = await ref.read(libraryPrefsStoreProvider).read(key);
+    final store = ref.read(libraryPrefsStoreProvider);
+    final saved = await store.read(key);
     if (!ref.mounted || _key != key) return;
     final pages = <String, int>{
       for (final e in ((saved['pages'] as Map?) ?? const {}).entries)
@@ -96,17 +102,27 @@ class ReadingProgress extends Notifier<Reading> {
       for (final r in (saved['recent'] as List?) ?? const [])
         if (r is Map) RecentBook.fromJson(r.cast<String, Object?>()),
     ];
-    // What changed while it was being read wins.
+    // What changed while it was being read wins, and is saved with the rest.
+    final changed = state.pages.isNotEmpty || state.recent.isNotEmpty;
+    final opened = {for (final b in state.recent) b.id};
     state = Reading(
       pages: {...pages, ...state.pages},
-      recent: state.recent.isNotEmpty ? state.recent : recent,
+      recent: [
+        ...state.recent,
+        ...recent.where((b) => !opened.contains(b.id)),
+      ].take(recentBooksKept).toList(),
     );
+    _loaded = true;
+    if (changed) unawaited(store.write(key, state.toJson()));
   }
 
   void _save(Reading next) {
     state = next;
     final key = _key;
-    if (key != null) unawaited(ref.read(libraryPrefsStoreProvider).write(key, next.toJson()));
+    // Not before what was saved is here: this would take its place.
+    if (key != null && _loaded) {
+      unawaited(ref.read(libraryPrefsStoreProvider).write(key, next.toJson()));
+    }
   }
 
   /// [book] was opened: it goes to the front of the recent books.
@@ -143,3 +159,14 @@ class ReadingProgress extends Notifier<Reading> {
 }
 
 final readingProvider = NotifierProvider<ReadingProgress, Reading>(ReadingProgress.new);
+
+/// Ready once it is known who is reading and where they left each book. The
+/// readers wait for it, so a book opens at its page even as the app starts.
+final readingReadyProvider = FutureProvider.autoDispose<void>((ref) async {
+  try {
+    await ref.watch(currentUserProvider.future);
+  } on Object {
+    // Unknown: read, and remembered, as nobody in particular.
+  }
+  await ref.read(readingProvider.notifier).loading;
+});

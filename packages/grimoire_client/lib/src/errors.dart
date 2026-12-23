@@ -1,6 +1,12 @@
 /// A request to a Grimoire server that did not succeed.
 class GrimoireException implements Exception {
-  const GrimoireException(this.message, {this.statusCode, this.detail, this.retryAfter});
+  const GrimoireException(
+    this.message, {
+    this.statusCode,
+    this.detail,
+    this.retryAfter,
+    this.untrusted = false,
+  });
 
   /// What went wrong, from the server's `detail` when it sent one.
   final String message;
@@ -13,6 +19,10 @@ class GrimoireException implements Exception {
 
   /// The server's `Retry-After`, as sent.
   final String? retryAfter;
+
+  /// Something answered on `https`, with a certificate this device doesn't
+  /// trust. Never a reason to try plain `http`: it may not be the server.
+  final bool untrusted;
 
   /// The server could not be reached (no connection, DNS, timeout, TLS).
   bool get isNetwork => statusCode == null;

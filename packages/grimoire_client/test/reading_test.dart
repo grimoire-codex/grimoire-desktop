@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:grimoire_client/grimoire_client.dart';
 import 'package:http/http.dart' as http;
@@ -128,5 +129,40 @@ void main() {
     await expectLater(client.health(), throwsA(isA<GrimoireException>()));
     await expectLater(client.streamBookFile('b'), throwsA(isA<GrimoireException>()));
     expect(reached, [true, true, true, false, false, false]);
+  });
+
+  test('https to a server that only speaks http is a failure to reach it', () async {
+    final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(server.close);
+    server.listen(
+      (socket) => socket.listen((_) {
+        socket.write('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n');
+        socket.close();
+      }, onError: (_) {}),
+    );
+    final reached = <bool>[];
+    final client = GrimoireClient(baseUrl: Uri.parse('https://127.0.0.1:${server.port}'))
+      ..onReached = reached.add;
+    addTearDown(client.close);
+    await expectLater(
+      client.health(),
+      throwsA(
+        isA<GrimoireException>().having((e) => (e.isNetwork, e.untrusted), '', (true, false)),
+      ),
+    );
+    expect(reached, [false]);
+  });
+
+  test('a certificate that is not trusted says so', () async {
+    final client = _client(
+      (_) => throw const HandshakeException(
+        'Handshake error in client',
+        OSError('CERTIFICATE_VERIFY_FAILED: self signed certificate', 1),
+      ),
+    );
+    await expectLater(
+      client.health(),
+      throwsA(isA<GrimoireException>().having((e) => e.untrusted, 'untrusted', isTrue)),
+    );
   });
 }

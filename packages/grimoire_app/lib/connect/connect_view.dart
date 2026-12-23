@@ -101,7 +101,7 @@ class _ConnectViewState extends ConsumerState<ConnectView> {
       return _Probe(client, status, config);
     } on GrimoireException catch (e) {
       client.close();
-      if (e.isNetwork) return null;
+      if (e.isNetwork && !e.untrusted) return null;
       if (e.isNotFound) {
         throw GrimoireException("${url.host} answered, but it isn't a Grimoire server.");
       }
