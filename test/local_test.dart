@@ -36,7 +36,8 @@ void main() {
       expect(books['Player Survival Guide']!.category, 'Core');
       expect(books['Dead Planet']!.category, 'Modules');
       expect(books['Quickstart']!.category, isNull);
-      expect(books['Quickstart']!.relPath, p.join('Mothership', 'Quickstart.pdf'));
+      // The same on every system, so ids are too.
+      expect(books['Quickstart']!.relPath, 'Mothership/Quickstart.pdf');
     });
 
     test('a Grimoire library folder: books/ for games, armory/ for wargames', () async {

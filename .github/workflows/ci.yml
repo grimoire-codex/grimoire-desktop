@@ -27,7 +27,11 @@ jobs:
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
-      - run: flutter pub get
+      # Each package, for the test libraries only it asks for.
+      - run: |
+          flutter pub get
+          (cd packages/grimoire_client && dart pub get)
+          (cd packages/grimoire_app && flutter pub get)
       - run: dart format --output=none --set-exit-if-changed lib test packages
       - run: flutter analyze
       - run: dart test
@@ -35,7 +39,7 @@ jobs:
 
   screens:
     name: Screens (${{ matrix.shard }} of 3)
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
