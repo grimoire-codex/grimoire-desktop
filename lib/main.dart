@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:grimoire_app/app/app.dart';
 import 'package:grimoire_app/app/app_host.dart';
+import 'package:grimoire_app/campaigns/time_zone.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'local/desktop_host.dart';
@@ -12,6 +15,7 @@ Future<void> main() async {
   // few dozen around so scrolling back doesn't render them again.
   PaintingBinding.instance.imageCache.maximumSizeBytes = 400 << 20;
   final appData = await getApplicationSupportDirectory();
+  final zone = detectTimeZone() ?? await _systemTimeZone();
   runApp(
     ProviderScope(
       // Screens offer their own "Try again"; don't retry failed requests behind
@@ -20,8 +24,18 @@ Future<void> main() async {
       overrides: [
         appHostProvider.overrideWithValue(desktopHost),
         appDataDirProvider.overrideWithValue(appData.path),
+        localTimeZoneProvider.overrideWithValue(zone),
       ],
       child: const GrimoireApp(),
     ),
   );
+}
+
+/// Asked of the system where no file names the time zone (Windows).
+Future<String?> _systemTimeZone() async {
+  try {
+    return (await FlutterTimezone.getLocalTimezone()).identifier;
+  } on PlatformException {
+    return null;
+  }
 }

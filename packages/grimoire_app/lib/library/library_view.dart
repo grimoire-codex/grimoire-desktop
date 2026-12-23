@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:grimoire_client/grimoire_client.dart';
 
+import '../widgets/shortcut.dart';
 import '../app/theme.dart';
 import '../sources/current_user.dart';
 import '../widgets/async_body.dart';
@@ -148,7 +149,7 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.slash): _searchFocus.requestFocus,
-        const SingleActivator(LogicalKeyboardKey.keyF, meta: true): _searchFocus.requestFocus,
+        shortcut(LogicalKeyboardKey.keyF): _searchFocus.requestFocus,
       },
       child: Focus(
         autofocus: true,

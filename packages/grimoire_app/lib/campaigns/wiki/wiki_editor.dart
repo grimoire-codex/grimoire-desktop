@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grimoire_client/grimoire_client.dart';
 
+import '../../widgets/shortcut.dart';
 import '../../app/theme.dart';
 import '../../sources/client_providers.dart';
 import '../../widgets/async_body.dart';
@@ -612,7 +613,7 @@ class NoteEditorState extends ConsumerState<NoteEditor> {
     final mapPage = (widget.page?.pageType ?? widget.pageType) == 'map';
     return CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.keyS, meta: true): () => save(close: false),
+        shortcut(LogicalKeyboardKey.keyS): () => save(close: false),
         const SingleActivator(LogicalKeyboardKey.keyS, control: true): () => save(close: false),
       },
       child: Padding(
@@ -876,7 +877,7 @@ class NoteEditorState extends ConsumerState<NoteEditor> {
         TextButton(key: const Key('editor-cancel'), onPressed: cancel, child: const Text('Cancel')),
         const SizedBox(width: 8),
         Tooltip(
-          message: 'Save and close. ⌘S saves and keeps you writing.',
+          message: 'Save and close. ${shortcutText('S')} saves and keeps you writing.',
           child: FilledButton(
             key: const Key('editor-save'),
             onPressed: _titleOk && _state != SaveState.saving ? save : null,

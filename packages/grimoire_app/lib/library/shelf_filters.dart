@@ -291,7 +291,7 @@ class _BookFilterDialogState extends ConsumerState<BookFilterDialog> {
               ],
               if (!onServer && f.genres.isEmpty && tags.isEmpty)
                 const Text(
-                  'A folder on this Mac keeps no genres or tags to filter by. Search finds '
+                  'A folder on this computer keeps no genres or tags to filter by. Search finds '
                   'books by title.',
                   style: TextStyle(color: GrimoireColors.textMuted),
                 ),

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../widgets/shortcut.dart';
 import '../app/app_host.dart';
 import '../app/theme.dart';
 import '../audio/player_bar.dart';
@@ -69,8 +70,7 @@ class AppShell extends ConsumerWidget {
     );
     return CallbackShortcuts(
       bindings: {
-        if (source?.guest != true)
-          const SingleActivator(LogicalKeyboardKey.keyF, meta: true): () => context.go('/search'),
+        if (source?.guest != true) shortcut(LogicalKeyboardKey.keyF): () => context.go('/search'),
       },
       child: Focus(
         autofocus: true,

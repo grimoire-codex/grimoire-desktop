@@ -7,9 +7,8 @@
 > Please report what breaks in this repository's Issues.
 
 A native desktop app for [Grimoire](https://github.com/hunter-read/grimoire), the
-self-hosted TTRPG library manager. Built with Flutter, so it is compiled native code
-with no bundled browser. macOS comes first; Windows and Linux will follow from the same
-code.
+self-hosted TTRPG library manager, for macOS and Windows. Built with Flutter, so it is
+compiled native code with no bundled browser. Linux will follow from the same code.
 
 The app keeps a list of **libraries**, each a Grimoire server, and switches between
 them from a dropdown at the top of the sidebar. Libraries stay separate: each has its own
@@ -19,6 +18,31 @@ sign-in and its own books, and nothing is merged across them.
 - **A local library** is a folder of PDFs on your computer. The app catalogs it itself, with
   no server: it scans the folder, renders pages with PDFium, and indexes every page's text
   for search. Nothing in the folder is changed.
+
+## Install
+
+Get the newest version from the [Releases](https://github.com/grimoire-codex/grimoire-desktop/releases)
+page. The alpha isn't signed with a paid developer certificate, so your computer asks before
+it opens the app the first time.
+
+**macOS** (12 or later, Apple silicon or Intel)
+
+1. Download `Grimoire-<version>-macos.dmg`, open it, and drag Grimoire onto Applications.
+2. Open Grimoire. macOS says it can't check it for malicious software. Choose **Done**.
+3. Open **System Settings → Privacy & Security**, scroll down to the message about Grimoire,
+   and choose **Open Anyway**.
+
+**Windows** (10 or later, 64-bit)
+
+1. Download `Grimoire-<version>-windows-x64-setup.exe` and open it.
+2. If Windows says it protected your PC, choose **More info**, then **Run anyway**.
+3. Follow the installer. It installs for you alone, so it needs no administrator.
+
+To update, install the newer version over the old one. Your libraries and sign-ins stay. To
+check a download, compare it with `SHA256SUMS.txt` on the same page.
+
+You need a [Grimoire server](https://github.com/hunter-read/grimoire#readme), your own or
+someone's you have a sign-in for, or just a folder of PDFs.
 
 ## Status
 
@@ -35,7 +59,8 @@ Remote libraries:
 - Keep books, maps, tokens and audio on this computer for when the server can't be reached.
   The Downloads page lists them, and a kept book, picture or track opens from its copy by itself.
 - Search every page, with highlighted matches that open at the right page.
-- Manage libraries: rename, sign out, remove. Credentials are kept in the macOS Keychain.
+- Manage libraries: rename, sign out, remove. Credentials are kept in the system's secure
+  storage (the Keychain on macOS).
 
 Local libraries:
 
@@ -46,7 +71,7 @@ Local libraries:
 - The sidebar shows scanning and indexing progress and a Rescan button. Only new and
   changed files are indexed again, and removed ones drop out.
 - The same screens as for a server: systems, shelves, the reader (pages rendered on the
-  Mac), and full-text search with highlighted matches.
+  computer), and full-text search with highlighted matches.
 - Local libraries cover the library itself: browsing, reading and search. Campaigns,
   characters, add-ons and admin are server features, and anything shared with other
   people (invites, guests, availability, calendar feeds) will stay one.
@@ -215,9 +240,11 @@ server that offers only SSO is signed in to with an API key.
      Still to come: the file manager.
    - The GM screen, wargames (armies
      and leagues), and the editors (VTT map editor, token creator).
-4. **Shipping.** Developer ID signing and notarization, a DMG, and Sparkle updates.
-5. **Windows and Linux.** Same code. Check the folder picker, the Keychain equivalents and
-   PDFium packaging on each.
+4. **Shipping.** Done: a disk image and a Windows installer, built for each version tag
+   ([`docs/releasing.md`](docs/releasing.md)). Still to come: Developer ID signing and
+   notarization, and updates from inside the app.
+5. **Windows and Linux.** Windows builds from the same code but has had little use yet: the
+   folder picker, saved sign-ins and sound need trying on a real PC. Linux is next.
 
 ## Layout
 
@@ -306,11 +333,11 @@ dart run tool/live_check.dart localhost:9481 <username> <password>
 
 ## Development
 
-Requirements: Flutter 3.47+ and Xcode. Plugins use Swift Package Manager, so CocoaPods
+Requirements: Flutter 3.47+ and Xcode (or Visual Studio with C++ on Windows). Plugins use Swift Package Manager, so CocoaPods
 isn't needed.
 
 ```bash
-flutter run -d macos     # run the app
+flutter run -d macos     # run the app (-d windows on a PC)
 flutter test             # local libraries
 flutter analyze          # everything, packages included
 dart format lib test packages

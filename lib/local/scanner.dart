@@ -60,6 +60,9 @@ class ScanResult {
   final List<ScannedBook> books;
 }
 
+/// [path] within [root], written with `/` on every system, as the server does.
+String _relative(String path, String root) => p.split(p.relative(path, from: root)).join('/');
+
 /// A stable id for a path in the library: the same file keeps its id across scans.
 String pathId(String kind, String relPath) =>
     sha1.convert(utf8.encode('$kind:$relPath')).toString().substring(0, 20);
@@ -89,7 +92,7 @@ Future<ScanResult> scanLibrary(String root) async {
     await for (final entry in base.list(followLinks: true)) {
       final name = p.basename(entry.path);
       if (entry is! Directory || _hidden(name)) continue;
-      final systemRel = p.join(collection.dir, name);
+      final systemRel = p.posix.join(collection.dir, name);
       final system = ScannedSystem(
         id: pathId('system', systemRel),
         name: name,
@@ -113,7 +116,7 @@ Future<List<ScannedBook>> _booksIn(String root, Directory dir, ScannedSystem sys
       final inSystem = p.split(p.relative(entry.path, from: dir.path));
       if (inSystem.any(_hidden)) continue;
       final stat = await entry.stat();
-      final rel = p.relative(entry.path, from: root);
+      final rel = _relative(entry.path, root);
       out.add(
         ScannedBook(
           id: pathId('book', rel),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../widgets/shortcut.dart';
 import '../app/theme.dart';
 import '../widgets/login_message.dart';
 
@@ -235,13 +236,13 @@ class _MessageEditorState extends State<MessageEditor> {
                     _tool(
                       'bold',
                       Icons.format_bold,
-                      'Bold (⌘B)',
+                      withShortcut('Bold', 'B'),
                       () => _apply((v) => wrapSelection(v, '**')),
                     ),
                     _tool(
                       'italic',
                       Icons.format_italic,
-                      'Italic (⌘I)',
+                      withShortcut('Italic', 'I'),
                       () => _apply((v) => wrapSelection(v, '*')),
                     ),
                     _tool(
@@ -253,10 +254,10 @@ class _MessageEditorState extends State<MessageEditor> {
                     _tool(
                       'underline',
                       Icons.format_underlined,
-                      'Underline (⌘U)',
+                      withShortcut('Underline', 'U'),
                       () => _apply((v) => wrapSelection(v, '<u>', '</u>')),
                     ),
-                    _tool('link', Icons.link, 'Link (⌘K)', _link),
+                    _tool('link', Icons.link, withShortcut('Link', 'K'), _link),
                     _tool(
                       'bullets',
                       Icons.format_list_bulleted,
@@ -277,13 +278,13 @@ class _MessageEditorState extends State<MessageEditor> {
                 bindings: widget.readOnly
                     ? const {}
                     : {
-                        const SingleActivator(LogicalKeyboardKey.keyB, meta: true): () =>
+                        shortcut(LogicalKeyboardKey.keyB): () =>
                             _apply((v) => wrapSelection(v, '**')),
-                        const SingleActivator(LogicalKeyboardKey.keyI, meta: true): () =>
+                        shortcut(LogicalKeyboardKey.keyI): () =>
                             _apply((v) => wrapSelection(v, '*')),
-                        const SingleActivator(LogicalKeyboardKey.keyU, meta: true): () =>
+                        shortcut(LogicalKeyboardKey.keyU): () =>
                             _apply((v) => wrapSelection(v, '<u>', '</u>')),
-                        const SingleActivator(LogicalKeyboardKey.keyK, meta: true): _link,
+                        shortcut(LogicalKeyboardKey.keyK): _link,
                       },
                 child: TextField(
                   key: const Key('message-text'),

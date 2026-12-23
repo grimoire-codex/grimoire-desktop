@@ -116,9 +116,9 @@ void main() {
     expect(store.credentials[saved.id]?.refreshToken, 'guest-refresh');
 
     // No library to reach, by the sidebar or by the keyboard, and no campaign to start.
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.meta);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.meta);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pumpAndSettle();
     expect(find.text('Fridays'), findsWidgets);
     await tester.tap(inSidebar('Campaigns').first);

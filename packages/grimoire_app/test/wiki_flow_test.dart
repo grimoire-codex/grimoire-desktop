@@ -223,9 +223,9 @@ void main() {
     expect(wikiWrites(s), hasLength(autosaves));
 
     // Cmd+S saves over it and keeps the editor open.
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pumpAndSettle();
     expect(lastBody(s)['autosave'], false);
     expect(s.wiki.page('camp')!['body'], 'Written here, more');
@@ -406,9 +406,9 @@ void main() {
     s.wiki.add('c1', 'Their lore', id: 'theirs', isMine: false, canDelete: false);
     await open(tester, s);
     await tapKey(tester, 'wiki-row-best');
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await tester.tap(find.byKey(const Key('wiki-row-theirs')));
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pumpAndSettle();
     expect(find.text('2 notes selected'), findsOneWidget);
     await tapKey(tester, 'wiki-bulk');

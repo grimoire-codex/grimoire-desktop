@@ -9,12 +9,15 @@ import 'add_folder.dart';
 import 'local_providers.dart';
 import 'local_status.dart';
 
+/// Given by the release build (`--dart-define`).
+const _version = String.fromEnvironment('GRIMOIRE_VERSION', defaultValue: 'dev');
+
 /// The desktop app: a window with a sidebar, able to open a folder of PDFs
 /// with no server.
-const desktopHost = AppHost(
-  userAgent: 'GrimoireDesktop/0.1 (macOS)',
+final desktopHost = AppHost(
+  userAgent: 'GrimoireDesktop/$_version (${Platform.isWindows ? 'Windows' : 'macOS'})',
   device: 'computer',
-  localLibraries: FolderLibraries(),
+  localLibraries: const FolderLibraries(),
 );
 
 class FolderLibraries implements LocalLibraries {
