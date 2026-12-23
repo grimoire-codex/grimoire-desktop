@@ -1,0 +1,28 @@
+# Routine version bumps, grouped so there are a few pull requests a week rather
+# than one per package. Security updates are switched on in the repository's
+# settings and don't need this file.
+version: 2
+updates:
+  - package-ecosystem: pub
+    # The app and the two packages it is built from. Listed together, so a
+    # package they share moves in all three at once.
+    directories: [/, /packages/grimoire_app, /packages/grimoire_client]
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: Build
+      include: scope
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: Build
+      include: scope
+    groups:
+      actions:
+        patterns: ["*"]
