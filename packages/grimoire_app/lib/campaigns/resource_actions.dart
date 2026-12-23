@@ -9,6 +9,7 @@ import '../widgets/async_body.dart';
 import '../widgets/grimoire_image.dart';
 import '../widgets/open_file.dart';
 import '../widgets/save_file.dart';
+import '../app/app_host.dart';
 
 /// The small picture for a linked resource or a search hit: a book's cover, a
 /// map's or token's thumbnail, a track's artwork, or an uploaded image itself.
@@ -112,7 +113,9 @@ Future<void> openResource(
       return;
     }
     final opened = await ref.read(openFileProvider)(name, file.bytes);
-    if (!opened && context.mounted) _tell(context, 'No app on this computer opens $name.');
+    if (!opened && context.mounted) {
+      _tell(context, 'No app on this ${ref.read(appHostProvider).device} opens $name.');
+    }
   } on GrimoireException catch (e) {
     if (context.mounted) _tell(context, describeError(e));
   }

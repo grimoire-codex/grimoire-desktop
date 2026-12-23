@@ -19,8 +19,22 @@ import 'browse_providers.dart';
 import 'library_providers.dart';
 import 'reading.dart';
 import 'system_filters.dart' show tell;
+import '../offline/offline_button.dart';
+import '../offline/offline_items.dart';
 
-enum _Action { details, edit, favorite, campaign, download, share, versions, reset, reocr, rescan }
+enum _Action {
+  details,
+  edit,
+  favorite,
+  campaign,
+  download,
+  offline,
+  share,
+  versions,
+  reset,
+  reocr,
+  rescan,
+}
 
 /// Opens a book's menu at [position]: its details, favorite, adding it to a
 /// campaign, downloading it or one of its versions, a share link, starting it over, and, for
@@ -39,6 +53,7 @@ Future<void> showBookMenu(
   final started = ref.read(readingProvider).pages.containsKey(book.id);
   final editor = onServer && (role == 'admin' || role == 'gm');
   final share = ref.read(canShareProvider);
+  final kept = ref.read(offlineItemProvider((type: 'book', id: book.id)));
   final pdf = book.mimeType == null || book.mimeType == 'application/pdf';
   final processed = book.indexed == true || book.indexFailed == true;
 
@@ -69,6 +84,8 @@ Future<void> showBookMenu(
       if (onServer && !guest && !hideCampaigns)
         item(_Action.campaign, Icons.playlist_add, 'Add to campaign…'),
       if (onServer) item(_Action.download, Icons.download_outlined, 'Download'),
+      if (ref.read(canKeepOfflineProvider))
+        item(_Action.offline, offlineIcon(kept), offlineLabel(kept)),
       if (share) item(_Action.share, Icons.share_outlined, 'Share link…'),
       if (book.variantCount > 0)
         item(_Action.versions, Icons.layers_outlined, 'Versions (${book.variantCount + 1})…'),
@@ -104,6 +121,8 @@ Future<void> showBookMenu(
       );
     case _Action.download:
       await downloadBook(context, ref, book.id, book.filename);
+    case _Action.offline:
+      toggleOffline(context, ref, type: 'book', id: book.id, title: book.title);
     case _Action.share:
       await showShareDialog(context, type: 'book', id: book.id, title: book.title);
     case _Action.versions:

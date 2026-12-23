@@ -9,6 +9,7 @@ import '../characters/catalog/entry_detail.dart';
 import '../sources/client_providers.dart';
 import '../widgets/async_body.dart';
 import 'browse_providers.dart';
+import '../widgets/compact.dart';
 
 /// A compendium's lists, none when the server sends none.
 extension CompendiumLists on CompendiumSummary {
@@ -81,7 +82,7 @@ class _CompendiumTabState extends ConsumerState<CompendiumTab> {
       ),
     };
     return Padding(
-      padding: const EdgeInsets.fromLTRB(28, 8, 28, 28),
+      padding: EdgeInsets.fromLTRB(pageInset(context), 8, pageInset(context), 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

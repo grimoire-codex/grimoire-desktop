@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grimoire_client/grimoire_client.dart';
@@ -43,7 +45,10 @@ class SoundboardPanel extends ConsumerWidget {
       color: GrimoireColors.panel,
       borderRadius: BorderRadius.circular(12),
       child: SizedBox(
-        width: 120.0 * b.layout.cols + 24 < 380 ? 380 : 120.0 * b.layout.cols + 24,
+        width: math.min(
+          math.max(380, 120.0 * b.layout.cols + 24),
+          MediaQuery.sizeOf(context).width - 32,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,

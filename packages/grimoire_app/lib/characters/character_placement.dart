@@ -6,6 +6,7 @@ import '../app/theme.dart';
 import '../widgets/async_body.dart';
 import 'character_providers.dart';
 import 'sheet_controller.dart';
+import '../widgets/compact.dart';
 
 /// The line under a character's name: its sheet, where it is played and how
 /// it stands there, who may edit it, and - for a GM's own character at their
@@ -129,7 +130,7 @@ class _CharacterPlacementState extends ConsumerState<CharacterPlacement> {
           children: [
             Icon(Icons.edit_outlined, size: 14, color: GrimoireColors.textMuted),
             const SizedBox(width: 4),
-            Text("A player's character - you can edit it as GM", style: muted),
+            Flexible(child: Text("A player's character - you can edit it as GM", style: muted)),
           ],
         ),
     ];
@@ -148,25 +149,35 @@ class _CharacterPlacementState extends ConsumerState<CharacterPlacement> {
       currentId: d.campaignId,
       currentName: d.campaignName,
     );
+    final narrow = isCompact(context);
     return Tooltip(
       message: "Everyone in the campaign can read this character's sheet. Only you can edit it.",
-      child: DropdownButton<String>(
-        key: const Key('placement-campaign'),
-        value: d.campaignId ?? '',
-        isDense: true,
-        underline: const SizedBox.shrink(),
-        style: style,
-        onChanged: _busy
-            ? null
-            : (v) {
-                if (v != null && v != (d.campaignId ?? '')) {
-                  _run(() => widget.controller.place(campaignId: v));
-                }
-              },
-        items: [
-          const DropdownMenuItem(value: '', child: Text('No campaign')),
-          for (final o in options) DropdownMenuItem(value: o.id, child: Text(o.name)),
-        ],
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: narrow ? 210 : double.infinity),
+        child: DropdownButton<String>(
+          key: const Key('placement-campaign'),
+          value: d.campaignId ?? '',
+          isDense: true,
+          // A long campaign name is cut short rather than pushed off a phone.
+          isExpanded: narrow,
+          underline: const SizedBox.shrink(),
+          style: style,
+          onChanged: _busy
+              ? null
+              : (v) {
+                  if (v != null && v != (d.campaignId ?? '')) {
+                    _run(() => widget.controller.place(campaignId: v));
+                  }
+                },
+          items: [
+            const DropdownMenuItem(value: '', child: Text('No campaign')),
+            for (final o in options)
+              DropdownMenuItem(
+                value: o.id,
+                child: Text(o.name, overflow: TextOverflow.ellipsis),
+              ),
+          ],
+        ),
       ),
     );
   }

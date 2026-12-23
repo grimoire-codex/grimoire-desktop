@@ -14,6 +14,7 @@ import 'audio.dart';
 import 'gallery.dart';
 import 'media_page.dart';
 import 'media_providers.dart';
+import '../widgets/compact.dart';
 
 final trackDetailProvider = FutureProvider.autoDispose.family<AudioDetailResponse, String>(
   (ref, id) => ref.watch(activeClientProvider)!.track(id),
@@ -110,13 +111,17 @@ class _TrackPageState extends ConsumerState<_TrackPage> {
     final details = [_a.artist, _a.album].where((s) => s.isNotEmpty).join(' · ');
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(28),
+        padding: EdgeInsets.all(pageInset(context)),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child: TrackArt(id: _a.id, hasArtwork: _a.hasArtwork, size: 260),
+              child: TrackArt(
+                id: _a.id,
+                hasArtwork: _a.hasArtwork,
+                size: isCompact(context) ? 110 : 260,
+              ),
             ),
             if (curate) ...[
               const SizedBox(height: 8),
@@ -148,8 +153,11 @@ class _TrackPageState extends ConsumerState<_TrackPage> {
                 child: Text(details, style: const TextStyle(color: GrimoireColors.textMuted)),
               ),
             const SizedBox(height: 18),
-            Row(
-              mainAxisSize: MainAxisSize.min,
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 IconButton.filled(
                   key: const Key('track-play'),
@@ -158,14 +166,12 @@ class _TrackPageState extends ConsumerState<_TrackPage> {
                   onPressed: () => player.playOrPause(_queued),
                   icon: Icon(playing ? Icons.pause : Icons.play_arrow),
                 ),
-                const SizedBox(width: 12),
                 OutlinedButton.icon(
                   key: const Key('track-play-next'),
                   onPressed: () => player.playNext(_queued),
                   icon: const Icon(Icons.queue_play_next, size: 18),
                   label: const Text('Play next'),
                 ),
-                const SizedBox(width: 8),
                 OutlinedButton.icon(
                   key: const Key('track-board'),
                   onPressed: onBoard ? null : () => addToSoundboard(context, ref, _queued),

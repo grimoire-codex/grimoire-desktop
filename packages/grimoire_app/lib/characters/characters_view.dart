@@ -8,6 +8,7 @@ import '../sources/client_providers.dart';
 import '../widgets/async_body.dart';
 import 'character_providers.dart';
 import 'import/import_dialog.dart';
+import '../widgets/compact.dart';
 import 'portrait.dart';
 
 /// The user's characters, then their parties' grouped by campaign.
@@ -21,27 +22,22 @@ class CharactersView extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(28, 20, 28, 12),
-          child: Row(
-            children: [
-              Text('Characters', style: text.headlineSmall),
-              const Spacer(),
-              OutlinedButton.icon(
-                key: const Key('import-character'),
-                onPressed: () => importCharacter(context, ref),
-                icon: const Icon(Icons.file_upload_outlined, size: 18),
-                label: const Text('Import'),
-              ),
-              const SizedBox(width: 8),
-              FilledButton.icon(
-                onPressed: () =>
-                    showDialog<void>(context: context, builder: (_) => const NewCharacterDialog()),
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('New character'),
-              ),
-            ],
-          ),
+        PageHeader(
+          title: 'Characters',
+          actions: [
+            OutlinedButton.icon(
+              key: const Key('import-character'),
+              onPressed: () => importCharacter(context, ref),
+              icon: const Icon(Icons.file_upload_outlined, size: 18),
+              label: const Text('Import'),
+            ),
+            FilledButton.icon(
+              onPressed: () =>
+                  showDialog<void>(context: context, builder: (_) => const NewCharacterDialog()),
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('New character'),
+            ),
+          ],
         ),
         Expanded(
           child: AsyncBody(
@@ -77,13 +73,13 @@ class CharactersView extends ConsumerWidget {
 
   List<Widget> _section(BuildContext context, String title, List<CharacterSummary> items) => [
     SliverPadding(
-      padding: const EdgeInsets.fromLTRB(28, 12, 28, 8),
+      padding: EdgeInsets.fromLTRB(pageInset(context), 12, pageInset(context), 8),
       sliver: SliverToBoxAdapter(
         child: Text(title, style: Theme.of(context).textTheme.titleMedium),
       ),
     ),
     SliverPadding(
-      padding: const EdgeInsets.symmetric(horizontal: 28),
+      padding: EdgeInsets.symmetric(horizontal: pageInset(context)),
       sliver: SliverGrid.builder(
         gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
           maxCrossAxisExtent: 200,

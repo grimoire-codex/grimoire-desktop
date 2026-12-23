@@ -18,6 +18,7 @@ import 'wiki_map.dart';
 import 'wiki_markdown.dart';
 import 'wiki_providers.dart';
 import 'wiki_visibility.dart';
+import '../../app/app_host.dart';
 
 /// How long typing pauses before a note only its author sees is saved.
 const autosaveDelay = Duration(seconds: 2);
@@ -349,7 +350,10 @@ class NoteEditorState extends ConsumerState<NoteEditor> {
   /// unsaved text that won't save itself.
   Future<bool> mayLeave() async {
     if (!dirty || _savesItself) return true;
-    final ok = await _confirm('Leave without saving? A draft is kept on this computer.', 'Leave');
+    final ok = await _confirm(
+      'Leave without saving? A draft is kept on this ${ref.read(appHostProvider).device}.',
+      'Leave',
+    );
     if (ok) {
       _draftTimer?.cancel();
       await _keepDraft();
@@ -577,7 +581,8 @@ class NoteEditorState extends ConsumerState<NoteEditor> {
       SaveState.conflict =>
         'This note was changed somewhere else. Save to replace that version with yours.',
       SaveState.shared => 'Other people can see this note now. Save to show them your changes.',
-      _ when dirty && !_savesItself => 'Draft kept on this computer. Save to update the note.',
+      _ when dirty && !_savesItself =>
+        'Draft kept on this ${ref.read(appHostProvider).device}. Save to update the note.',
       _ when dirty => 'Unsaved changes',
       SaveState.saved => 'Saved',
       _ => null,

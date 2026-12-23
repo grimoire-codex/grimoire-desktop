@@ -11,12 +11,20 @@ import '../widgets/open_url.dart';
 import '../widgets/save_file.dart';
 import 'campaign_providers.dart';
 import 'sheet_editor.dart';
+import '../app/app_host.dart';
 
 typedef PickSheet = Future<Upload?> Function();
 
 const _sheetTypes = file_selector.XTypeGroup(
   label: 'PDFs and pictures',
   extensions: ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'gif'],
+  uniformTypeIdentifiers: [
+    'com.adobe.pdf',
+    'public.png',
+    'public.jpeg',
+    'org.webmproject.webp',
+    'com.compuserve.gif',
+  ],
 );
 
 /// Asks for a sheet file: a PDF or a picture. Null when cancelled.
@@ -112,7 +120,9 @@ class _MemberSheetState extends ConsumerState<MemberSheet> {
     final name = _fileName(file);
     if (!canOpenFile(name)) return _saveFile(file);
     final opened = await ref.read(openFileProvider)(name, file.bytes);
-    if (!opened && mounted) _tell('No app on this computer opens $name.');
+    if (!opened && mounted) {
+      _tell('No app on this ${ref.read(appHostProvider).device} opens $name.');
+    }
   }
 
   Future<void> _saveCopy() async {

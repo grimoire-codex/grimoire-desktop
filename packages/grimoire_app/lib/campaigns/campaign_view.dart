@@ -17,6 +17,7 @@ import 'campaign_providers.dart';
 import 'campaign_resources.dart';
 import 'campaign_schedule.dart';
 import 'campaigns_view.dart' show CampaignBadge;
+import '../widgets/compact.dart';
 
 /// One campaign's page: its banner and details, the people at the table, its
 /// schedule and resources, and the characters played there.
@@ -43,7 +44,7 @@ class CampaignView extends ConsumerWidget {
         );
         final notice = rights.readOnlyNotice;
         return ListView(
-          padding: const EdgeInsets.fromLTRB(28, 16, 28, 32),
+          padding: EdgeInsets.fromLTRB(pageInset(context), 16, pageInset(context), 32),
           children: [
             Align(
               alignment: Alignment.centerLeft,

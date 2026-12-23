@@ -11,6 +11,7 @@ import 'people_dialogs.dart';
 import 'people_providers.dart';
 import 'settings_common.dart';
 import 'user_editor.dart';
+import '../widgets/compact.dart';
 
 const _gmColor = Color(0xFFD4913A);
 
@@ -148,58 +149,84 @@ class _UserRow extends StatelessWidget {
                       color: GrimoireColors.textMuted,
                     ),
                     const SizedBox(width: 8),
-                    Expanded(flex: 3, child: _name()),
-                    SizedBox(
-                      width: 84,
-                      child: Align(alignment: Alignment.centerLeft, child: RoleChip(user.role)),
-                    ),
-                    Expanded(
-                      flex: 4,
-                      child: badges.isEmpty
-                          ? const Text(
-                              'None',
-                              style: TextStyle(fontSize: 12, color: GrimoireColors.textMuted),
-                            )
-                          : Wrap(
-                              spacing: 4,
-                              runSpacing: 4,
-                              children: [for (final b in badges) _Badge(b)],
-                            ),
-                    ),
-                    SizedBox(
-                      width: 112,
-                      child: Tooltip(
-                        message: [
-                          if (active != null) 'Last active ${formatWhen(active)}',
-                          if (login != null) 'Last signed in ${formatWhen(login)}',
-                        ].join('\n'),
-                        child: Text(
-                          active == null ? 'Never' : timeAgo(active, now),
-                          key: Key('user-active-${user.id}'),
-                          style: TextStyle(fontSize: 13, color: tone),
-                        ),
-                      ),
-                    ),
-                    Tooltip(
-                      message: 'Owned campaigns',
-                      child: SizedBox(
-                        width: 44,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
+                    if (isCompact(context))
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 6,
                           children: [
-                            Icon(
-                              Icons.history_edu,
-                              size: 15,
-                              color: user.campaignCount > 0
-                                  ? GrimoireColors.accent
-                                  : GrimoireColors.textMuted,
+                            _name(),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                RoleChip(user.role),
+                                for (final b in badges) _Badge(b),
+                                Text(
+                                  active == null ? 'Never signed in' : timeAgo(active, now),
+                                  key: Key('user-active-${user.id}'),
+                                  style: TextStyle(fontSize: 12, color: tone),
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 4),
-                            Text('${user.campaignCount}'),
                           ],
                         ),
+                      )
+                    else ...[
+                      Expanded(flex: 3, child: _name()),
+                      SizedBox(
+                        width: 84,
+                        child: Align(alignment: Alignment.centerLeft, child: RoleChip(user.role)),
                       ),
-                    ),
+                      Expanded(
+                        flex: 4,
+                        child: badges.isEmpty
+                            ? const Text(
+                                'None',
+                                style: TextStyle(fontSize: 12, color: GrimoireColors.textMuted),
+                              )
+                            : Wrap(
+                                spacing: 4,
+                                runSpacing: 4,
+                                children: [for (final b in badges) _Badge(b)],
+                              ),
+                      ),
+                      SizedBox(
+                        width: 112,
+                        child: Tooltip(
+                          message: [
+                            if (active != null) 'Last active ${formatWhen(active)}',
+                            if (login != null) 'Last signed in ${formatWhen(login)}',
+                          ].join('\n'),
+                          child: Text(
+                            active == null ? 'Never' : timeAgo(active, now),
+                            key: Key('user-active-${user.id}'),
+                            style: TextStyle(fontSize: 13, color: tone),
+                          ),
+                        ),
+                      ),
+                      Tooltip(
+                        message: 'Owned campaigns',
+                        child: SizedBox(
+                          width: 44,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              Icon(
+                                Icons.history_edu,
+                                size: 15,
+                                color: user.campaignCount > 0
+                                    ? GrimoireColors.accent
+                                    : GrimoireColors.textMuted,
+                              ),
+                              const SizedBox(width: 4),
+                              Text('${user.campaignCount}'),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

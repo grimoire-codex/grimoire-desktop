@@ -11,6 +11,7 @@ import '../widgets/save_file.dart';
 import 'library_sections.dart' show utcOffsetProvider;
 import 'server_settings.dart';
 import 'settings_common.dart';
+import '../app/app_host.dart';
 
 final backupsProvider = FutureProvider.autoDispose<BackupListResponse>(
   (ref) => ref.watch(activeClientProvider)!.backups(),
@@ -449,7 +450,8 @@ class _BackupScheduleSectionState extends ConsumerState<BackupScheduleSection> {
   Widget build(BuildContext context) => SettingsSection(
     key: const Key('section-backup-schedule'),
     title: 'Automatic backups',
-    description: 'Back up on a schedule. Times are in this computer\'s time.',
+    description:
+        "Back up on a schedule. Times are in this ${ref.read(appHostProvider).device}'s time.",
     child: AsyncBody(
       value: ref.watch(backupSettingsProvider),
       onRetry: () => ref.invalidate(backupSettingsProvider),

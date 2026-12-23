@@ -160,11 +160,33 @@ void main() {
     await tester.tap(find.text('Dead Planet'));
     await tester.pumpAndSettle();
     expect(find.text('of 3'), findsOneWidget);
-    expect(find.byTooltip('Contents'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Contents'));
+    await tester.tap(find.byTooltip('Contents and bookmarks'));
     await tester.pumpAndSettle();
     expect(find.text('Introduction'), findsOneWidget);
+
+    // Bookmarks are the server's, added and named beside the outline.
+    await tester.tap(find.text('Bookmarks'));
+    await tester.pumpAndSettle();
+    expect(find.text('No bookmarks yet.'), findsOneWidget);
+    await tester.tap(find.text('Bookmark page 1'));
+    await tester.pumpAndSettle();
+    expect(server.bookmarks.single, containsPair('page_number', 1));
+    expect(find.text('Page 1 is bookmarked'), findsOneWidget);
+    await tester.tap(find.byTooltip('Bookmark actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rename'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('bookmark-label')), 'Panic table');
+    await tester.tap(find.byKey(const Key('bookmark-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Panic table'), findsOneWidget);
+    expect(server.bookmarks.single['label'], 'Panic table');
+    await tester.tap(find.byTooltip('Bookmark actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(server.bookmarks, isEmpty);
 
     await tester.tap(find.byTooltip('Back (Esc)'));
     await tester.pumpAndSettle();

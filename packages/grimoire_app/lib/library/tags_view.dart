@@ -17,6 +17,7 @@ import 'library_prefs.dart';
 import 'library_view.dart' show GridGeometry;
 import 'system_card.dart' show FavoriteHeart;
 import 'system_filters.dart' show tell;
+import '../widgets/compact.dart';
 
 /// Every tag, with how many things carry it.
 final allTagsProvider = FutureProvider.autoDispose<List<TagListItem>>(
@@ -61,165 +62,154 @@ class _TagsViewState extends ConsumerState<TagsView> {
     final favoritesOnly = prefs['tagsFavorites'] == true;
     final byCount = prefs['tagsSort'] == 'count';
     final favorites = ref.watch(favoritesProvider).value ?? const <String>{};
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(
-          width: 320,
-          child: Material(
-            color: GrimoireColors.sidebar,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
-                  child: Text('Tags', style: Theme.of(context).textTheme.headlineSmall),
+    return ListAndDetail(
+      listWidth: 320,
+      open: widget.tag != null,
+      list: Material(
+        color: GrimoireColors.sidebar,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
+              child: Text('Tags', style: Theme.of(context).textTheme.headlineSmall),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: TextField(
+                key: const Key('tags-filter'),
+                decoration: const InputDecoration(
+                  hintText: 'Find a tag',
+                  prefixIcon: Icon(Icons.search, size: 18),
+                  isDense: true,
                 ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: TextField(
-                    key: const Key('tags-filter'),
-                    decoration: const InputDecoration(
-                      hintText: 'Find a tag',
-                      prefixIcon: Icon(Icons.search, size: 18),
-                      isDense: true,
-                    ),
-                    onChanged: (v) => setState(() => _q = v.trim().toLowerCase()),
+                onChanged: (v) => setState(() => _q = v.trim().toLowerCase()),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  FilterChip(
+                    key: const Key('tags-favorites'),
+                    label: const Text('Favorites'),
+                    selected: favoritesOnly,
+                    onSelected: (v) =>
+                        ref.read(libraryPrefsProvider.notifier).set('tagsFavorites', v),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      FilterChip(
-                        key: const Key('tags-favorites'),
-                        label: const Text('Favorites'),
-                        selected: favoritesOnly,
-                        onSelected: (v) =>
-                            ref.read(libraryPrefsProvider.notifier).set('tagsFavorites', v),
-                      ),
-                      DropdownButton<bool>(
-                        key: const Key('tags-sort'),
-                        value: byCount,
-                        underline: const SizedBox.shrink(),
-                        items: const [
-                          DropdownMenuItem(value: false, child: Text('A to Z')),
-                          DropdownMenuItem(value: true, child: Text('Most used')),
-                        ],
-                        onChanged: (v) => ref
-                            .read(libraryPrefsProvider.notifier)
-                            .set('tagsSort', v == true ? 'count' : 'name'),
-                      ),
+                  DropdownButton<bool>(
+                    key: const Key('tags-sort'),
+                    value: byCount,
+                    underline: const SizedBox.shrink(),
+                    items: const [
+                      DropdownMenuItem(value: false, child: Text('A to Z')),
+                      DropdownMenuItem(value: true, child: Text('Most used')),
                     ],
+                    onChanged: (v) => ref
+                        .read(libraryPrefsProvider.notifier)
+                        .set('tagsSort', v == true ? 'count' : 'name'),
                   ),
-                ),
-                Expanded(
-                  child: AsyncBody(
-                    value: tags,
-                    onRetry: () => ref.invalidate(allTagsProvider),
-                    data: (all) {
-                      final shown =
-                          [
-                            for (final t in all)
-                              if ((_q.isEmpty || t.display.toLowerCase().contains(_q)) &&
-                                  (!favoritesOnly || favorites.contains('tag:${t.internal}')))
-                                t,
-                          ]..sort(
-                            (a, b) => byCount && a.count != b.count
-                                ? b.count.compareTo(a.count)
-                                : compareNames(a.display, b.display),
-                          );
-                      if (shown.isEmpty) {
-                        return Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Text(
-                            all.isEmpty ? 'No tags yet.' : 'No tags match.',
-                            style: const TextStyle(color: GrimoireColors.textMuted),
+                ],
+              ),
+            ),
+            Expanded(
+              child: AsyncBody(
+                value: tags,
+                onRetry: () => ref.invalidate(allTagsProvider),
+                data: (all) {
+                  final shown =
+                      [
+                        for (final t in all)
+                          if ((_q.isEmpty || t.display.toLowerCase().contains(_q)) &&
+                              (!favoritesOnly || favorites.contains('tag:${t.internal}')))
+                            t,
+                      ]..sort(
+                        (a, b) => byCount && a.count != b.count
+                            ? b.count.compareTo(a.count)
+                            : compareNames(a.display, b.display),
+                      );
+                  if (shown.isEmpty) {
+                    return Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(
+                        all.isEmpty ? 'No tags yet.' : 'No tags match.',
+                        style: const TextStyle(color: GrimoireColors.textMuted),
+                      ),
+                    );
+                  }
+                  final folded = {...((prefs['tagsFolded'] as List?) ?? const [])};
+                  return ListView(
+                    padding: const EdgeInsets.only(bottom: 20),
+                    children: [
+                      for (final MapEntry(key: cat, value: label) in tagCategories.entries)
+                        if ([
+                              for (final t in shown)
+                                if ((tagCategories.containsKey(t.category)
+                                        ? t.category
+                                        : 'shared') ==
+                                    cat)
+                                  t,
+                            ]
+                            case final group when group.isNotEmpty) ...[
+                          ListTile(
+                            key: Key('tag-group-$cat'),
+                            dense: true,
+                            leading: Icon(
+                              folded.contains(cat) ? Icons.chevron_right : Icons.expand_more,
+                              size: 18,
+                            ),
+                            title: Text(
+                              '$label · ${group.length}',
+                              style: const TextStyle(fontSize: 12, color: GrimoireColors.textMuted),
+                            ),
+                            onTap: () => ref.read(libraryPrefsProvider.notifier).set('tagsFolded', [
+                              for (final c in folded)
+                                if (c != cat) c,
+                              if (!folded.contains(cat)) cat,
+                            ]),
                           ),
-                        );
-                      }
-                      final folded = {...((prefs['tagsFolded'] as List?) ?? const [])};
-                      return ListView(
-                        padding: const EdgeInsets.only(bottom: 20),
-                        children: [
-                          for (final MapEntry(key: cat, value: label) in tagCategories.entries)
-                            if ([
-                                  for (final t in shown)
-                                    if ((tagCategories.containsKey(t.category)
-                                            ? t.category
-                                            : 'shared') ==
-                                        cat)
-                                      t,
-                                ]
-                                case final group when group.isNotEmpty) ...[
+                          if (!folded.contains(cat))
+                            for (final t in group)
                               ListTile(
-                                key: Key('tag-group-$cat'),
+                                key: Key('tag-${t.internal}'),
                                 dense: true,
-                                leading: Icon(
-                                  folded.contains(cat) ? Icons.chevron_right : Icons.expand_more,
-                                  size: 18,
-                                ),
-                                title: Text(
-                                  '$label · ${group.length}',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: GrimoireColors.textMuted,
-                                  ),
+                                selected: t.internal == widget.tag,
+                                selectedTileColor: GrimoireColors.cardHover,
+                                title: Text(t.display),
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      '${t.count}',
+                                      style: const TextStyle(color: GrimoireColors.textMuted),
+                                    ),
+                                    FavoriteHeart(type: 'tag', id: t.internal, size: 14),
+                                  ],
                                 ),
                                 onTap: () =>
-                                    ref.read(libraryPrefsProvider.notifier).set('tagsFolded', [
-                                      for (final c in folded)
-                                        if (c != cat) c,
-                                      if (!folded.contains(cat)) cat,
-                                    ]),
+                                    context.go('/tags?tag=${Uri.encodeComponent(t.internal)}'),
                               ),
-                              if (!folded.contains(cat))
-                                for (final t in group)
-                                  ListTile(
-                                    key: Key('tag-${t.internal}'),
-                                    dense: true,
-                                    selected: t.internal == widget.tag,
-                                    selectedTileColor: GrimoireColors.cardHover,
-                                    title: Text(t.display),
-                                    trailing: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          '${t.count}',
-                                          style: const TextStyle(color: GrimoireColors.textMuted),
-                                        ),
-                                        FavoriteHeart(type: 'tag', id: t.internal, size: 14),
-                                      ],
-                                    ),
-                                    onTap: () =>
-                                        context.go('/tags?tag=${Uri.encodeComponent(t.internal)}'),
-                                  ),
-                            ],
                         ],
-                      );
-                    },
-                  ),
-                ),
-              ],
+                    ],
+                  );
+                },
+              ),
             ),
-          ),
+          ],
         ),
-        const VerticalDivider(width: 1),
-        Expanded(
-          child: widget.tag == null
-              ? const Center(
-                  child: Text(
-                    'Pick a tag to see what carries it.',
-                    style: TextStyle(color: GrimoireColors.textMuted),
-                  ),
-                )
-              : _TagDetail(key: ValueKey(widget.tag), internal: widget.tag!),
-        ),
-      ],
+      ),
+      detail: widget.tag == null
+          ? const Center(
+              child: Text(
+                'Pick a tag to see what carries it.',
+                style: TextStyle(color: GrimoireColors.textMuted),
+              ),
+            )
+          : _TagDetail(key: ValueKey(widget.tag), internal: widget.tag!),
     );
   }
 }
@@ -304,10 +294,17 @@ class _TagDetail extends ConsumerWidget {
         key: const Key('tag-detail'),
         slivers: [
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(28, 20, 20, 8),
+            padding: EdgeInsets.fromLTRB(pageInset(context), 20, pageInset(context, wide: 20), 8),
             sliver: SliverToBoxAdapter(
               child: Row(
                 children: [
+                  if (isCompact(context))
+                    IconButton(
+                      key: const Key('tag-back'),
+                      tooltip: 'All tags',
+                      icon: const Icon(Icons.arrow_back),
+                      onPressed: () => context.go('/tags'),
+                    ),
                   Expanded(
                     child: Text(d.display, style: Theme.of(context).textTheme.headlineSmall),
                   ),
@@ -351,7 +348,12 @@ class _TagDetail extends ConsumerWidget {
           for (final MapEntry(key: kind, value: heading) in itemKinds.entries)
             if ((d.counts[kind] ?? 0) > 0 || d.folders.any((f) => f.resourceType == kind)) ...[
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(28, 16, 20, 4),
+                padding: EdgeInsets.fromLTRB(
+                  pageInset(context),
+                  16,
+                  pageInset(context, wide: 20),
+                  4,
+                ),
                 sliver: SliverToBoxAdapter(
                   child: Row(
                     children: [
@@ -464,7 +466,7 @@ class _PagedItemsState extends State<_PagedItems> {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(28, 6, 28, 8),
+    padding: EdgeInsets.fromLTRB(pageInset(context), 6, pageInset(context), 8),
     child: LayoutBuilder(
       builder: (context, box) {
         final g = GridGeometry(ViewMode.card, box.maxWidth);

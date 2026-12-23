@@ -27,6 +27,7 @@ import 'shelf_filters.dart';
 import 'system_card.dart';
 import 'system_editor.dart';
 import 'system_filters.dart' show SystemToolbar, tell;
+import '../widgets/compact.dart';
 
 /// One game system: what it is, the games inside it, and its shelf of books
 /// by category and folder (or as one list), sorted, filtered and searched.
@@ -167,7 +168,7 @@ class _SystemPageState extends ConsumerState<_SystemPage> {
         final c = _ShelfContext(
           query: query,
           state: state,
-          width: box.maxWidth - 56,
+          width: box.maxWidth - pageInset(context) * 2,
           mode: mode,
           admin: admin,
           editor: editor,
@@ -185,30 +186,34 @@ class _SystemPageState extends ConsumerState<_SystemPage> {
                 child: CompendiumTab(systemId: system.id, summary: compendium),
               )
             else ...[
-              if (system.children.isNotEmpty) ..._children(c, box.maxWidth - 56),
+              if (system.children.isNotEmpty)
+                ..._children(c, box.maxWidth - pageInset(context) * 2),
               if (!container || (groups.value?.total ?? 0) > 0 || state.activeCount > 0)
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(28, 16, 28, 8),
+                  padding: EdgeInsets.fromLTRB(pageInset(context), 16, pageInset(context), 8),
                   sliver: SliverToBoxAdapter(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       spacing: 10,
                       children: [
-                        Row(
-                          children: [
-                            Text(
-                              container ? 'Shared books' : 'Books',
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              '${groups.value?.total ?? ''}',
-                              key: const Key('shelf-total'),
-                              style: const TextStyle(color: GrimoireColors.textMuted),
-                            ),
-                            const Spacer(),
+                        HeadingRow(
+                          heading: Row(
+                            children: [
+                              Text(
+                                container ? 'Shared books' : 'Books',
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                '${groups.value?.total ?? ''}',
+                                key: const Key('shelf-total'),
+                                style: const TextStyle(color: GrimoireColors.textMuted),
+                              ),
+                            ],
+                          ),
+                          controls: [
                             SizedBox(
-                              width: 280,
+                              width: isCompact(context) ? double.infinity : 280,
                               child: TextField(
                                 key: const Key('system-search'),
                                 controller: _search,
@@ -278,7 +283,7 @@ class _SystemPageState extends ConsumerState<_SystemPage> {
   }
 
   Widget _tabs() => Padding(
-    padding: const EdgeInsets.fromLTRB(28, 8, 28, 0),
+    padding: EdgeInsets.fromLTRB(pageInset(context), 8, pageInset(context), 0),
     child: Align(
       alignment: Alignment.centerLeft,
       child: SegmentedButton<bool>(
@@ -322,26 +327,29 @@ class _SystemPageState extends ConsumerState<_SystemPage> {
     );
     return [
       SliverPadding(
-        padding: const EdgeInsets.fromLTRB(28, 20, 28, 4),
+        padding: EdgeInsets.fromLTRB(pageInset(context), 20, pageInset(context), 4),
         sliver: SliverToBoxAdapter(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 10,
             children: [
-              Row(
-                children: [
-                  Text('Games', style: Theme.of(context).textTheme.titleMedium),
-                  const SizedBox(width: 8),
-                  Text(
-                    shown.length == system.children.length
-                        ? '${shown.length}'
-                        : '${shown.length} of ${system.children.length}',
-                    key: const Key('children-count'),
-                    style: const TextStyle(color: GrimoireColors.textMuted),
-                  ),
-                  const Spacer(),
+              HeadingRow(
+                heading: Row(
+                  children: [
+                    Text('Games', style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(width: 8),
+                    Text(
+                      shown.length == system.children.length
+                          ? '${shown.length}'
+                          : '${shown.length} of ${system.children.length}',
+                      key: const Key('children-count'),
+                      style: const TextStyle(color: GrimoireColors.textMuted),
+                    ),
+                  ],
+                ),
+                controls: [
                   SizedBox(
-                    width: 240,
+                    width: isCompact(context) ? double.infinity : 240,
                     child: TextField(
                       key: const Key('children-search'),
                       decoration: const InputDecoration(
@@ -374,7 +382,7 @@ class _SystemPageState extends ConsumerState<_SystemPage> {
         const SliverToBoxAdapter(child: _Quiet('No games match these filters.'))
       else
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(28, 8, 28, 12),
+          padding: EdgeInsets.fromLTRB(pageInset(context), 8, pageInset(context), 12),
           sliver: SliverGrid.builder(
             gridDelegate: GridGeometry(mode, width).delegate,
             itemCount: shown.length,
@@ -426,7 +434,7 @@ class _SystemPageState extends ConsumerState<_SystemPage> {
       (p) => p.target == system.id,
     );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 28, 8),
+      padding: EdgeInsets.fromLTRB(pageInset(context, wide: 20), 16, pageInset(context), 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -440,10 +448,10 @@ class _SystemPageState extends ConsumerState<_SystemPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: Text(system.name, style: text.headlineSmall)),
+                HeadingRow(
+                  align: CrossAxisAlignment.start,
+                  heading: Text(system.name, style: text.headlineSmall),
+                  controls: [
                     if (onServer) ...[
                       FavoriteHeart(type: 'system', id: system.id),
                       IconButton(
@@ -702,7 +710,7 @@ class _SystemPageState extends ConsumerState<_SystemPage> {
       ),
       if (editing)
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(28.0 + depth * 18, 0, 28, 8),
+          padding: EdgeInsets.fromLTRB(pageInset(context) + depth * 18, 0, pageInset(context), 8),
           sliver: SliverToBoxAdapter(
             child: TagEditor(
               name: node.name,
@@ -721,7 +729,7 @@ class _SystemPageState extends ConsumerState<_SystemPage> {
 
   Widget _books(_ShelfContext c, String? category, String folder, int count, int depth) =>
       SliverPadding(
-        padding: EdgeInsets.fromLTRB(28.0 + depth * 18, 6, 28, 18),
+        padding: EdgeInsets.fromLTRB(pageInset(context) + depth * 18, 6, pageInset(context), 18),
         sliver: SliverGrid.builder(
           gridDelegate: GridGeometry(c.mode, c.width - depth * 18).delegate,
           itemCount: count,
@@ -754,7 +762,7 @@ class _SystemPageState extends ConsumerState<_SystemPage> {
         page.books.isEmpty
             ? const SliverToBoxAdapter(child: _Quiet('No book titles match.'))
             : SliverPadding(
-                padding: const EdgeInsets.fromLTRB(28, 6, 28, 12),
+                padding: EdgeInsets.fromLTRB(pageInset(context), 6, pageInset(context), 12),
                 sliver: SliverGrid.builder(
                   gridDelegate: GridGeometry(c.mode, c.width).delegate,
                   itemCount: page.books.length,
@@ -776,7 +784,7 @@ class _SystemPageState extends ConsumerState<_SystemPage> {
                   final hit = found.results[i];
                   return ListTile(
                     key: Key('hit-${hit.id}-${hit.pageNumber}'),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 28),
+                    contentPadding: EdgeInsets.symmetric(horizontal: pageInset(context)),
                     title: Text('${hit.title} · page ${hit.pageNumber}'),
                     subtitle: SnippetText(hit.snippet),
                     onTap: () =>
@@ -964,7 +972,7 @@ class _Quiet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(28, 4, 28, 12),
+    padding: EdgeInsets.fromLTRB(pageInset(context), 4, pageInset(context), 12),
     child: Text(text, style: const TextStyle(color: GrimoireColors.textMuted)),
   );
 }
@@ -979,7 +987,7 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(28, 20, 28, 4),
+      padding: EdgeInsets.fromLTRB(pageInset(context), 20, pageInset(context), 4),
       sliver: SliverToBoxAdapter(
         child: Row(
           children: [

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:grimoire_client/grimoire_client.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app/app_host.dart';
@@ -11,11 +10,18 @@ import '../audio/player_bar.dart';
 import '../audio/player_controller.dart';
 import '../audio/soundboard_controller.dart';
 import '../audio/soundboard_panel.dart';
-import '../campaigns/campaign_providers.dart';
 import '../sources/client_providers.dart';
 import '../sources/source.dart';
 import 'library_switcher.dart';
+import 'phone_shell.dart';
+import 'sections.dart';
 import 'sign_in_again.dart';
+import '../offline/offline_banner.dart';
+import '../widgets/compact.dart';
+
+/// Pages that work without being signed in: the libraries themselves, and what
+/// is on this device.
+const signedOutPages = ['/sources', '/more', '/downloads'];
 
 /// The window's frame: the sidebar, and the open library's current page beside it.
 class AppShell extends ConsumerWidget {
@@ -30,6 +36,37 @@ class AppShell extends ConsumerWidget {
     final path = GoRouterState.of(context).uri.path;
     final playing = ref.watch(playerProvider.select((s) => s.current != null));
     final theme = Theme.of(context);
+    final phone = ref.watch(appHostProvider).phone;
+    final tabs = phone && isCompact(context);
+    final signIn = needsSignIn && !signedOutPages.any((p) => path == p || path.startsWith('$p/'));
+    final body = signIn
+        ? SignInAgain(key: ValueKey(source.id), source: source)
+        : source?.kind == SourceKind.remote
+        ? _WithAudio(child: child)
+        : child;
+    final page = source?.kind == SourceKind.remote
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              OfflineBanner(path: path),
+              Expanded(child: body),
+            ],
+          )
+        : body;
+    final frame = Scaffold(
+      body: tabs
+          ? SafeArea(bottom: false, child: page)
+          : SafeArea(
+              child: Row(
+                children: [
+                  SizedBox(width: 248, child: _Sidebar(path: path)),
+                  const VerticalDivider(width: 1),
+                  Expanded(child: page),
+                ],
+              ),
+            ),
+      bottomNavigationBar: tabs ? PhoneTabs(path: path) : null,
+    );
     return CallbackShortcuts(
       bindings: {
         if (source?.guest != true)
@@ -42,24 +79,10 @@ class AppShell extends ConsumerWidget {
           data: theme.copyWith(
             snackBarTheme: theme.snackBarTheme.copyWith(
               behavior: SnackBarBehavior.floating,
-              insetPadding: EdgeInsets.fromLTRB(264, 0, 16, playing ? 88 : 16),
+              insetPadding: EdgeInsets.fromLTRB(tabs ? 16 : 264, 0, 16, playing ? 88 : 16),
             ),
           ),
-          child: Scaffold(
-            body: Row(
-              children: [
-                SizedBox(width: 248, child: _Sidebar(path: path)),
-                const VerticalDivider(width: 1),
-                Expanded(
-                  child: needsSignIn && path != '/sources'
-                      ? SignInAgain(key: ValueKey(source.id), source: source)
-                      : source?.kind == SourceKind.remote
-                      ? _WithAudio(child: child)
-                      : child,
-                ),
-              ],
-            ),
-          ),
+          child: phone ? PhoneBack(child: frame) : frame,
         ),
       ),
     );
@@ -145,13 +168,7 @@ class _Sidebar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final source = ref.watch(activeSourceProvider);
     final text = Theme.of(context).textTheme;
-    final inLibrary = path == '/library' || path.startsWith('/system/');
-    // A campaign's guest has only their campaigns and characters.
     final guest = source?.guest == true;
-    // Sections the server's admin has hidden.
-    final hidden = source?.kind == SourceKind.remote && !guest
-        ? ref.watch(uiSettingsProvider).value ?? const UISettingsResponse()
-        : const UISettingsResponse();
     return ColoredBox(
       color: GrimoireColors.sidebar,
       child: Padding(
@@ -161,80 +178,12 @@ class _Sidebar extends ConsumerWidget {
           children: [
             const LibrarySwitcher(),
             const SizedBox(height: 16),
-            if (!guest) ...[
-              if (!hidden.hideLibrary)
-                _NavItem(
-                  icon: Icons.auto_stories_outlined,
-                  label: 'Library',
-                  selected: inLibrary,
-                  onTap: () => context.go('/library'),
-                ),
-              if (!hidden.hideArmory)
-                _NavItem(
-                  icon: Icons.shield_outlined,
-                  label: 'Armory',
-                  selected: path == '/armory',
-                  onTap: () => context.go('/armory'),
-                ),
-              // The galleries are the server's; a local library holds books.
-              if (source?.kind == SourceKind.remote && !hidden.hideMaps)
-                _NavItem(
-                  icon: Icons.map_outlined,
-                  label: 'Maps',
-                  selected: path.startsWith('/maps'),
-                  onTap: () => context.go('/maps'),
-                ),
-              if (source?.kind == SourceKind.remote && !hidden.hideAudio)
-                _NavItem(
-                  icon: Icons.music_note_outlined,
-                  label: 'Audio',
-                  selected: path.startsWith('/audio'),
-                  onTap: () => context.go('/audio'),
-                ),
-              if (source?.kind == SourceKind.remote && !hidden.hideTokens)
-                _NavItem(
-                  icon: Icons.person_pin_circle_outlined,
-                  label: 'Tokens',
-                  selected: path.startsWith('/tokens'),
-                  onTap: () => context.go('/tokens'),
-                ),
-            ],
-            // Hiding Campaigns hides Characters too, as on the web.
-            if (source?.kind == SourceKind.remote && !hidden.hideCampaigns)
+            for (final section in ref.watch(sectionsProvider))
               _NavItem(
-                icon: Icons.history_edu,
-                label: 'Campaigns',
-                selected: path.startsWith('/campaigns'),
-                onTap: () => context.go('/campaigns'),
-              ),
-            if (source?.kind == SourceKind.remote && !hidden.hideCampaigns)
-              _NavItem(
-                icon: Icons.person_outline,
-                label: 'Characters',
-                selected: path.startsWith('/characters'),
-                onTap: () => context.go('/characters'),
-              ),
-            // Favorites and tags are kept on a server.
-            if (!guest && source?.kind == SourceKind.remote) ...[
-              _NavItem(
-                icon: Icons.favorite_border,
-                label: 'Favorites',
-                selected: path == '/favorites',
-                onTap: () => context.go('/favorites'),
-              ),
-              _NavItem(
-                icon: Icons.sell_outlined,
-                label: 'Tags',
-                selected: path == '/tags',
-                onTap: () => context.go('/tags'),
-              ),
-            ],
-            if (!guest)
-              _NavItem(
-                icon: Icons.search,
-                label: 'Search',
-                selected: path == '/search',
-                onTap: () => context.go('/search'),
+                icon: section.icon,
+                label: section.label,
+                selected: section.holds(path),
+                onTap: () => context.go(section.path),
               ),
             const Spacer(),
             if (source != null && source.kind == SourceKind.local)
@@ -251,12 +200,12 @@ class _Sidebar extends ConsumerWidget {
                     style: text.bodySmall?.copyWith(color: GrimoireColors.textMuted),
                   ),
                 ),
-              if (!guest)
+              if (ref.watch(hasSettingsProvider))
                 _NavItem(
-                  icon: Icons.settings_outlined,
-                  label: 'Settings',
-                  selected: path.startsWith('/settings'),
-                  onTap: () => context.go('/settings'),
+                  icon: settingsSection.icon,
+                  label: settingsSection.label,
+                  selected: settingsSection.holds(path),
+                  onTap: () => context.go(settingsSection.path),
                 ),
               _NavItem(
                 icon: Icons.open_in_new,

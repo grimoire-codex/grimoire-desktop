@@ -30,8 +30,10 @@ Remote libraries:
   network. Sign in with a password or an API key, or create the first admin on a new
   server.
 - Browse the Library and the Armory, open a system, scroll its books.
-- Read a book as server-rendered pages: contents panel, go to a page, zoom, keyboard
-  navigation.
+- Read a book as server-rendered pages: contents panel, bookmarks, go to a page, zoom,
+  keyboard navigation.
+- Keep books, maps, tokens and audio on this computer for when the server can't be reached.
+  The Downloads page lists them, and a kept book, picture or track opens from its copy by itself.
 - Search every page, with highlighted matches that open at the right page.
 - Manage libraries: rename, sign out, remove. Credentials are kept in the macOS Keychain.
 
@@ -232,14 +234,26 @@ packages/
     lib/connect/     welcome screen, adding a server, sign-in and first-admin forms
     lib/library/     LibraryRepository (what every screen reads through), its remote
                      implementation, systems, shelves, editors
-    lib/reader/      the page reader, its outline, and PDFium for files on this device
+    lib/reader/      the page readers (window and phone), outline, bookmarks, and PDFium
+    lib/offline/     items kept on this device, and whether the server can be reached
     lib/widgets/     shared pieces: authenticated images, cover tiles, error states
     ...              campaigns, characters, media, audio, search, settings, share, duplicates
   grimoire_client/   the Grimoire API client, with no Flutter in it
 ```
 
 [Grimoire Mobile](https://github.com/grimoire-codex/grimoire-mobile) is a second thin app
-over `grimoire_app`. Build a feature there, and both apps have it.
+over `grimoire_app`. Build a feature there, and both apps have it. `AppHost.phone` turns the
+sidebar into tabs and the reader into a swiped one; `isCompact` lays a page out for a narrow
+screen. `test/phone_tour_test.dart` opens every page at phone size and fails if one doesn't
+fit: a new page belongs on its list.
+
+### Offline copies
+
+`lib/offline/` keeps items under `offline/<library>/<type>-<id>/` in the app's data folder,
+listed in `offline/items.json`. `reachability.dart` knows whether the server answers: any
+network failure (or a proxy's 502) says no, and a check every 20 seconds says when it is back.
+While it is away `OfflineLibrary` answers for a kept book from its copy, with its pages drawn
+by PDFium. Pictures and pages already seen are kept too, up to 512 MB.
 
 ### Local libraries
 

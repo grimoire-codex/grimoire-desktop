@@ -6,6 +6,7 @@ import 'campaign_icons.dart';
 import 'wiki_map.dart';
 import 'wiki_markdown.dart';
 import 'wiki_visibility.dart';
+import '../../widgets/compact.dart';
 
 /// What a note's page asks of the notes screen.
 abstract interface class NotePageActions {
@@ -50,15 +51,12 @@ class NotePage extends StatelessWidget {
     final isMap = page.pageType == 'map';
     return ListView(
       key: const Key('note-page'),
-      padding: const EdgeInsets.fromLTRB(28, 20, 28, 40),
+      padding: EdgeInsets.fromLTRB(pageInset(context), 20, pageInset(context), 40),
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: _title(context, canEdit, group)),
-            const SizedBox(width: 12),
-            _tools(group),
-          ],
+        HeadingRow(
+          align: CrossAxisAlignment.start,
+          heading: _title(context, canEdit, group),
+          controls: [if (!isCompact(context)) const SizedBox(width: 12), _tools(group)],
         ),
         const SizedBox(height: 16),
         if (hasDraft && canEdit) ...[

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +11,7 @@ import '../widgets/grimoire_image.dart';
 import 'audio_sets.dart';
 import 'player_controller.dart';
 import 'soundboard_controller.dart';
+import '../widgets/compact.dart';
 
 /// Bumped when a track's cover changes, so its picture is fetched again.
 class ArtworkVersions extends Notifier<Map<String, int>> {
@@ -89,6 +92,9 @@ class PlayerBar extends ConsumerWidget {
             : 'Now playing');
     final total = s.duration ?? Duration.zero;
     final at = s.position > total && total > Duration.zero ? total : s.position;
+    if (isCompact(context)) {
+      return _PhonePlayer(state: s, track: track, subtitle: subtitle, at: at, total: total);
+    }
     return Material(
       key: const Key('player-bar'),
       color: GrimoireColors.sidebar,
@@ -205,6 +211,164 @@ class PlayerBar extends ConsumerWidget {
   }
 }
 
+/// The player on a phone: the track and play in one row, and the rest of the
+/// controls under it once the track is tapped.
+class _PhonePlayer extends ConsumerStatefulWidget {
+  const _PhonePlayer({
+    required this.state,
+    required this.track,
+    required this.subtitle,
+    required this.at,
+    required this.total,
+  });
+
+  final PlayerState state;
+  final QueueTrack track;
+  final String subtitle;
+  final Duration at;
+  final Duration total;
+
+  @override
+  ConsumerState<_PhonePlayer> createState() => _PhonePlayerState();
+}
+
+class _PhonePlayerState extends ConsumerState<_PhonePlayer> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.state;
+    final player = ref.read(playerProvider.notifier);
+    final total = widget.total.inMilliseconds;
+    final done = total == 0 ? 0.0 : widget.at.inMilliseconds / total;
+    const small = TextStyle(fontSize: 12, color: GrimoireColors.textMuted);
+    return Material(
+      key: const Key('player-bar'),
+      color: GrimoireColors.panel,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!_open) LinearProgressIndicator(value: done, minHeight: 2),
+          InkWell(
+            key: const Key('player-expand'),
+            onTap: () => setState(() => _open = !_open),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+              child: Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: TrackArt(id: widget.track.id, hasArtwork: widget.track.hasArtwork),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.track.title.isEmpty ? 'Untitled track' : widget.track.title,
+                          key: const Key('player-title'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        Text(
+                          widget.subtitle,
+                          key: const Key('player-subtitle'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: s.error == null
+                              ? small
+                              : small.copyWith(color: GrimoireColors.danger),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    key: const Key('player-toggle'),
+                    tooltip: s.playing ? 'Pause' : 'Play',
+                    onPressed: player.toggle,
+                    icon: Icon(s.playing ? Icons.pause : Icons.play_arrow),
+                  ),
+                  IconButton(
+                    key: const Key('player-close'),
+                    tooltip: 'Close player',
+                    onPressed: player.close,
+                    icon: const Icon(Icons.close, size: 20),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (_open) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                children: [
+                  Text(_clock(widget.at), style: small),
+                  Expanded(
+                    child: Slider(
+                      key: const Key('player-seek'),
+                      value: done,
+                      semanticFormatterCallback: (_) =>
+                          '${_clock(widget.at)} of ${_clock(widget.total)}',
+                      onChanged: total == 0
+                          ? null
+                          : (v) => player.seek(Duration(milliseconds: (v * total).round())),
+                    ),
+                  ),
+                  Text(_clock(widget.total), style: small),
+                ],
+              ),
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                IconButton(
+                  key: const Key('player-prev'),
+                  tooltip: 'Previous',
+                  onPressed: player.previous,
+                  icon: const Icon(Icons.skip_previous),
+                ),
+                IconButton(
+                  key: const Key('player-next'),
+                  tooltip: 'Next',
+                  onPressed: s.queue.hasNext ? player.next : null,
+                  icon: const Icon(Icons.skip_next),
+                ),
+                IconButton(
+                  key: const Key('player-repeat'),
+                  tooltip: 'Repeat current track: ${s.repeatOne ? 'on' : 'off'}',
+                  isSelected: s.repeatOne,
+                  onPressed: player.toggleRepeat,
+                  icon: const Icon(Icons.repeat_one),
+                  selectedIcon: const Icon(Icons.repeat_one, color: GrimoireColors.accent),
+                ),
+                if (s.chapters.length >= 2)
+                  IconButton(
+                    key: const Key('player-chapters'),
+                    tooltip: 'Show chapters',
+                    isSelected: s.showChapters,
+                    onPressed: () => player.showChapters(!s.showChapters),
+                    icon: const Icon(Icons.bookmarks_outlined),
+                  ),
+                IconButton(
+                  key: const Key('player-queue'),
+                  tooltip: 'Show queue',
+                  isSelected: s.showQueue,
+                  onPressed: () => player.showQueue(!s.showQueue),
+                  icon: const Icon(Icons.queue_music),
+                ),
+                const _SoundboardButton(),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _SoundboardButton extends ConsumerWidget {
   const _SoundboardButton();
 
@@ -242,7 +406,7 @@ class _Panel extends StatelessWidget {
     color: GrimoireColors.panel,
     borderRadius: BorderRadius.circular(12),
     child: SizedBox(
-      width: 380,
+      width: math.min(380, MediaQuery.sizeOf(context).width - 32),
       height: 420,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

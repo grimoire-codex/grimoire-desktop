@@ -216,7 +216,7 @@ void main() {
     final prefs = MemoryLibraryPrefsStore();
     final s = await open(tester, prefs: prefs);
     await tapKey(tester, 'book-grouped');
-    expect(prefs.saved.values.single['booksGrouped'], isFalse);
+    expect(prefs.savedList['booksGrouped'], isFalse);
     expect(shelf(tester), [
       'A Pound of Flesh',
       'Dead Planet',
@@ -237,7 +237,7 @@ void main() {
 
     await tester.tap(find.byTooltip('List'));
     await tester.pumpAndSettle();
-    expect(prefs.saved.values.single['bookView'], 'list');
+    expect(prefs.savedList['bookView'], 'list');
     expect(find.text('TKG002'), findsOneWidget);
     expect(find.text('Indexed'), findsWidgets);
     expect(find.text('New'), findsOneWidget);

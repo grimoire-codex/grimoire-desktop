@@ -39,17 +39,25 @@ Future<String?> saveStream(String suggestedName, Future<StreamedDownload> Functi
   final file = File(location.path);
   try {
     final download = await open();
-    final sink = file.openWrite();
-    try {
-      await sink.addStream(download.bytes);
-    } finally {
-      await sink.close();
-    }
+    await writeStream(file, download.bytes);
   } on Object {
     if (await file.exists()) await file.delete();
     rethrow;
   }
   return location.path;
+}
+
+/// Writes [bytes] to [file] as they arrive. When they break off, that is the
+/// error thrown (closing an `IOSink` after one hides it behind "File closed").
+Future<void> writeStream(File file, Stream<List<int>> bytes) async {
+  final out = await file.open(mode: FileMode.write);
+  try {
+    await for (final chunk in bytes) {
+      await out.writeFrom(chunk);
+    }
+  } finally {
+    await out.close();
+  }
 }
 
 /// How screens save a file fetched as it arrives. Tests swap in their own.

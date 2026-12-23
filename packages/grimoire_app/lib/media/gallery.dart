@@ -15,6 +15,7 @@ import 'gallery_kind.dart';
 import 'media_providers.dart';
 import 'paged_items.dart';
 import 'tag_editor.dart';
+import '../widgets/compact.dart';
 
 /// Whether the signed-in user may tag items and folders and fix a map's grid:
 /// a GM or an admin, as the server requires.
@@ -184,7 +185,7 @@ class _MediaGalleryState extends ConsumerState<MediaGallery> {
     final sorts = {..._kind.sorts, 'added_at': 'Date added'};
     final filtering = filter.tags.length + (filter.addedSince != null ? 1 : 0);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(28, 18, 28, 10),
+      padding: EdgeInsets.fromLTRB(pageInset(context), 18, pageInset(context), 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -225,12 +226,14 @@ class _MediaGalleryState extends ConsumerState<MediaGallery> {
                 ),
               ),
               const SizedBox(width: 12),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(
-                  subtitle,
-                  key: const Key('gallery-subtitle'),
-                  style: text.bodyMedium?.copyWith(color: GrimoireColors.textMuted),
+              Flexible(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    subtitle,
+                    key: const Key('gallery-subtitle'),
+                    style: text.bodyMedium?.copyWith(color: GrimoireColors.textMuted),
+                  ),
                 ),
               ),
             ],
@@ -242,7 +245,7 @@ class _MediaGalleryState extends ConsumerState<MediaGallery> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               SizedBox(
-                width: 260,
+                width: isCompact(context) ? double.infinity : 260,
                 child: TextField(
                   key: const Key('gallery-search'),
                   controller: _search,
@@ -339,7 +342,7 @@ class _MediaGalleryState extends ConsumerState<MediaGallery> {
 
   Widget _empty(MediaFilter filter) => Center(
     child: Padding(
-      padding: const EdgeInsets.all(28),
+      padding: EdgeInsets.all(pageInset(context)),
       child: Text(
         filter.isFiltered ? 'No ${_kind.many} match your filter.' : _kind.emptyHint,
         key: const Key('gallery-empty'),
@@ -540,7 +543,7 @@ class _MediaGalleryState extends ConsumerState<MediaGallery> {
 
   Widget _itemSliver(GalleryLayout layout, PagedItems list, String folder, double indent) {
     final items = list.items;
-    final padding = EdgeInsets.fromLTRB(28 + indent, 6, 28, 6);
+    final padding = EdgeInsets.fromLTRB(28 + indent, 6, pageInset(context), 6);
     // Only once a page is in: the first is asked for as the folder opens.
     final tail = list.total != null && (list.hasMore || list.error != null) ? 1 : 0;
     if (layout == GalleryLayout.list) {

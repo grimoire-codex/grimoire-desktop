@@ -226,6 +226,9 @@ class FakeGrimoire {
 
   /// Catalog entries (CatalogEntry JSON) by content type, for every sheet.
   final catalog = <String, List<Map<String, Object?>>>{};
+
+  /// Bookmarks (BookmarkOut JSON) in every book.
+  final bookmarks = <Map<String, Object?>>[];
   List<Map<String, Object?>> systems;
   List<Map<String, Object?>> books;
   int pageCount;
@@ -233,6 +236,9 @@ class FakeGrimoire {
 
   /// Paths that answer with a server error, to show what a failed request looks like.
   final failing = <String>{};
+
+  /// Whether nothing answers at its address.
+  bool down = false;
 
   /// Access tokens this server accepts.
   final validTokens = <String>{'token-1'};
@@ -408,6 +414,8 @@ class FakeGrimoire {
       };
       return json(characters[id]!);
     }
+    final export = RegExp(r'^/api/characters/([^/]+)/export$').firstMatch(path);
+    if (export != null) return json({'name': characters[export.group(1)]?['name']});
     final one = RegExp(r'^/api/characters/([^/]+)$').firstMatch(path);
     if (one != null) {
       final c = characters[one.group(1)];
@@ -1144,6 +1152,7 @@ class FakeGrimoire {
 
   Future<http.Response> handle(http.Request r) async {
     requests.add(r);
+    if (down) throw http.ClientException('No route to host', r.url);
     final path = r.url.path;
     final user = me;
     if (failing.contains(path)) {
@@ -1355,6 +1364,9 @@ class FakeGrimoire {
     }
     final media = RegExp(r'^/api/(maps|tokens|audio)/([^/]+)/file$').firstMatch(path);
     if (media != null) {
+      if (mapImages.contains(media.group(2))) {
+        return http.Response.bytes(_png, 200, headers: {'content-type': 'image/png'});
+      }
       return http.Response.bytes(
         utf8.encode('${media.group(1)} ${media.group(2)}'),
         200,
@@ -1411,6 +1423,26 @@ class FakeGrimoire {
       if (match.isEmpty) return json({'detail': 'Not found'}, 404);
       return json({...match.first, 'page_count': pageCount, 'content_token': 'c1'});
     }
+    final mark = RegExp(r'^/api/bookmarks(?:/([^/]+))?$').firstMatch(path);
+    if (mark != null) {
+      final body = r.body.isEmpty ? null : (jsonDecode(r.body) as Map).cast<String, Object?>();
+      switch (r.method) {
+        case 'POST':
+          bookmarks.add({'id': 'k${bookmarks.length + 1}', 'label': null, ...body!});
+          return json(bookmarks.last);
+        case 'PATCH':
+          final one = bookmarks.firstWhere((b) => b['id'] == mark.group(1));
+          one['label'] = body!['label'];
+          return json(one);
+        case 'DELETE':
+          bookmarks.removeWhere((b) => b['id'] == mark.group(1));
+          return json({'status': 'ok'});
+      }
+      return json([
+        for (final b in bookmarks)
+          if (b['book_id'] == r.url.queryParameters['book_id']) b,
+      ]);
+    }
     // Images: none in tests, so covers and pages show their placeholders.
     return http.Response('', 404);
   }
@@ -1419,6 +1451,9 @@ class FakeGrimoire {
 /// A windowed app that opens only servers. The desktop app's own tests cover
 /// folders on the computer.
 const testHost = AppHost(userAgent: 'GrimoireTest/1', device: 'computer');
+
+/// A phone app, as the tests' tall narrow screen shows it.
+const phoneHost = AppHost(userAgent: 'GrimoireTest/1', device: 'phone', phone: true);
 
 /// Builds the app against [servers] (keyed by host, or `scheme://host` to
 /// answer on one scheme only) and [store], as [host]'s app, keeping its data in
@@ -1515,6 +1550,13 @@ void useDesktopWindow(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
+/// A phone-sized screen for the test.
+void usePhone(WidgetTester tester) {
+  tester.view.physicalSize = const Size(720, 1480);
+  tester.view.devicePixelRatio = 2;
+  addTearDown(tester.view.reset);
+}
+
 /// Lets real file I/O (scanning, indexing) run, pumping frames between, until
 /// [done] holds or the attempts run out.
 Future<void> settleIo(WidgetTester tester, bool Function() done, {int attempts = 100}) async {
@@ -1537,4 +1579,10 @@ class MemoryNoteDraftStore implements NoteDraftStore {
 
   @override
   Future<void> remove(String key) async => drafts.remove(key);
+}
+
+extension SavedList on MemoryLibraryPrefsStore {
+  /// The one list's preferences saved, apart from who was signed in.
+  Map<String, Object?> get savedList =>
+      saved.entries.singleWhere((e) => !e.key.startsWith('user:')).value;
 }

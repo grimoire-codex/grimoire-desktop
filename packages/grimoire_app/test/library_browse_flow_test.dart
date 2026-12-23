@@ -310,7 +310,7 @@ void main() {
     expect(find.text('System collection'), findsOneWidget);
     await tapKey(tester, 'grouped');
     expect(grid(tester), ['D&D 4e', 'D&D 5e', 'Mothership']);
-    expect(prefs.saved.values.single['systemsGrouped'], isFalse);
+    expect(prefs.savedList['systemsGrouped'], isFalse);
   });
 
   testWidgets('cards, compact or a list, remembered', (tester) async {
@@ -318,13 +318,13 @@ void main() {
     await open(tester, prefs: prefs);
     await tester.tap(find.byTooltip('List'));
     await tester.pumpAndSettle();
-    expect(prefs.saved.values.single['systemView'], 'list');
+    expect(prefs.savedList['systemView'], 'list');
     // A list row says what the system is.
     expect(find.textContaining('9 books'), findsOneWidget);
     expect(grid(tester), ['Alien', 'Blades in the Dark', 'Dune', 'Mothership']);
     await tester.tap(find.byTooltip('Compact'));
     await tester.pumpAndSettle();
-    expect(prefs.saved.values.single['systemView'], 'compact');
+    expect(prefs.savedList['systemView'], 'compact');
 
     // A new visit reads it back.
     await tester.pumpWidget(const SizedBox());

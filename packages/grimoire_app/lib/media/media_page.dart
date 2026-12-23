@@ -17,6 +17,9 @@ import '../widgets/save_file.dart';
 import 'add_to_campaign.dart';
 import 'gallery_kind.dart';
 import 'tag_editor.dart';
+import '../widgets/compact.dart';
+import '../app/app_host.dart';
+import '../offline/offline_button.dart';
 
 // The page an item of a gallery opens on: a toolbar (back, previous and
 // next, versions, downloads, a share link, adding it to a campaign), the item itself, and
@@ -61,7 +64,9 @@ Future<void> openMediaInApp(
     mediaTell(context, 'Opening $name…');
     final file = await ref.read(activeClientProvider)!.mediaFile(type, id);
     final opened = await ref.read(openFileProvider)(file.filename ?? name, file.bytes);
-    if (!opened && context.mounted) mediaTell(context, 'No app on this computer plays $name.');
+    if (!opened && context.mounted) {
+      mediaTell(context, 'No app on this ${ref.read(appHostProvider).device} plays $name.');
+    }
   } on GrimoireException catch (e) {
     if (context.mounted) mediaTell(context, describeError(e));
   }
@@ -147,6 +152,12 @@ class MediaPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final compact = isCompact(context);
+    final about = ListView(
+      key: Key('$_type-details'),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
+      children: details,
+    );
     void go(String to) => context.replace('${kind.route}/${Uri.encodeComponent(to)}');
     final siblings =
         ref.watch(gallerySiblingsProvider((kind: kind, folder: folder))).value ??
@@ -170,19 +181,17 @@ class MediaPage extends ConsumerWidget {
             _toolbar(context, ref, siblings.length, at, prev, next, go),
             const Divider(height: 1),
             Expanded(
-              child: Row(
+              child: Flex(
+                // The details sit beside the picture, or under it on a phone.
+                direction: compact ? Axis.vertical : Axis.horizontal,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(child: pane),
-                  const VerticalDivider(width: 1),
-                  SizedBox(
-                    width: 320,
-                    child: ListView(
-                      key: Key('$_type-details'),
-                      padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
-                      children: details,
-                    ),
-                  ),
+                  Expanded(flex: 5, child: pane),
+                  if (compact) const Divider(height: 1) else const VerticalDivider(width: 1),
+                  if (compact)
+                    Expanded(flex: 4, child: about)
+                  else
+                    SizedBox(width: 320, child: about),
                 ],
               ),
             ),
@@ -206,117 +215,147 @@ class MediaPage extends ConsumerWidget {
     final guest = ref.watch(isGuestProvider);
     final me = ref.watch(currentUserProvider).value;
     final noun = kind.one;
+    final heading = [
+      IconButton(
+        key: Key('$_type-back'),
+        tooltip: 'Back',
+        onPressed: () => context.canPop() ? context.pop() : context.go(kind.route),
+        icon: const Icon(Icons.arrow_back),
+      ),
+      const SizedBox(width: 4),
+      Flexible(
+        child: Text(
+          title,
+          key: Key('$_type-title'),
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+      ),
+      if (at >= 0 && count > 1) ...[
+        const SizedBox(width: 12),
+        Text(
+          '${at + 1} of $count',
+          key: Key('$_type-position'),
+          style: const TextStyle(color: GrimoireColors.textMuted),
+        ),
+      ],
+    ];
+    final steps = [
+      IconButton(
+        key: Key('$_type-prev'),
+        tooltip: prev == null ? 'Previous $noun' : 'Previous $noun: ${prev.name}',
+        onPressed: prev == null ? null : () => go(prev.id),
+        icon: const Icon(Icons.chevron_left),
+      ),
+      IconButton(
+        key: Key('$_type-next'),
+        tooltip: next == null ? 'Next $noun' : 'Next $noun: ${next.name}',
+        onPressed: next == null ? null : () => go(next.id),
+        icon: const Icon(Icons.chevron_right),
+      ),
+    ];
+    final actions = [
+      if (versions.isNotEmpty) ...[
+        PopupMenuButton<String>(
+          key: Key('$_type-versions'),
+          tooltip: 'Switch version',
+          onSelected: go,
+          itemBuilder: (_) => [
+            for (final v in versions)
+              CheckedPopupMenuItem(
+                key: Key('version-${v.id}'),
+                value: v.id,
+                checked: v.id == id,
+                child: _VersionLabel(v),
+              ),
+          ],
+          child: _MenuLabel(Icons.layers_outlined, '${versions.length} versions'),
+        ),
+      ],
+      PopupMenuButton<String>(
+        key: Key('$_type-download'),
+        tooltip: 'Download',
+        onSelected: (choice) {
+          final extra = extraDownloads.where((e) => e.key == choice).firstOrNull;
+          if (extra != null) {
+            saveMediaDownload(context, ref, extra.name, extra.open);
+            return;
+          }
+          final v = versions.where((v) => v.id == choice).firstOrNull;
+          saveMediaDownload(
+            context,
+            ref,
+            v?.filename ?? filename,
+            () => client.streamMediaFile(_type, choice),
+          );
+        },
+        itemBuilder: (_) => [
+          if (versions.isEmpty)
+            PopupMenuItem(
+              key: const Key('download-file'),
+              value: id,
+              child: Text('Download $filename'),
+            )
+          else
+            for (final v in versions)
+              PopupMenuItem(key: Key('download-${v.id}'), value: v.id, child: _VersionLabel(v)),
+          if (extraDownloads.isNotEmpty) const PopupMenuDivider(),
+          for (final e in extraDownloads)
+            PopupMenuItem(
+              key: Key('download-${e.key}'),
+              value: e.key,
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(e.label),
+                subtitle: Text(e.hint),
+              ),
+            ),
+        ],
+        child: const _MenuLabel(Icons.download_outlined, 'Download'),
+      ),
+      OfflineButton(type: _type, id: id, title: title),
+      ShareButton(type: _type, id: id, title: title),
+      if (!guest && settings?.hideCampaigns != true) ...[
+        OutlinedButton.icon(
+          key: Key('$_type-add-campaign'),
+          onPressed: () => addToCampaign(context, type: _type, id: id, name: title, userId: me?.id),
+          icon: const Icon(Icons.playlist_add, size: 18),
+          label: const Text('Add to campaign'),
+        ),
+      ],
+    ];
+    if (isCompact(context)) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(child: Row(children: heading)),
+                ...steps,
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: actions,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 16, 8),
       child: Row(
         children: [
-          IconButton(
-            key: Key('$_type-back'),
-            tooltip: 'Back',
-            onPressed: () => context.canPop() ? context.pop() : context.go(kind.route),
-            icon: const Icon(Icons.arrow_back),
-          ),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              title,
-              key: Key('$_type-title'),
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-          ),
-          if (at >= 0 && count > 1) ...[
-            const SizedBox(width: 12),
-            Text(
-              '${at + 1} of $count',
-              key: Key('$_type-position'),
-              style: const TextStyle(color: GrimoireColors.textMuted),
-            ),
-          ],
+          ...heading,
           const Spacer(),
-          IconButton(
-            key: Key('$_type-prev'),
-            tooltip: prev == null ? 'Previous $noun' : 'Previous $noun: ${prev.name}',
-            onPressed: prev == null ? null : () => go(prev.id),
-            icon: const Icon(Icons.chevron_left),
-          ),
-          IconButton(
-            key: Key('$_type-next'),
-            tooltip: next == null ? 'Next $noun' : 'Next $noun: ${next.name}',
-            onPressed: next == null ? null : () => go(next.id),
-            icon: const Icon(Icons.chevron_right),
-          ),
-          if (versions.isNotEmpty) ...[
-            const SizedBox(width: 8),
-            PopupMenuButton<String>(
-              key: Key('$_type-versions'),
-              tooltip: 'Switch version',
-              onSelected: go,
-              itemBuilder: (_) => [
-                for (final v in versions)
-                  CheckedPopupMenuItem(
-                    key: Key('version-${v.id}'),
-                    value: v.id,
-                    checked: v.id == id,
-                    child: _VersionLabel(v),
-                  ),
-              ],
-              child: _MenuLabel(Icons.layers_outlined, '${versions.length} versions'),
-            ),
-          ],
-          const SizedBox(width: 8),
-          PopupMenuButton<String>(
-            key: Key('$_type-download'),
-            tooltip: 'Download',
-            onSelected: (choice) {
-              final extra = extraDownloads.where((e) => e.key == choice).firstOrNull;
-              if (extra != null) {
-                saveMediaDownload(context, ref, extra.name, extra.open);
-                return;
-              }
-              final v = versions.where((v) => v.id == choice).firstOrNull;
-              saveMediaDownload(
-                context,
-                ref,
-                v?.filename ?? filename,
-                () => client.streamMediaFile(_type, choice),
-              );
-            },
-            itemBuilder: (_) => [
-              if (versions.isEmpty)
-                PopupMenuItem(
-                  key: const Key('download-file'),
-                  value: id,
-                  child: Text('Download $filename'),
-                )
-              else
-                for (final v in versions)
-                  PopupMenuItem(key: Key('download-${v.id}'), value: v.id, child: _VersionLabel(v)),
-              if (extraDownloads.isNotEmpty) const PopupMenuDivider(),
-              for (final e in extraDownloads)
-                PopupMenuItem(
-                  key: Key('download-${e.key}'),
-                  value: e.key,
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(e.label),
-                    subtitle: Text(e.hint),
-                  ),
-                ),
-            ],
-            child: const _MenuLabel(Icons.download_outlined, 'Download'),
-          ),
-          ShareButton(type: _type, id: id, title: title),
-          if (!guest && settings?.hideCampaigns != true) ...[
-            const SizedBox(width: 8),
-            OutlinedButton.icon(
-              key: Key('$_type-add-campaign'),
-              onPressed: () =>
-                  addToCampaign(context, type: _type, id: id, name: title, userId: me?.id),
-              icon: const Icon(Icons.playlist_add, size: 18),
-              label: const Text('Add to campaign'),
-            ),
-          ],
+          ...steps,
+          for (final a in actions) ...[const SizedBox(width: 8), a],
         ],
       ),
     );

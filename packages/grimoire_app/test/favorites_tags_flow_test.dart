@@ -104,7 +104,7 @@ void main() {
 
     await tapKey(tester, 'fav-section-book');
     expect(find.byKey(const Key('item-book-pg')), findsNothing);
-    expect(prefs.saved.values.single['favoritesFolded'], ['book']);
+    expect(prefs.savedList['favoritesFolded'], ['book']);
     await tapKey(tester, 'fav-section-book');
 
     await tapKey(tester, 'fav-book-dp');
@@ -155,7 +155,7 @@ void main() {
     await tester.tap(find.text('Most used').last);
     await tester.pumpAndSettle();
     expect(y('sci-fi'), lessThan(y('horror')), reason: 'most used first');
-    expect(prefs.saved.values.single['tagsSort'], 'count');
+    expect(prefs.savedList['tagsSort'], 'count');
 
     await tester.enterText(find.byKey(const Key('tags-filter')), 'sta');
     await tester.pumpAndSettle();

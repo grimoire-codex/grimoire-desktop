@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../sources/sources_controller.dart';
 import '../widgets/async_body.dart';
+import 'app_host.dart';
 import 'router.dart';
 import 'theme.dart';
 
@@ -12,7 +13,7 @@ class GrimoireApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sources = ref.watch(sourcesProvider);
-    final theme = grimoireTheme();
+    final theme = grimoireTheme(phone: ref.watch(appHostProvider).phone);
     if (!sources.hasValue) {
       // Reading the saved libraries (and their Keychain entries) takes a moment.
       return MaterialApp(

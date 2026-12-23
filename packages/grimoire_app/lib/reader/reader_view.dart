@@ -9,17 +9,23 @@ import 'package:go_router/go_router.dart';
 import 'package:grimoire_client/grimoire_client.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../app/app_host.dart';
 import '../app/theme.dart';
+import '../library/browse_providers.dart' show onServerProvider;
 import '../library/library_providers.dart';
 import '../library/reading.dart';
 import '../widgets/async_body.dart';
 import '../library/library_repository.dart';
 import '../share/share_links.dart';
+import 'contents_panel.dart';
 import 'page_image.dart';
-import 'toc_panel.dart';
+import 'phone_reader.dart';
+import '../offline/offline_button.dart';
+import '../offline/reachability.dart';
 
 /// Reads a book as rendered pages in one continuous scroll: rendered by the
-/// server for a remote library, on this Mac for a local one.
+/// server for a remote library, on this computer for a local one. A phone turns
+/// them one at a time instead.
 class ReaderView extends ConsumerWidget {
   const ReaderView({super.key, required this.bookId, this.initialPage});
 
@@ -36,7 +42,9 @@ class ReaderView extends ConsumerWidget {
         value: book,
         onRetry: () => ref.invalidate(bookProvider(bookId)),
         data: (b) => (b.pageCount ?? 0) > 0
-            ? _Reader(book: b, initialPage: initialPage)
+            ? ref.watch(appHostProvider).phone
+                  ? PhoneReader(book: b, initialPage: initialPage)
+                  : _Reader(book: b, initialPage: initialPage)
             : _NotPaged(book: b),
       ),
     );
@@ -190,9 +198,12 @@ class _ReaderState extends ConsumerState<_Reader> {
 
   @override
   Widget build(BuildContext context) {
+    // Pages come from this device once the server stops answering.
+    ref.watch(reachabilityProvider);
     final library = ref.watch(activeLibraryProvider);
     final toc = ref.watch(tocProvider(widget.book.id)).value ?? const <TocEntry>[];
     final book = widget.book;
+    final bookmarks = ref.watch(onServerProvider);
     return Focus(
       focusNode: _focus,
       autofocus: true,
@@ -204,7 +215,8 @@ class _ReaderState extends ConsumerState<_Reader> {
             page: _page,
             pageCount: _pageCount,
             pageField: _pageField,
-            hasToc: toc.isNotEmpty,
+            hasContents: toc.isNotEmpty || bookmarks,
+            bookmarks: bookmarks,
             tocOpen: _showToc,
             onClose: _close,
             onJump: (p) {
@@ -218,7 +230,13 @@ class _ReaderState extends ConsumerState<_Reader> {
               setState(() => _fit = 1.0);
               _keepPage();
             },
-            share: ShareButton(type: 'book', id: book.id, title: book.title),
+            share: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                OfflineButton(type: 'book', id: book.id, title: book.title),
+                ShareButton(type: 'book', id: book.id, title: book.title),
+              ],
+            ),
             externalLabel: library?.externalLinkLabel ?? '',
             onOpenExternally: () {
               final link = library?.externalLink(book);
@@ -229,11 +247,13 @@ class _ReaderState extends ConsumerState<_Reader> {
           Expanded(
             child: Row(
               children: [
-                if (_showToc && toc.isNotEmpty) ...[
+                if (_showToc && (toc.isNotEmpty || bookmarks)) ...[
                   SizedBox(
                     width: 280,
-                    child: TocPanel(
-                      entries: toc,
+                    child: ContentsPanel(
+                      bookId: book.id,
+                      toc: toc,
+                      bookmarks: bookmarks,
                       currentPage: _page,
                       onSelect: (p) {
                         _jumpTo(p);
@@ -300,7 +320,8 @@ class _ReaderBar extends StatelessWidget {
     required this.page,
     required this.pageCount,
     required this.pageField,
-    required this.hasToc,
+    required this.hasContents,
+    required this.bookmarks,
     required this.tocOpen,
     required this.onClose,
     required this.onJump,
@@ -317,7 +338,8 @@ class _ReaderBar extends StatelessWidget {
   final int page;
   final int pageCount;
   final TextEditingController pageField;
-  final bool hasToc;
+  final bool hasContents;
+  final bool bookmarks;
   final bool tocOpen;
   final VoidCallback onClose;
   final ValueChanged<int> onJump;
@@ -343,9 +365,9 @@ class _ReaderBar extends StatelessWidget {
             icon: const Icon(Icons.arrow_back, size: 20),
             onPressed: onClose,
           ),
-          if (hasToc)
+          if (hasContents)
             IconButton(
-              tooltip: 'Contents',
+              tooltip: bookmarks ? 'Contents and bookmarks' : 'Contents',
               isSelected: tocOpen,
               icon: const Icon(Icons.toc, size: 20),
               onPressed: onToggleToc,

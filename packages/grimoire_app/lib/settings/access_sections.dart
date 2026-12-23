@@ -10,6 +10,7 @@ import '../widgets/async_body.dart';
 import 'folder_picker.dart';
 import 'server_settings.dart';
 import 'settings_common.dart';
+import '../widgets/compact.dart';
 
 /// Whole categories kept to GMs or admins: the default for every book in one,
 /// which a book or its system can still change either way.
@@ -78,7 +79,7 @@ class _CategoryAccessSectionState extends ConsumerState<CategoryAccessSection> {
                       else if (_saved == c)
                         const Padding(padding: EdgeInsets.only(right: 10), child: SavedMark()),
                       SizedBox(
-                        width: 220,
+                        width: isCompact(context) ? 150 : 220,
                         child: DropdownButton<String>(
                           key: Key('category-$c'),
                           isExpanded: true,

@@ -10,6 +10,7 @@ import '../widgets/async_body.dart';
 import '../widgets/grimoire_image.dart';
 import 'duplicates_view.dart';
 import 'merge.dart';
+import '../widgets/compact.dart';
 
 /// The most copies shown side by side: the keeper and three others.
 const _maxColumns = 4;
@@ -541,7 +542,7 @@ class _DuplicateReviewViewState extends ConsumerState<DuplicateReviewView> {
         onTap: () => _focus.requestFocus(),
         child: SingleChildScrollView(
           key: const Key('duplicate-review'),
-          padding: const EdgeInsets.fromLTRB(28, 14, 28, 40),
+          padding: EdgeInsets.fromLTRB(pageInset(context), 14, pageInset(context), 40),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -622,35 +623,44 @@ class _DuplicateReviewViewState extends ConsumerState<DuplicateReviewView> {
 
   Widget _topBar() {
     final index = _index;
-    return Row(
+    final compact = isCompact(context);
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         _backButton(),
-        const Spacer(),
-        if (_inQueue && index >= 0) ...[
-          Text(
-            '${index + 1} of ${_queue.length}',
-            key: const Key('review-counter'),
-            style: const TextStyle(color: GrimoireColors.textDim),
-          ),
-          const SizedBox(width: 8),
-          TextButton.icon(
-            key: const Key('review-prev'),
-            onPressed: _prev == null || _busy ? null : _goBack,
-            icon: const Icon(Icons.chevron_left, size: 18),
-            label: const Text('Back'),
-          ),
-          TextButton.icon(
-            key: const Key('review-skip'),
-            onPressed: _queue.length < 2 || _busy ? null : _skip,
-            icon: const Icon(Icons.chevron_right, size: 18),
-            label: const Text('Skip'),
-          ),
-        ],
-        TextButton.icon(
-          key: const Key('review-shortcuts'),
-          onPressed: () => setState(() => _showHelp = !_showHelp),
-          icon: const Icon(Icons.keyboard_outlined, size: 18),
-          label: const Text('Shortcuts'),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_inQueue && index >= 0) ...[
+              Text(
+                '${index + 1} of ${_queue.length}',
+                key: const Key('review-counter'),
+                style: const TextStyle(color: GrimoireColors.textDim),
+              ),
+              const SizedBox(width: 8),
+              TextButton.icon(
+                key: const Key('review-prev'),
+                onPressed: _prev == null || _busy ? null : _goBack,
+                icon: const Icon(Icons.chevron_left, size: 18),
+                label: const Text('Back'),
+              ),
+              TextButton.icon(
+                key: const Key('review-skip'),
+                onPressed: _queue.length < 2 || _busy ? null : _skip,
+                icon: const Icon(Icons.chevron_right, size: 18),
+                label: const Text('Skip'),
+              ),
+            ],
+            // A phone has no keyboard to use them with.
+            if (!compact)
+              TextButton.icon(
+                key: const Key('review-shortcuts'),
+                onPressed: () => setState(() => _showHelp = !_showHelp),
+                icon: const Icon(Icons.keyboard_outlined, size: 18),
+                label: const Text('Shortcuts'),
+              ),
+          ],
         ),
       ],
     );

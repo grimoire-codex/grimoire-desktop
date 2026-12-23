@@ -1,16 +1,33 @@
+import 'dart:typed_data';
+
 import 'package:flutter/painting.dart';
 import 'package:grimoire_client/grimoire_client.dart';
 
 import '../widgets/grimoire_image.dart';
 import 'library_repository.dart';
+import '../offline/disk_cache.dart';
 
 /// A library on a Grimoire server, read through its REST API.
 class RemoteLibrary implements LibraryRepository {
-  const RemoteLibrary(this.sourceId, this.client);
+  const RemoteLibrary(this.sourceId, this.client, {this.cache});
 
   /// Prefixes image cache keys, so two libraries never share an entry.
   final String sourceId;
   final GrimoireClient client;
+
+  /// Where pictures are kept between runs, when they are.
+  final DiskCache? cache;
+
+  /// The picture at [key], kept on this device when [version] says which one
+  /// it is; without one, it could change and the copy here not know.
+  GrimoireImage _picture(String key, String? version, Future<Uint8List> Function() fetch) {
+    final store = cache;
+    final path = '$sourceId/$key';
+    return GrimoireImage(
+      path,
+      store == null || (version ?? '').isEmpty ? fetch : () => store.get(path, fetch),
+    );
+  }
 
   @override
   // Children too, so the grid can flatten containers without asking again;
@@ -65,8 +82,9 @@ class RemoteLibrary implements LibraryRepository {
   @override
   ImageProvider? systemCover(SystemSummary system) {
     if (system.hasCover) {
-      return GrimoireImage(
-        '$sourceId/system/${system.id}/cover/${system.coverImage ?? ''}',
+      return _picture(
+        'system/${system.id}/cover/${system.coverImage ?? ''}',
+        system.coverImage,
         () => client.systemCover(system.id, version: system.coverImage),
       );
     }
@@ -75,8 +93,9 @@ class RemoteLibrary implements LibraryRepository {
   }
 
   @override
-  ImageProvider? bookCover(String bookId, {String? version}) => GrimoireImage(
-    '$sourceId/book/$bookId/thumb/${version ?? ''}',
+  ImageProvider? bookCover(String bookId, {String? version}) => _picture(
+    'book/$bookId/thumb/${version ?? ''}',
+    version,
     () => client.bookThumbnail(bookId, version: version),
   );
 
@@ -88,8 +107,9 @@ class RemoteLibrary implements LibraryRepository {
     required double pixelRatio,
   }) {
     final pixels = renderWidthFor(width * pixelRatio);
-    return GrimoireImage(
-      '$sourceId/page/${book.id}/${book.contentToken ?? ''}/$page/$pixels',
+    return _picture(
+      'page/${book.id}/${book.contentToken ?? ''}/$page/$pixels',
+      book.contentToken,
       () => client.pageImage(book.id, page, width: pixels),
     );
   }

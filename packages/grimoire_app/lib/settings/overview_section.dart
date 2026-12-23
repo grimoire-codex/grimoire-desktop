@@ -11,6 +11,7 @@ import 'people_providers.dart';
 import 'scan_status.dart';
 import 'server_settings.dart';
 import 'settings_common.dart';
+import '../widgets/compact.dart';
 
 /// The admin's landing page: one line on each part of the server that can
 /// need attention, each opening the settings behind it. Mirrors the web's
@@ -160,7 +161,7 @@ class _Row extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          width: 170,
+          width: isCompact(context) ? 92 : 170,
           child: Padding(
             padding: const EdgeInsets.only(top: 1),
             child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),

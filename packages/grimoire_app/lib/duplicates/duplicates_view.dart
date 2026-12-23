@@ -11,6 +11,7 @@ import '../sources/client_providers.dart';
 import '../sources/current_user.dart';
 import '../widgets/async_body.dart';
 import 'merge.dart';
+import '../widgets/compact.dart';
 
 /// Whether the signed-in user may manage duplicates: admins on a server.
 final canManageDuplicatesProvider = Provider<bool>(
@@ -267,7 +268,7 @@ class _DuplicatesViewState extends ConsumerState<DuplicatesView> {
     final running = _status.running;
     return ListView(
       key: const Key('duplicates-view'),
-      padding: const EdgeInsets.fromLTRB(28, 18, 28, 40),
+      padding: EdgeInsets.fromLTRB(pageInset(context), 18, pageInset(context), 40),
       children: [
         Align(
           alignment: Alignment.centerLeft,

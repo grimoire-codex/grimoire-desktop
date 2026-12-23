@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:grimoire_app/widgets/save_file.dart';
+
 import 'support/fakes.dart';
 
 Map<String, Object?> sheet(String id) =>
@@ -36,16 +38,39 @@ FakeGrimoire server() {
   return s;
 }
 
-Future<void> open(WidgetTester tester, FakeGrimoire s, {String at = '/characters'}) async {
+Future<void> open(WidgetTester tester, FakeGrimoire s, {SaveBytes? saveBytes}) async {
   useDesktopWindow(tester);
   final store = MemorySourceStore([remoteSource('a', 'home.example')], 'a');
-  await tester.pumpWidget(testApp(store: store, servers: {'home.example': s}));
+  await tester.pumpWidget(
+    testApp(store: store, servers: {'home.example': s}, saveBytes: saveBytes),
+  );
   await tester.pumpAndSettle();
   await tester.tap(find.text('Characters'));
   await tester.pumpAndSettle();
 }
 
 void main() {
+  testWidgets('a character is saved to a file named after them', (tester) async {
+    final s = server()..characters['c1'] = character('c1', 'Ilse / Moth', 'cairn');
+    final saved = <String, String>{};
+    await open(
+      tester,
+      s,
+      saveBytes: (name, bytes) async {
+        saved[name] = utf8.decode(bytes);
+        return name;
+      },
+    );
+    await tester.tap(find.text('Ilse / Moth'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(PopupMenuButton<String>).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Export'));
+    await tester.pumpAndSettle();
+    expect(saved.keys.single, 'Ilse - Moth.grimoire-character.json');
+    expect(jsonDecode(saved.values.single), {'name': 'Ilse / Moth'});
+  });
+
   testWidgets('the list shows your characters and your party by campaign', (tester) async {
     final s = server()
       ..characters['c1'] = character('c1', 'Ilse', 'cairn')

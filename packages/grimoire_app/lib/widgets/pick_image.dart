@@ -6,6 +6,12 @@ import 'package:path/path.dart' as p;
 const _imageTypes = file_selector.XTypeGroup(
   label: 'Images',
   extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'],
+  uniformTypeIdentifiers: [
+    'public.png',
+    'public.jpeg',
+    'org.webmproject.webp',
+    'com.compuserve.gif',
+  ],
 );
 
 typedef PickImage = Future<Upload?> Function();
@@ -33,6 +39,13 @@ final imagePickerProvider = Provider<PickImage>((ref) => pickImage);
 const _iconTypes = file_selector.XTypeGroup(
   label: 'Images',
   extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'],
+  uniformTypeIdentifiers: [
+    'public.png',
+    'public.jpeg',
+    'org.webmproject.webp',
+    'com.compuserve.gif',
+    'public.svg-image',
+  ],
 );
 
 /// Asks for an icon, which may also be an SVG; null when cancelled.

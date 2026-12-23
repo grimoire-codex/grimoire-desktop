@@ -11,6 +11,7 @@ import '../../sources/client_providers.dart';
 import '../../widgets/async_body.dart';
 import '../../widgets/save_file.dart';
 import 'wiki_providers.dart';
+import '../../app/app_host.dart';
 
 // ------------------------------------------------------------------ export
 
@@ -189,10 +190,19 @@ typedef PickNoteFolder = Future<NoteFolder?> Function();
 const _noteTypes = file_selector.XTypeGroup(
   label: 'Notes',
   extensions: ['zip', 'json', 'lk', 'md', 'markdown', 'txt'],
+  uniformTypeIdentifiers: [
+    'public.zip-archive',
+    'public.json',
+    'public.plain-text',
+    'net.daringfireball.markdown',
+  ],
 );
 
 Future<Upload?> pickNoteFile() async {
-  final file = await file_selector.openFile(acceptedTypeGroups: const [_noteTypes]);
+  final file = await file_selector.openFile(
+    // Android's picker hides files whose kind it doesn't know, .md among them.
+    acceptedTypeGroups: Platform.isAndroid ? const [] : const [_noteTypes],
+  );
   if (file == null) return null;
   return Upload(
     await file.readAsBytes(),
@@ -271,6 +281,8 @@ class _WikiImportDialogState extends ConsumerState<WikiImportDialog> {
   @override
   Widget build(BuildContext context) {
     final result = _result;
+    // Phones hand apps files, not folders.
+    final folders = !ref.watch(appHostProvider).phone;
     return AlertDialog(
       key: const Key('import-dialog'),
       title: const Text('Import wiki pages'),
@@ -287,9 +299,11 @@ class _WikiImportDialogState extends ConsumerState<WikiImportDialog> {
               style: TextStyle(fontSize: 13, height: 1.5),
             ),
             const SizedBox(height: 6),
-            const Text(
-              'Takes .zip, .json, .lk, .md, .markdown or .txt, or a folder of Markdown.',
-              style: TextStyle(fontSize: 12, color: GrimoireColors.textMuted),
+            Text(
+              folders
+                  ? 'Takes .zip, .json, .lk, .md, .markdown or .txt, or a folder of Markdown.'
+                  : 'Takes .zip, .json, .lk, .md, .markdown or .txt.',
+              style: const TextStyle(fontSize: 12, color: GrimoireColors.textMuted),
             ),
             const SizedBox(height: 12),
             Semantics(
@@ -323,12 +337,13 @@ class _WikiImportDialogState extends ConsumerState<WikiImportDialog> {
             ]
           : [
               TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-              OutlinedButton.icon(
-                key: const Key('import-folder'),
-                onPressed: _busy ? null : _pickFolder,
-                icon: const Icon(Icons.drive_folder_upload_outlined, size: 18),
-                label: const Text('Choose folder'),
-              ),
+              if (folders)
+                OutlinedButton.icon(
+                  key: const Key('import-folder'),
+                  onPressed: _busy ? null : _pickFolder,
+                  icon: const Icon(Icons.drive_folder_upload_outlined, size: 18),
+                  label: const Text('Choose folder'),
+                ),
               FilledButton.icon(
                 key: const Key('import-file'),
                 onPressed: _busy ? null : _pickFile,

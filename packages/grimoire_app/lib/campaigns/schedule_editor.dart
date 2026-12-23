@@ -7,6 +7,7 @@ import '../sources/client_providers.dart';
 import '../widgets/async_body.dart';
 import 'campaign_format.dart';
 import 'time_zone.dart';
+import '../app/app_host.dart';
 
 const _segmentLabels = {
   'weekly': 'Weekly',
@@ -444,7 +445,10 @@ class _ScheduleEditorState extends ConsumerState<ScheduleEditor> {
                 ),
                 DropdownMenuItem(
                   value: local,
-                  child: Text('$local (this computer)', overflow: TextOverflow.ellipsis),
+                  child: Text(
+                    '$local (this ${ref.read(appHostProvider).device})',
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ],
               onChanged: (zone) => _set(_draft.copyWith(timezone: () => zone)),
@@ -456,7 +460,7 @@ class _ScheduleEditorState extends ConsumerState<ScheduleEditor> {
     final zone = _draft.timezone;
     return Text(
       zone == null
-          ? "Times are saved without a time zone: this computer's could not be read."
+          ? "Times are saved without a time zone: this ${ref.read(appHostProvider).device}'s could not be read."
           : 'Days and times are in $zone.',
       style: muted,
     );

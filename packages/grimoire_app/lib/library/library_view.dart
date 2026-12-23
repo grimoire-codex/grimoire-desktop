@@ -18,6 +18,7 @@ import 'library_providers.dart';
 import 'reading.dart';
 import 'system_card.dart';
 import 'system_filters.dart';
+import '../widgets/compact.dart';
 
 export 'system_card.dart' show systemSubtitle;
 
@@ -222,7 +223,7 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
     final toolbar = gridSystems.isEmpty
         ? null
         : Padding(
-            padding: const EdgeInsets.fromLTRB(28, 0, 28, 8),
+            padding: EdgeInsets.fromLTRB(pageInset(context), 0, pageInset(context), 8),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -277,7 +278,10 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, box) {
-                    final geometry = _geometry = GridGeometry(mode, box.maxWidth - 56);
+                    final geometry = _geometry = GridGeometry(
+                      mode,
+                      box.maxWidth - pageInset(context) * 2,
+                    );
                     return CustomScrollView(
                       controller: _scroll,
                       slivers: [
@@ -290,7 +294,12 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
                           SliverToBoxAdapter(child: _noMatch(state))
                         else
                           SliverPadding(
-                            padding: const EdgeInsets.fromLTRB(28, 4, 28, 28),
+                            padding: EdgeInsets.fromLTRB(
+                              pageInset(context),
+                              4,
+                              pageInset(context),
+                              28,
+                            ),
                             sliver: SliverGrid.builder(
                               key: _gridKey,
                               gridDelegate: geometry.delegate,
@@ -329,43 +338,37 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
     );
   }
 
-  Widget _heading(TextTheme text, String? count) => Padding(
-    padding: const EdgeInsets.fromLTRB(28, 20, 28, 12),
-    child: Row(
-      children: [
-        Text(widget.title, style: text.headlineSmall),
-        const SizedBox(width: 12),
-        if (count != null)
-          Flexible(
-            child: Text(count, style: text.bodyMedium?.copyWith(color: GrimoireColors.textMuted)),
-          ),
-        const Spacer(),
-        if (count != null)
-          SizedBox(
-            width: 260,
-            child: TextField(
-              key: const Key('system-filter'),
-              controller: _search,
-              focusNode: _searchFocus,
-              decoration: InputDecoration(
-                hintText: widget.gameType == 'wargame' ? 'Search wargames' : 'Search systems',
-                prefixIcon: const Icon(Icons.search, size: 18),
-                suffixIcon: _search.text.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'Clear',
-                        icon: const Icon(Icons.close, size: 16),
-                        onPressed: () {
-                          _search.clear();
-                          _set(_state().withFilter('search', null));
-                        },
-                      ),
-              ),
-              onChanged: (v) => _set(_state().withFilter('search', v)),
+  Widget _heading(TextTheme text, String? count) => PageHeader(
+    title: widget.title,
+    beside: count == null
+        ? null
+        : Text(count, style: text.bodyMedium?.copyWith(color: GrimoireColors.textMuted)),
+    actions: [
+      if (count != null)
+        SizedBox(
+          width: isCompact(context) ? double.infinity : 260,
+          child: TextField(
+            key: const Key('system-filter'),
+            controller: _search,
+            focusNode: _searchFocus,
+            decoration: InputDecoration(
+              hintText: widget.gameType == 'wargame' ? 'Search wargames' : 'Search systems',
+              prefixIcon: const Icon(Icons.search, size: 18),
+              suffixIcon: _search.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Clear',
+                      icon: const Icon(Icons.close, size: 16),
+                      onPressed: () {
+                        _search.clear();
+                        _set(_state().withFilter('search', null));
+                      },
+                    ),
             ),
+            onChanged: (v) => _set(_state().withFilter('search', v)),
           ),
-      ],
-    ),
+        ),
+    ],
   );
 
   Widget _pins(List<SystemSummary> all) {
@@ -377,7 +380,7 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
     ];
     if (shown.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(28, 0, 28, 16),
+      padding: EdgeInsets.fromLTRB(pageInset(context), 0, pageInset(context), 16),
       child: Wrap(
         spacing: 8,
         runSpacing: 8,
@@ -398,7 +401,7 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
   }
 
   Widget _special(List<SystemSummary> special) => Padding(
-    padding: const EdgeInsets.fromLTRB(28, 0, 28, 20),
+    padding: EdgeInsets.fromLTRB(pageInset(context), 0, pageInset(context), 20),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -463,7 +466,7 @@ class SystemGrid extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => GridView.builder(
-    padding: const EdgeInsets.fromLTRB(28, 8, 28, 28),
+    padding: EdgeInsets.fromLTRB(pageInset(context), 8, pageInset(context), 28),
     shrinkWrap: shrinkWrap,
     physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
     gridDelegate: coverGridDelegate,
@@ -484,7 +487,7 @@ class RecentlyOpened extends ConsumerWidget {
     final folded = ref.watch(libraryPrefsProvider)['recentCollapsed'] == true;
     final library = ref.watch(activeLibraryProvider);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(28, 0, 28, 20),
+      padding: EdgeInsets.fromLTRB(pageInset(context), 0, pageInset(context), 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -565,7 +568,7 @@ class _RecentChip extends ConsumerWidget {
                 '/read/${Uri.encodeComponent(book.id)}${page == null ? '' : '?page=$page'}',
               ),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(10, 8, 28, 8),
+                padding: EdgeInsets.fromLTRB(10, 8, pageInset(context), 8),
                 child: Row(
                   children: [
                     ClipRRect(

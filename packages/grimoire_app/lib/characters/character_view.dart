@@ -1,7 +1,5 @@
 import 'dart:convert';
-import 'dart:io';
 
-import 'package:file_selector/file_selector.dart' as file_selector;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -20,6 +18,8 @@ import 'sheet/binding.dart';
 import 'sheet/directives.dart';
 import 'sheet/sheet_scope.dart';
 import 'sheet_controller.dart';
+import '../widgets/compact.dart';
+import '../widgets/save_file.dart';
 
 /// One character's sheet, edited in place and saved as you go.
 class CharacterView extends ConsumerStatefulWidget {
@@ -59,7 +59,9 @@ class _CharacterViewState extends ConsumerState<CharacterView> {
     if (c.loadError != null) return ErrorMessage(error: c.loadError!, onRetry: c.load);
     final d = c.detail!;
     final doc = c.document;
-    final ast = doc?['layout_ast'];
+    // Some sheets come with a second layout, in more tabs, for a phone.
+    final phoneAst = isCompact(context) ? (doc?['mobile_layout_ast']) : null;
+    final ast = phoneAst is List && phoneAst.isNotEmpty ? phoneAst : doc?['layout_ast'];
     final choice = c.choices.firstOrNull;
     final request = c.currentPrompt;
     final prompt = request == null ? null : findPrompt(doc, request.prompt);
@@ -76,7 +78,7 @@ class _CharacterViewState extends ConsumerState<CharacterView> {
               const Divider(),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(28, 16, 28, 40),
+                  padding: EdgeInsets.fromLTRB(pageInset(context), 16, pageInset(context), 40),
                   child: Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 1240),
@@ -200,15 +202,14 @@ class _Header extends ConsumerWidget {
     }
   }
 
-  Future<void> _export(BuildContext context) async {
+  Future<void> _export(BuildContext context, WidgetRef ref) async {
     final d = controller.detail!;
-    final location = await file_selector.getSaveLocation(
-      suggestedName: '${d.name.replaceAll(RegExp(r'[/\\:]'), '-')}.grimoire-character.json',
-    );
-    if (location == null) return;
     try {
       final export = await controller.client.exportCharacter(d.id);
-      await File(location.path).writeAsString(const JsonEncoder.withIndent('  ').convert(export));
+      await ref.read(saveBytesProvider)(
+        '${safeFileName(d.name, fallback: 'character')}.grimoire-character.json',
+        utf8.encode(const JsonEncoder.withIndent('  ').convert(export)),
+      );
     } on Exception catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)
@@ -250,8 +251,11 @@ class _Header extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final d = controller.detail!;
     final text = Theme.of(context).textTheme;
+    final compact = isCompact(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 20, 12),
+      padding: compact
+          ? const EdgeInsets.fromLTRB(4, 8, 4, 8)
+          : const EdgeInsets.fromLTRB(16, 12, 20, 12),
       child: Row(
         children: [
           IconButton(
@@ -259,9 +263,9 @@ class _Header extends ConsumerWidget {
             onPressed: () => context.go('/characters'),
             icon: const Icon(Icons.arrow_back),
           ),
-          const SizedBox(width: 8),
+          if (!compact) const SizedBox(width: 8),
           SizedBox(width: 54, height: 72, child: CharacterPortrait(controller: controller)),
-          const SizedBox(width: 16),
+          SizedBox(width: compact ? 10 : 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -279,7 +283,7 @@ class _Header extends ConsumerWidget {
             tooltip: 'More',
             onSelected: (v) => switch (v) {
               'rename' => _rename(context),
-              'export' => _export(context),
+              'export' => _export(context, ref),
               'delete' => _delete(context, ref),
               _ => null,
             },
@@ -322,12 +326,15 @@ class _SaveStatus extends StatelessWidget {
         child: Row(
           children: [
             Icon(icon, size: 16, color: color),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              key: const Key('save-status'),
-              style: style?.copyWith(color: color),
-            ),
+            // A phone has room for the words only when they matter.
+            if (!isCompact(context)) ...[
+              const SizedBox(width: 6),
+              Text(
+                label,
+                key: const Key('save-status'),
+                style: style?.copyWith(color: color),
+              ),
+            ],
           ],
         ),
       ),

@@ -26,10 +26,18 @@ typedef PickTemplateFile = Future<Upload?> Function();
 const _templateTypes = file_selector.XTypeGroup(
   label: 'Templates',
   extensions: ['md', 'markdown', 'txt', 'zip'],
+  uniformTypeIdentifiers: [
+    'public.zip-archive',
+    'public.plain-text',
+    'net.daringfireball.markdown',
+  ],
 );
 
 Future<Upload?> pickTemplateFile() async {
-  final file = await file_selector.openFile(acceptedTypeGroups: const [_templateTypes]);
+  final file = await file_selector.openFile(
+    // Android's picker hides files whose kind it doesn't know, .md among them.
+    acceptedTypeGroups: Platform.isAndroid ? const [] : const [_templateTypes],
+  );
   if (file == null) return null;
   return Upload(
     await file.readAsBytes(),

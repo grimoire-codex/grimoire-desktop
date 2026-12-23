@@ -9,6 +9,13 @@ import '../sources/source.dart';
 import '../sources/sources_controller.dart';
 import 'library_repository.dart';
 import 'remote_library.dart';
+import '../offline/disk_cache.dart';
+import '../offline/downloads_view.dart';
+import '../offline/offline_items.dart';
+import '../offline/offline_library.dart';
+import '../offline/reachability.dart';
+import '../reader/pdf_reader.dart';
+import 'library_prefs.dart';
 
 /// Books per request when filling a system's shelf.
 const shelfPageSize = 60;
@@ -24,9 +31,22 @@ final activeLibraryProvider = Provider<LibraryRepository?>((ref) {
   if (id == null || kind == null) return null;
   return switch (kind) {
     SourceKind.local => ref.watch(appHostProvider).localLibraries?.open(ref, id),
-    SourceKind.remote => RemoteLibrary(id, ref.watch(clientForSourceProvider(id))),
+    SourceKind.remote => _remote(ref, id),
   };
 });
+
+LibraryRepository _remote(Ref ref, String id) {
+  final offline = ref.watch(offlineItemsProvider.notifier);
+  final pdfs = ref.watch(pdfReaderProvider);
+  return OfflineLibrary(
+    RemoteLibrary(id, ref.watch(clientForSourceProvider(id)), cache: ref.watch(diskCacheProvider)),
+    saved: (bookId) => offline.ready(id, 'book', bookId),
+    reached: () => ref.read(reachabilityProvider),
+    preferSaved: () => ref.read(libraryPrefsProvider)[readSavedPref] == true,
+    render: (item, page, width) =>
+        pdfs.renderPage(offline.file(item).path, page, pixelWidth: width),
+  );
+}
 
 /// Ticks when a local library's catalog changes (a scan, indexing progress),
 /// so the screens reading it refresh. Always 0 for a server's library.
@@ -41,6 +61,7 @@ final libraryRevisionProvider = Provider<int>((ref) {
 
 LibraryRepository _library(Ref ref) {
   ref.watch(libraryRevisionProvider);
+  ref.watch(reconnectsProvider);
   final library = ref.watch(activeLibraryProvider);
   if (library == null) throw StateError('No library is open');
   return library;

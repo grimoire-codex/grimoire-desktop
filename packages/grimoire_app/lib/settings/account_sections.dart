@@ -7,6 +7,7 @@ import '../sources/client_providers.dart';
 import '../sources/current_user.dart';
 import '../widgets/async_body.dart';
 import 'settings_common.dart';
+import '../app/app_host.dart';
 
 GrimoireClient _client(WidgetRef ref) => ref.read(activeClientProvider)!;
 
@@ -214,7 +215,8 @@ class _PasswordSectionState extends ConsumerState<PasswordSection> {
   Widget build(BuildContext context) => SettingsSection(
     key: const Key('section-password'),
     title: 'Change password',
-    description: 'You stay signed in on this computer after changing it.',
+    description:
+        'You stay signed in on this ${ref.read(appHostProvider).device} after changing it.',
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 420),
       child: Column(

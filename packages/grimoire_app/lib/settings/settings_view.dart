@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:grimoire_client/grimoire_client.dart';
 
 import '../app/theme.dart';
@@ -23,6 +24,7 @@ import 'settings_common.dart';
 import 'share_link_sections.dart';
 import 'sidebar_sections.dart';
 import 'sign_in_sections.dart';
+import '../widgets/compact.dart';
 
 /// One searchable section of an area.
 typedef SettingsEntry = ({String id, String title, String keywords});
@@ -452,43 +454,50 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
     final area =
         areas.where((a) => a.id == widget.area).firstOrNull ??
         areas.firstWhere((a) => a.id == landing, orElse: () => areas.first);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(width: 240, child: _rail(areas, area)),
-        const VerticalDivider(width: 1),
-        Expanded(
-          child: ListView(
-            key: ValueKey('page-${area.id}'),
-            padding: const EdgeInsets.fromLTRB(32, 24, 32, 40),
+    final compact = isCompact(context);
+    final inset = pageInset(context, wide: 32);
+    return ListAndDetail(
+      listWidth: 240,
+      // A phone starts from the list of areas, with none of them marked.
+      open: widget.area != null,
+      list: _rail(areas, compact ? null : area),
+      detail: ListView(
+        key: ValueKey('page-${area.id}'),
+        padding: EdgeInsets.fromLTRB(inset, compact ? 8 : 24, inset, 40),
+        children: [
+          if (compact)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: const Key('settings-back'),
+                onPressed: () => context.go('/settings'),
+                icon: const Icon(Icons.chevron_left, size: 18),
+                label: const Text('Settings'),
+              ),
+            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(area.title, style: Theme.of(context).textTheme.headlineSmall),
-                  ),
-                  if (area.server) const QuickRescan(),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(area.description, style: const TextStyle(color: GrimoireColors.textMuted)),
-              const SizedBox(height: 20),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 820),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: area.build(user, ui),
-                ),
-              ),
+              Expanded(child: Text(area.title, style: Theme.of(context).textTheme.headlineSmall)),
+              if (area.server) const QuickRescan(),
             ],
           ),
-        ),
-      ],
+          const SizedBox(height: 4),
+          Text(area.description, style: const TextStyle(color: GrimoireColors.textMuted)),
+          const SizedBox(height: 20),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 820),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: area.build(user, ui),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _rail(List<SettingsArea> areas, SettingsArea current) {
+  Widget _rail(List<SettingsArea> areas, SettingsArea? current) {
     final q = _query.toLowerCase();
     final hits = [
       if (q.isNotEmpty)
@@ -500,7 +509,7 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
     Widget item(SettingsArea a) => ListTile(
       key: Key('area-${a.id}'),
       dense: true,
-      selected: a.id == current.id,
+      selected: a.id == current?.id,
       selectedTileColor: GrimoireColors.cardHover,
       leading: Icon(a.icon, size: 18),
       title: Text(a.title),

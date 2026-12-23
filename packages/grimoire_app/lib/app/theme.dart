@@ -21,7 +21,8 @@ abstract final class GrimoireColors {
   static const mark = Color(0x55C9A84C);
 }
 
-ThemeData grimoireTheme() {
+/// [phone]: controls sized for fingers, and dialogs that use the narrow screen.
+ThemeData grimoireTheme({bool phone = false}) {
   const scheme = ColorScheme(
     brightness: Brightness.dark,
     primary: GrimoireColors.accent,
@@ -48,7 +49,7 @@ ThemeData grimoireTheme() {
   final base = ThemeData(
     colorScheme: scheme,
     useMaterial3: true,
-    visualDensity: VisualDensity.compact,
+    visualDensity: phone ? VisualDensity.standard : VisualDensity.compact,
   );
   return base.copyWith(
     scaffoldBackgroundColor: GrimoireColors.bgDeep,
@@ -60,6 +61,9 @@ ThemeData grimoireTheme() {
       border: OutlineInputBorder(borderSide: BorderSide(color: GrimoireColors.border)),
       enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: GrimoireColors.border)),
     ),
+    dialogTheme: phone
+        ? const DialogThemeData(insetPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 20))
+        : null,
     cardTheme: const CardThemeData(
       color: GrimoireColors.card,
       elevation: 0,

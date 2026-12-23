@@ -12,6 +12,7 @@ import 'campaign_editor.dart';
 import 'campaign_format.dart';
 import 'campaign_providers.dart';
 import 'calendar_menu.dart';
+import '../widgets/compact.dart';
 
 /// The user's campaigns: invitations to answer, the tables they run, the ones
 /// they joined, their personal ones, and - when asked for - the archived ones.
@@ -53,44 +54,38 @@ class _CampaignsViewState extends ConsumerState<CampaignsView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(28, 20, 28, 12),
-          child: Row(
-            children: [
-              Text('Campaigns', style: text.headlineSmall),
-              const Spacer(),
-              const CalendarMenu(),
-              const SizedBox(width: 8),
-              FilterChip(
-                key: const Key('show-archived'),
-                label: const Text('Show archived'),
-                avatar: const Icon(Icons.archive_outlined, size: 16),
-                selected: _archived,
-                onSelected: (v) => setState(() => _archived = v),
-              ),
-              const SizedBox(width: 8),
-              if (guest)
-                const SizedBox.shrink()
-              else if (canCreate)
-                FilledButton.icon(
-                  key: const Key('new-campaign'),
-                  onPressed: () => _create(me),
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('New campaign'),
-                )
-              else
-                Tooltip(
-                  message: 'An admin has turned off your campaign access.',
-                  child: Text(
-                    'Campaign access is off',
-                    style: text.bodyMedium?.copyWith(
-                      color: GrimoireColors.textDim,
-                      fontStyle: FontStyle.italic,
-                    ),
+        PageHeader(
+          title: 'Campaigns',
+          actions: [
+            const CalendarMenu(),
+            FilterChip(
+              key: const Key('show-archived'),
+              label: const Text('Show archived'),
+              avatar: const Icon(Icons.archive_outlined, size: 16),
+              selected: _archived,
+              onSelected: (v) => setState(() => _archived = v),
+            ),
+            if (guest)
+              const SizedBox.shrink()
+            else if (canCreate)
+              FilledButton.icon(
+                key: const Key('new-campaign'),
+                onPressed: () => _create(me),
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('New campaign'),
+              )
+            else
+              Tooltip(
+                message: 'An admin has turned off your campaign access.',
+                child: Text(
+                  'Campaign access is off',
+                  style: text.bodyMedium?.copyWith(
+                    color: GrimoireColors.textDim,
+                    fontStyle: FontStyle.italic,
                   ),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
         Expanded(
           child: AsyncBody(
@@ -122,7 +117,7 @@ class _CampaignsViewState extends ConsumerState<CampaignsView> {
                   if (groups.invitations.isNotEmpty) ...[
                     _heading(context, 'Invitations', Icons.mark_email_unread_outlined),
                     SliverPadding(
-                      padding: const EdgeInsets.symmetric(horizontal: 28),
+                      padding: EdgeInsets.symmetric(horizontal: pageInset(context)),
                       sliver: SliverList.separated(
                         itemCount: groups.invitations.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 8),
@@ -166,7 +161,7 @@ class _CampaignsViewState extends ConsumerState<CampaignsView> {
   }
 
   Widget _heading(BuildContext context, String title, [IconData? icon]) => SliverPadding(
-    padding: const EdgeInsets.fromLTRB(28, 16, 28, 10),
+    padding: EdgeInsets.fromLTRB(pageInset(context), 16, pageInset(context), 10),
     sliver: SliverToBoxAdapter(
       child: Row(
         children: [
@@ -190,7 +185,7 @@ class _CampaignsViewState extends ConsumerState<CampaignsView> {
       : [
           _heading(context, title),
           SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 28),
+            padding: EdgeInsets.symmetric(horizontal: pageInset(context)),
             sliver: SliverGrid.builder(
               gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                 maxCrossAxisExtent: 360,

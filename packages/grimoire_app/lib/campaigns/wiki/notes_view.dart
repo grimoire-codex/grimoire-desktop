@@ -19,6 +19,8 @@ import 'wiki_providers.dart';
 import 'wiki_templates.dart';
 import 'wiki_tree.dart';
 import 'wiki_visibility.dart';
+import '../../widgets/compact.dart';
+import '../../app/app_host.dart';
 
 /// A campaign's notes wiki: the page tree beside the open note, read or
 /// being written.
@@ -116,7 +118,9 @@ class _NotesViewState extends ConsumerState<NotesView> implements WikiTreeAction
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Kept on this computer since ${formatDateTime(draft.savedAt)}.'),
+              Text(
+                'Kept on this ${ref.read(appHostProvider).device} since ${formatDateTime(draft.savedAt)}.',
+              ),
               if (outdated) ...[
                 const SizedBox(height: 8),
                 const Text(
@@ -161,6 +165,18 @@ class _NotesViewState extends ConsumerState<NotesView> implements WikiTreeAction
     if (_editing || _creating != null) ref.invalidate(noteDraftExistsProvider);
     setState(() {
       _selectedId = id;
+      _editing = false;
+      _creating = null;
+      _selection.clear();
+    });
+  }
+
+  /// A phone's way back from a page to the list of them.
+  Future<void> _backToList() async {
+    if (!await _mayLeave() || !mounted) return;
+    if (_editing || _creating != null) ref.invalidate(noteDraftExistsProvider);
+    setState(() {
+      _selectedId = null;
       _editing = false;
       _creating = null;
       _selection.clear();
@@ -510,46 +526,59 @@ class _NotesViewState extends ConsumerState<NotesView> implements WikiTreeAction
           campaignAccess: user?.campaignAccess,
         );
         _rights = rights;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-              child: Row(
-                children: [
-                  TextButton.icon(
-                    key: const Key('notes-back'),
-                    onPressed: () => context.go('/campaigns/${Uri.encodeComponent(_id)}'),
-                    icon: const Icon(Icons.chevron_left, size: 18),
-                    label: Text(c.name, overflow: TextOverflow.ellipsis),
-                  ),
-                  const SizedBox(width: 8),
-                  Text('Notes', style: Theme.of(context).textTheme.titleLarge),
-                  if (rights.readOnlyNotice != null) ...[
-                    const SizedBox(width: 16),
+        final compact = isCompact(context);
+        // Several picked at once are acted on from the list.
+        final open = (_creating != null || _selectedId != null) && _selection.isEmpty;
+        final toList = compact && open;
+        return PopScope(
+          // The system's Back closes the open page before it leaves the notes.
+          canPop: !toList,
+          onPopInvokedWithResult: (popped, _) {
+            if (!popped) _backToList();
+          },
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+                child: Row(
+                  children: [
                     Flexible(
-                      child: Text(
-                        rights.readOnlyNotice!,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: GrimoireColors.textMuted, fontSize: 12),
+                      child: TextButton.icon(
+                        key: const Key('notes-back'),
+                        onPressed: toList
+                            ? _backToList
+                            : () => context.go('/campaigns/${Uri.encodeComponent(_id)}'),
+                        icon: const Icon(Icons.chevron_left, size: 18),
+                        label: Text(toList ? 'All pages' : c.name, overflow: TextOverflow.ellipsis),
                       ),
                     ),
+                    const SizedBox(width: 8),
+                    if (!toList) Text('Notes', style: Theme.of(context).textTheme.titleLarge),
+                    if (rights.readOnlyNotice != null) ...[
+                      const SizedBox(width: 16),
+                      Flexible(
+                        child: Text(
+                          rights.readOnlyNotice!,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: GrimoireColors.textMuted, fontSize: 12),
+                        ),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-            const Divider(height: 1),
-            Expanded(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(width: 290, child: _sidebar(rights)),
-                  const VerticalDivider(width: 1),
-                  Expanded(child: _main(rights)),
-                ],
+              const Divider(height: 1),
+              Expanded(
+                child: ListAndDetail(
+                  listWidth: 290,
+                  list: _sidebar(rights),
+                  detail: _main(rights),
+                  open: open,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );

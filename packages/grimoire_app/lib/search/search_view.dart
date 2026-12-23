@@ -7,6 +7,7 @@ import '../app/theme.dart';
 import '../library/library_providers.dart';
 import '../widgets/async_body.dart';
 import '../widgets/snippet_text.dart';
+import '../widgets/compact.dart';
 
 /// Full-text search across the open library's books.
 class SearchView extends ConsumerStatefulWidget {
@@ -40,7 +41,7 @@ class _SearchViewState extends ConsumerState<SearchView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(28, 20, 28, 12),
+          padding: EdgeInsets.fromLTRB(pageInset(context), 20, pageInset(context), 12),
           child: TextField(
             key: const Key('search-field'),
             controller: _field,

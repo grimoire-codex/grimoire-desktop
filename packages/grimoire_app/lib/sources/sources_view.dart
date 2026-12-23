@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +10,9 @@ import '../shell/library_switcher.dart';
 import 'client_providers.dart';
 import 'source.dart';
 import 'sources_controller.dart';
+import '../widgets/compact.dart';
+import '../offline/disk_cache.dart';
+import '../offline/offline_items.dart';
 
 /// Manage libraries: rename, sign out of or remove each one, or add another.
 class SourcesView extends ConsumerWidget {
@@ -17,8 +22,9 @@ class SourcesView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(sourcesProvider).value;
     final text = Theme.of(context).textTheme;
+    final phone = ref.watch(appHostProvider).phone;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(28, 20, 28, 28),
+      padding: EdgeInsets.fromLTRB(pageInset(context), 20, pageInset(context), 28),
       children: [
         Row(
           children: [
@@ -34,7 +40,7 @@ class SourcesView extends ConsumerWidget {
         const SizedBox(height: 4),
         Text(
           'Each library keeps its own sign-in and books. Switch between them from the '
-          'menu at the top of the sidebar.',
+          'menu at the top of ${phone ? 'the More tab' : 'the sidebar'}.',
           style: text.bodyMedium?.copyWith(color: GrimoireColors.textMuted),
         ),
         const SizedBox(height: 20),
@@ -86,7 +92,8 @@ class _SourceCard extends ConsumerWidget {
         content: Text(
           source.kind == SourceKind.local
               ? "This removes the library and its catalog from this app. Your files aren't touched."
-              : 'This signs out and removes the library from this app. Nothing on the server changes.',
+              : 'This signs out and removes the library and its downloads from this app. Nothing '
+                    'on the server changes.',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
@@ -101,6 +108,9 @@ class _SourceCard extends ConsumerWidget {
     if (sure != true) return;
     if (source.kind == SourceKind.remote) {
       await ref.read(clientForSourceProvider(source.id)).logout();
+      // Its files go too, without the list waiting on them.
+      unawaited(ref.read(offlineItemsProvider.notifier).removeAll(source.id));
+      unawaited(ref.read(diskCacheProvider).forget(source.id));
     }
     await ref.read(sourcesProvider.notifier).remove(source.id);
     ref.invalidate(clientForSourceProvider(source.id));
@@ -128,19 +138,23 @@ class _SourceCard extends ConsumerWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Icon(sourceIcon(source.kind), color: GrimoireColors.accent),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(source.name, style: text.titleMedium),
-                  Text(where, style: text.bodySmall?.copyWith(color: GrimoireColors.textMuted)),
-                ],
+        child: HeadingRow(
+          heading: Row(
+            children: [
+              Icon(sourceIcon(source.kind), color: GrimoireColors.accent),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(source.name, style: text.titleMedium),
+                    Text(where, style: text.bodySmall?.copyWith(color: GrimoireColors.textMuted)),
+                  ],
+                ),
               ),
-            ),
+            ],
+          ),
+          controls: [
             if (!active)
               TextButton(
                 onPressed: () async {

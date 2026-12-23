@@ -9,6 +9,7 @@ import 'browse_providers.dart';
 import 'item_tile.dart';
 import 'library_prefs.dart';
 import 'library_view.dart' show GridGeometry;
+import '../widgets/compact.dart';
 
 /// Everything favorited, as the server describes each, kept in step with the
 /// hearts (a heart turned off here takes its item away).
@@ -50,14 +51,14 @@ class FavoritesView extends ConsumerWidget {
           key: const Key('favorites'),
           slivers: [
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(28, 20, 28, 8),
+              padding: EdgeInsets.fromLTRB(pageInset(context), 20, pageInset(context), 8),
               sliver: SliverToBoxAdapter(child: Text('Favorites', style: text.headlineSmall)),
             ),
             if (shown.isEmpty)
-              const SliverToBoxAdapter(
+              SliverToBoxAdapter(
                 child: Padding(
-                  padding: EdgeInsets.all(28),
-                  child: Text(
+                  padding: EdgeInsets.all(pageInset(context)),
+                  child: const Text(
                     'Nothing yet. Tap the heart on a system, book, map, token, track or tag to keep '
                     'it here.',
                     style: TextStyle(color: GrimoireColors.textMuted),
@@ -66,7 +67,7 @@ class FavoritesView extends ConsumerWidget {
               ),
             if (tags.isNotEmpty)
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(28, 4, 28, 12),
+                padding: EdgeInsets.fromLTRB(pageInset(context), 4, pageInset(context), 12),
                 sliver: SliverToBoxAdapter(
                   child: Wrap(
                     spacing: 8,
@@ -102,7 +103,7 @@ class FavoritesView extends ConsumerWidget {
                 if (!folded.contains(kind))
                   SliverLayoutBuilder(
                     builder: (context, c) => SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(28, 6, 28, 16),
+                      padding: EdgeInsets.fromLTRB(pageInset(context), 6, pageInset(context), 16),
                       sliver: SliverGrid.builder(
                         gridDelegate: GridGeometry(ViewMode.card, c.crossAxisExtent - 56).delegate,
                         itemCount: list.length,
@@ -134,7 +135,7 @@ class _Heading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 10, 28, 0),
+    padding: EdgeInsets.fromLTRB(pageInset(context, wide: 20), 10, pageInset(context), 0),
     child: InkWell(
       borderRadius: BorderRadius.circular(6),
       onTap: onToggle,

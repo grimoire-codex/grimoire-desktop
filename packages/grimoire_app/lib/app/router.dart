@@ -27,8 +27,12 @@ import '../search/search_view.dart';
 import '../settings/settings_common.dart';
 import '../settings/settings_view.dart';
 import '../shell/app_shell.dart';
+import '../shell/page_history.dart';
+import '../shell/phone_shell.dart';
 import '../sources/sources_controller.dart';
 import '../sources/sources_view.dart';
+import '../offline/downloads_view.dart';
+import '../offline/offline_item_view.dart';
 
 /// The app's routes. Until a library has been added, everything leads to /welcome.
 final routerProvider = Provider<GoRouter>((ref) {
@@ -141,6 +145,16 @@ final routerProvider = Provider<GoRouter>((ref) {
               );
             },
           ),
+          GoRoute(path: '/downloads', builder: (_, _) => const DownloadsView()),
+          GoRoute(
+            path: '/downloads/:type/:id',
+            builder: (_, state) => OfflineItemView(
+              key: ValueKey(state.uri.path),
+              type: state.pathParameters['type']!,
+              id: state.pathParameters['id']!,
+            ),
+          ),
+          GoRoute(path: '/more', builder: (_, _) => const MoreView()),
           GoRoute(path: '/sources', builder: (_, _) => const SourcesView()),
           GoRoute(
             path: '/settings',
@@ -185,6 +199,19 @@ final routerProvider = Provider<GoRouter>((ref) {
   );
   ref.listen(sourcesProvider.select((s) => s.value?.sources.isEmpty), (_, _) => router.refresh());
   ref.listen(sourcesProvider.select((s) => s.value?.active?.guest), (_, _) => router.refresh());
+  // Pages opened with `go`, for a phone's Back button. Pushed pages (the
+  // reader, a map opened from a campaign) pop by themselves.
+  void track() {
+    final matches = router.routerDelegate.currentConfiguration;
+    if (matches.isEmpty || matches.matches.any((m) => m is ImperativeRouteMatch)) return;
+    ref.read(pageHistoryProvider).opened(matches.uri.toString());
+  }
+
+  router.routerDelegate.addListener(track);
+  ref.listen(
+    sourcesProvider.select((s) => s.value?.activeId),
+    (_, _) => ref.read(pageHistoryProvider).clear(),
+  );
   ref.onDispose(router.dispose);
   return router;
 });
@@ -201,6 +228,7 @@ bool guestBarred(String path) =>
     path == '/search' ||
     path == '/favorites' ||
     path == '/tags' ||
+    path.startsWith('/downloads') ||
     path.startsWith('/settings') ||
     path.startsWith('/duplicates') ||
     path.startsWith('/system/');
