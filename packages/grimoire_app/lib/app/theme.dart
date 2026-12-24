@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Grimoire's default dark palette: the web app's `--p-*` tokens (frontend/src/index.css).
 abstract final class GrimoireColors {
