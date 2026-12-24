@@ -4,7 +4,7 @@ publish_to: 'none'
 version: 0.1.0
 
 environment:
-  sdk: ^3.13.7
+  sdk: ^3.14.0
 
 dependencies:
   flutter:
@@ -28,6 +28,7 @@ dependencies:
   lucide_icons_flutter: ^4.0.5
   just_audio: ^0.10.6
 
+  material_ui: ^1.14.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

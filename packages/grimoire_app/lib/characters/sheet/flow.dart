@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One piece of a flowing sheet: a widget and how much room it takes.
 class FlowItem {

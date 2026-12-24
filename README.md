@@ -334,7 +334,7 @@ dart run tool/live_check.dart localhost:9481 <username> <password>
 
 ## Development
 
-Requirements: Flutter 3.47+ and Xcode (or Visual Studio with C++ on Windows). Plugins use Swift Package Manager, so CocoaPods
+Requirements: Flutter 3.50+ and Xcode (or Visual Studio with C++ on Windows). Plugins use Swift Package Manager, so CocoaPods
 isn't needed.
 
 ```bash
