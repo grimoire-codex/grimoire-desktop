@@ -17,6 +17,7 @@ dependencies:
   grimoire_client:
     path: packages/grimoire_client
   flutter_riverpod: ^3.5.0
+  material_ui: ^1.14.0
   go_router: ^18.2.1
   # Local libraries: their catalog, and picking their folder.
   sqlite3: ^3.9.3
@@ -28,7 +29,6 @@ dependencies:
   just_audio_windows: ^0.2.4
   flutter_timezone: ^5.1.1
 
-  material_ui: ^1.14.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
