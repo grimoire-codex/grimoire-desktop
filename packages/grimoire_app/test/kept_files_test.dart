@@ -30,12 +30,19 @@ void main() {
     PathProviderPlatform.instance = _Temp(temp.path);
     final file = await passingFile('../Map: one.pdf');
     await file.writeAsString('x');
-    expect(p.basename(file.path), '..-Map- one.pdf');
+    expect(p.basename(file.path), '-Map- one.pdf');
     expect(p.isWithin(temp.path, file.path), isTrue);
     expect((await passingFile('b.pdf')).parent.path, isNot(file.parent.path));
     await forgetPassingFiles();
     expect(await file.exists(), isFalse);
     await forgetPassingFiles(); // Nothing left is fine too.
+
+    final save = await passingFile('c.zip', saving: true);
+    await save.writeAsString('x');
+    await forgetPassingFiles();
+    expect(await save.exists(), isTrue, reason: 'a save may be under way');
+    await forgetPassingFiles(saves: true);
+    expect(await save.exists(), isFalse);
   });
 
   group('credentials', () {

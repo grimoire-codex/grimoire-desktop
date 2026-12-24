@@ -59,12 +59,17 @@ void main() {
       useDesktopWindow(tester);
       final store = MemorySourceStore();
       final server = FakeGrimoire(passwordAuth: false, appSignIn: true);
+      var blocked = false;
       var answer = {'error': 'sign-in was cancelled or refused at the identity provider'};
       await tester.pumpWidget(
         testApp(
           store: store,
           servers: {'sso.example': server},
-          extra: [signInBrowserProvider.overrideWithValue((signIn) => browser(answer)(signIn))],
+          extra: [
+            signInBrowserProvider.overrideWithValue(
+              (signIn) => blocked ? throw const SocketException('no') : browser(answer)(signIn),
+            ),
+          ],
         ),
       );
       await connect(tester, 'sso.example');
@@ -84,6 +89,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining("didn't finish"), findsOneWidget);
       expect(store.sources, isEmpty);
+
+      blocked = true;
+      await tester.tap(find.byKey(const Key('single-sign-on')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining("Couldn't start the sign-in"), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('switch-api-key')));
       await tester.pumpAndSettle();

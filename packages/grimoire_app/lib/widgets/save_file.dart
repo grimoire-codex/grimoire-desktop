@@ -16,11 +16,19 @@ Future<String?> saveBytes(String suggestedName, Uint8List bytes) async {
   return location.path;
 }
 
-/// A name safe to suggest for a file: no path separators or colons.
+/// A name safe to give a file on any system: no path separators or colons, no
+/// dots or spaces at either end, and none of the names Windows keeps for
+/// devices.
 String safeFileName(String name, {String fallback = 'file'}) {
-  final cleaned = name.replaceAll(RegExp(r'[/\\:*?"<>|]'), '-').trim();
-  return cleaned.isEmpty ? fallback : cleaned;
+  final cleaned = name
+      .replaceAll(RegExp(r'[\x00-\x1f\x7f]'), '')
+      .replaceAll(RegExp(r'[/\\:*?"<>|]'), '-')
+      .replaceAll(RegExp(r'^[. ]+|[. ]+$'), '');
+  if (cleaned.isEmpty) return fallback;
+  return _deviceName.hasMatch(cleaned) ? '_$cleaned' : cleaned;
 }
+
+final _deviceName = RegExp(r'^(con|prn|aux|nul|com\d|lpt\d)(\.|$)', caseSensitive: false);
 
 /// How screens save a file. Tests swap in one that keeps the bytes.
 final saveBytesProvider = Provider<SaveBytes>((ref) => saveBytes);

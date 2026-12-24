@@ -128,6 +128,9 @@ class _SignInFormState extends ConsumerState<SignInForm> {
       if (login != null && mounted) widget.onSignedIn(login.user.username);
     } on GrimoireException catch (e) {
       if (mounted) setState(() => _error = e.message);
+    } on Exception {
+      // The browser wouldn't open, or this device wouldn't let the app wait for it.
+      if (mounted) setState(() => _error = "Couldn't start the sign-in. Try again.");
     } finally {
       if (mounted) setState(() => _inBrowser = null);
     }

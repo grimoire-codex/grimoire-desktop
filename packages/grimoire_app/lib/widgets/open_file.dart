@@ -32,21 +32,29 @@ Future<bool> openFile(String name, Uint8List bytes) async {
   return launchUrl(Uri.file(file.path));
 }
 
-Future<Directory> _passingFolder() async =>
-    Directory(p.join((await getTemporaryDirectory()).path, 'grimoire-open'));
+Future<Directory> _passingFolder(bool saving) async => Directory(
+  p.join((await getTemporaryDirectory()).path, saving ? 'grimoire-save' : 'grimoire-open'),
+);
 
 /// A place for a file on its way to another app, in a folder of its own so it
-/// can keep its [name].
-Future<File> passingFile(String name) async {
-  final folder = await (await _passingFolder()).create(recursive: true);
+/// can keep its [name]. One only [saving] is kept apart, and is for whoever
+/// saves it to delete.
+Future<File> passingFile(String name, {bool saving = false}) async {
+  final folder = await (await _passingFolder(saving)).create(recursive: true);
   return File(p.join((await folder.createTemp()).path, safeFileName(name)));
 }
 
 /// Deletes the files handed to other apps. Done as the app starts, and when a
-/// library is removed or someone else signs in to it.
-Future<void> forgetPassingFiles() async {
+/// library is removed or someone else signs in to it. [saves] too only as the
+/// app starts, when none can be under way.
+Future<void> forgetPassingFiles({bool saves = false}) async {
+  if (saves) await _forgetFolder(saving: true);
+  await _forgetFolder(saving: false);
+}
+
+Future<void> _forgetFolder({required bool saving}) async {
   try {
-    await (await _passingFolder()).delete(recursive: true);
+    await (await _passingFolder(saving)).delete(recursive: true);
   } on Object {
     // Nothing was handed over, or another app still has one open.
   }
